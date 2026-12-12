@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GNSS-SDR in GSoC: history, projects and skills · OrgScout</title>
+<meta name="description" content="GNSS-SDR in Google Summer of Code: 3 of 5 recent programs, about 3 projects a year. History, technologies, recent projects and how to start.">
+<link rel="canonical" href="https://orgscout.vercel.app/orgs/gnss-sdr">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="OrgScout">
+<meta property="og:title" content="GNSS-SDR in GSoC: history, projects and skills · OrgScout">
+<meta property="og:description" content="GNSS-SDR in Google Summer of Code: 3 of 5 recent programs, about 3 projects a year. History, technologies, recent projects and how to start.">
+<meta property="og:url" content="https://orgscout.vercel.app/orgs/gnss-sdr">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "OrgScout", "item": "https://orgscout.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Organizations", "item": "https://orgscout.vercel.app/orgs"}, {"@type": "ListItem", "position": 3, "name": "GNSS-SDR", "item": "https://orgscout.vercel.app/orgs/gnss-sdr"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "GNSS-SDR in Google Summer of Code", "url": "https://orgscout.vercel.app/orgs/gnss-sdr", "dateModified": "2026-12-13", "description": "GNSS-SDR in Google Summer of Code: 3 of 5 recent programs, about 3 projects a year. History, technologies, recent projects and how to start.", "about": {"@type": "Organization", "name": "GNSS-SDR", "url": "https://gnss-sdr.org/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is GNSS-SDR taking part in GSoC 2027?", "acceptedAnswer": {"@type": "Answer", "text": "Not known yet. Google announces the accepted organizations on 18 February 2027. GNSS-SDR last took part in 2025."}}, {"@type": "Question", "name": "How many GSoC projects does GNSS-SDR accept?", "acceptedAnswer": {"@type": "Answer", "text": "GNSS-SDR had 3 in 2022, 3 in 2024 and 3 in 2025, about 3 a year."}}, {"@type": "Question", "name": "What skills do GNSS-SDR GSoC projects use?", "acceptedAnswer": {"@type": "Answer", "text": "Past GNSS-SDR projects most often used cpp, python, gnss sdr, c, linux and artificial intelligence. Most were large projects."}}, {"@type": "Question", "name": "How do I start contributing to GNSS-SDR?", "acceptedAnswer": {"@type": "Answer", "text": "Read GNSS-SDR's contributor guide and ideas page, build the project locally, and fix a small issue before you write to a mentor. Introduce yourself in the organization's public chat or mailing list, not in a private message."}}]}</script>
+</head>
+<body>
+<header class="doc-nav">
+  <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
+  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+</header>
+<main class="doc">
+<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / GNSS-SDR</nav>
+<h1>GNSS-SDR in Google Summer of Code</h1>
+<p class="doc-lede">GNSS-SDR is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2022, 2024 and 2025). It had 9 accepted projects in that time, about 3 a year. Its listing names c, c++ and sdr as its main technologies.</p>
+<p><a class="btn btn-primary" href="/#/discover">See how GNSS-SDR fits your skills</a></p>
+<h2>About GNSS-SDR</h2><p>An open source GNSS software-defined receiver</p><p>GNSS-SDR is an open source Global Navigation Satellite Systems software receiver, written in C++, that is able to work either from raw signal samples stored in a file, or in real-time with a radio-frequency front-end as signal source, and performs all the signal processing until the observable computation and Position-Velocity-Time solution. Its modularity allows users to populate the framework with their own algorithms, allowing to put the focus on the signal processing implementation without worrying about how to embed that algorithm in a whole GNSS receiver. It also makes possible fair performance benchmarks using real GNSS signals, and its open source license allows free downloading, use and code inspection.
+The proposed software receiver targets multi-constellation/multi-frequency architectures, pursuing the goals of efficiency, modularity, interoperability, and flexibility demanded by user domains that require non-standard features, such as earth observers or geodesists, and allowing applications such as the observation of the ionosphere, GNSS reflectometry, signal quality monitoring, space weather, and high-accuracy positioning based on carrier-phase navigation techniques. In this project, we focus on signal processing, understood as the process between the ADC and the computation of code and phase observables, including the demodulation of the navigation message. We purposely omit data processing, understood as the computation of the navigation solution from the observables and the navigation message, since there are a number of well-established libraries and applications for that (also in the open source side, such as GPSTk or RTKLIB).</p>
+<h2>GSoC history</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>–</td><td>Did not take part</td></tr></tbody></table></div>
+<h2>Technologies</h2><p>Listed by the organization: c, c++, sdr.</p>
+<p>Most used in its past projects: cpp (8), python (3), gnss sdr (2), c (2), linux (2), artificial intelligence (2), matlab (2), fpga (2).</p>
+<h2>Topics</h2><p>communications, geolocation, gnss, navigation, other, science and medicine, software defined radio.</p>
+<h2>Recent projects</h2><ul><li>2025: Characterizing and implementing missing vector operations in the volk-gnsssdr library <span class="muted">(medium)</span></li><li>2025: GNSS + INS Sensor Fusion <span class="muted">(large)</span></li><li>2025: GNSS-SDR Vector Tracking Loop <span class="muted">(large)</span></li><li>2024: GNSS + INS Sensor Fusion <span class="muted">(large)</span></li><li>2024: GNSS SDR with a RFSoC IC <span class="muted">(large)</span></li><li>2024: Integration of SBAS (EGNOS/WAAS) in GNSS-SDR <span class="muted">(large)</span></li><li>2022: Anomaly detection and recovery with a Deep-learning-based approach <span class="muted">(medium)</span></li><li>2022: Complete implementation of BeiDou B1C SDR <span class="muted">(large)</span></li><li>2022: Integration of anti-spoofing techniques in GNSS-SDR <span class="muted">(large)</span></li></ul>
+<h2>Links</h2><ul><li><a class="link" href="https://gnss-sdr.org/google-summer-code-2025-ideas-list/" rel="noopener">Ideas page</a></li><li><a class="link" href="https://gnss-sdr.org/contribute/" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/gnss-sdr/gnss-sdr" rel="noopener">Source code</a></li><li><a class="link" href="https://gnss-sdr.org/" rel="noopener">Website</a></li></ul>
+<h2>Common questions</h2><h3>Is GNSS-SDR taking part in GSoC 2027?</h3><p>Not known yet. Google announces the accepted organizations on 18 February 2027. GNSS-SDR last took part in 2025.</p><h3>How many GSoC projects does GNSS-SDR accept?</h3><p>GNSS-SDR had 3 in 2022, 3 in 2024 and 3 in 2025, about 3 a year.</p><h3>What skills do GNSS-SDR GSoC projects use?</h3><p>Past GNSS-SDR projects most often used cpp, python, gnss sdr, c, linux and artificial intelligence. Most were large projects.</p><h3>How do I start contributing to GNSS-SDR?</h3><p>Read GNSS-SDR&#x27;s contributor guide and ideas page, build the project locally, and fix a small issue before you write to a mentor. Introduce yourself in the organization&#x27;s public chat or mailing list, not in a private message.</p>
+<p class="doc-meta">Source: the public <a class="link" href="https://summerofcode.withgoogle.com">Google Summer of Code</a> archive.
+Last updated <time datetime="2026-12-13">13 December 2026</time>. OrgScout is an independent tool and is not affiliated with Google.</p>
+</main>
+</body>
+</html>

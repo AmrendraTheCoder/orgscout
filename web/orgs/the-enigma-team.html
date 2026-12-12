@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The ENIGMA Team in GSoC: history, projects and skills · OrgScout</title>
+<meta name="description" content="The ENIGMA Team in Google Summer of Code: 3 of 5 recent programs, about 2 projects a year. History, technologies, recent projects and how to start.">
+<link rel="canonical" href="https://orgscout.vercel.app/orgs/the-enigma-team">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="OrgScout">
+<meta property="og:title" content="The ENIGMA Team in GSoC: history, projects and skills · OrgScout">
+<meta property="og:description" content="The ENIGMA Team in Google Summer of Code: 3 of 5 recent programs, about 2 projects a year. History, technologies, recent projects and how to start.">
+<meta property="og:url" content="https://orgscout.vercel.app/orgs/the-enigma-team">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "OrgScout", "item": "https://orgscout.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Organizations", "item": "https://orgscout.vercel.app/orgs"}, {"@type": "ListItem", "position": 3, "name": "The ENIGMA Team", "item": "https://orgscout.vercel.app/orgs/the-enigma-team"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "The ENIGMA Team in Google Summer of Code", "url": "https://orgscout.vercel.app/orgs/the-enigma-team", "dateModified": "2026-12-13", "description": "The ENIGMA Team in Google Summer of Code: 3 of 5 recent programs, about 2 projects a year. History, technologies, recent projects and how to start.", "about": {"@type": "Organization", "name": "The ENIGMA Team", "url": "https://enigma-dev.org"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is The ENIGMA Team taking part in GSoC 2027?", "acceptedAnswer": {"@type": "Answer", "text": "Not known yet. Google announces the accepted organizations on 18 February 2027. The ENIGMA Team last took part in 2024."}}, {"@type": "Question", "name": "How many GSoC projects does The ENIGMA Team accept?", "acceptedAnswer": {"@type": "Answer", "text": "The ENIGMA Team had 3 in 2022, 2 in 2023 and 2 in 2024, about 2 a year."}}, {"@type": "Question", "name": "What skills do The ENIGMA Team GSoC projects use?", "acceptedAnswer": {"@type": "Answer", "text": "Past The ENIGMA Team projects most often used cpp, cmake, json, gml, protocol buffers and azure ci. Most were large projects."}}, {"@type": "Question", "name": "How do I start contributing to The ENIGMA Team?", "acceptedAnswer": {"@type": "Answer", "text": "Read The ENIGMA Team's contributor guide and ideas page, build the project locally, and fix a small issue before you write to a mentor. Introduce yourself in the organization's public chat or mailing list, not in a private message."}}]}</script>
+</head>
+<body>
+<header class="doc-nav">
+  <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
+  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+</header>
+<main class="doc">
+<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / The ENIGMA Team</nav>
+<h1>The ENIGMA Team in Google Summer of Code</h1>
+<p class="doc-lede">The ENIGMA Team is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2022, 2023 and 2024). It had 7 accepted projects in that time, about 2 a year. Its listing names c++, opengl, qt5 and recursive-descent as its main technologies.</p>
+<p><a class="btn btn-primary" href="/#/discover">See how The ENIGMA Team fits your skills</a></p>
+<h2>About The ENIGMA Team</h2><p>A free rapid game development environment.</p><p>ENIGMA is a game development environment comprising an IDE, Compiler, and Game Engine. 
+
+ENIGMA is meant to be simple to learn and even simpler to work with. ENIGMA makes it refreshingly easy to stand up simple games. Recreating Atari Pong is a job for a handful of minutes. This is true in many modern engines, but unlike most, ENIGMA scales well to positively enormous games, as the engine (and ultimately, all user code) is written in C++.
+
+Users write code in EDL, a language similar to JavaScript (or, more to the point, Game Maker Language) which compiles intermediately to C++. The emitted C++ is optimized based on the game&#x27;s asset usage, and the result is a C++ game project which can be built by any C++ compiler (we target Clang and GCC). This offers massive portability and library support.
+
+The compiler bundles a C++ parser which crawls the engine for definitions. This theoretically allows users to access library routines directly (e.g. OpenGL), though we recommend against this for portability reasons. This framework is another good surface for GSoC projects, though it&#x27;s more advanced, so we&#x27;ve left it unexplored in our project ideas list.
+
+To really understand the utility of the project, consider a typical game, which uses &quot;rooms&quot; (a type of ENIGMA asset) to lay out instances of &quot;objects&quot; (game entity classes) visually. The objects contain code for specific events (such as step, draw, or keyboard) which can call out to scripts or begin timelines or start movement on paths. ENIGMA&#x27;s compiler translates this to C++ and builds it against the engine after parsing both to learn how to integrate them.</p>
+<h2>GSoC history</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2026</td><td class='t-num'>–</td><td>Did not take part</td></tr></tbody></table></div>
+<h2>Technologies</h2><p>Listed by the organization: c++, opengl, qt5, recursive-descent.</p>
+<p>Most used in its past projects: cpp (7), cmake (2), json (1), gml (1), protocol buffers (1), azure ci (1), opengl (1), qt5 (1).</p>
+<h2>Topics</h2><p>compiler, development tools, game design, game development, graphics, programming, programming languages.</p>
+<h2>Recent projects</h2><ul><li>2024: Implement The New Parser <span class="muted">(large)</span></li><li>2024: Procedural Fragment Shader Generation Using Classic Machine Learning <span class="muted">(large)</span></li><li>2023: Better (de)serialization support for objects <span class="muted">(medium)</span></li><li>2023: Steam Workshop SDK/Third Party Integration For ENIGMA <span class="muted">(large)</span></li><li>2022: Add Tiled compatibility to/from Enigma <span class="muted">(large)</span></li><li>2022: Data Buffers / Serialization <span class="muted">(large)</span></li><li>2022: Expand CI test coverage to Windows <span class="muted">(medium)</span></li></ul>
+<h2>Links</h2><ul><li><a class="link" href="https://enigma-dev.org/tracker/gsoc.php" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/enigma-dev/enigma-dev" rel="noopener">Source code</a></li><li><a class="link" href="https://enigma-dev.org" rel="noopener">Website</a></li></ul>
+<h2>Common questions</h2><h3>Is The ENIGMA Team taking part in GSoC 2027?</h3><p>Not known yet. Google announces the accepted organizations on 18 February 2027. The ENIGMA Team last took part in 2024.</p><h3>How many GSoC projects does The ENIGMA Team accept?</h3><p>The ENIGMA Team had 3 in 2022, 2 in 2023 and 2 in 2024, about 2 a year.</p><h3>What skills do The ENIGMA Team GSoC projects use?</h3><p>Past The ENIGMA Team projects most often used cpp, cmake, json, gml, protocol buffers and azure ci. Most were large projects.</p><h3>How do I start contributing to The ENIGMA Team?</h3><p>Read The ENIGMA Team&#x27;s contributor guide and ideas page, build the project locally, and fix a small issue before you write to a mentor. Introduce yourself in the organization&#x27;s public chat or mailing list, not in a private message.</p>
+<p class="doc-meta">Source: the public <a class="link" href="https://summerofcode.withgoogle.com">Google Summer of Code</a> archive.
+Last updated <time datetime="2026-12-13">13 December 2026</time>. OrgScout is an independent tool and is not affiliated with Google.</p>
+</main>
+</body>
+</html>

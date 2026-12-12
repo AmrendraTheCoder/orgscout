@@ -1,0 +1,28 @@
+# OrgScout
+
+> OrgScout helps students choose a Google Summer of Code (GSoC) organization. It ranks 312 organizations from GSoC 2022–2026 against a person's skills and interests using 5,372 past projects, then provides a tracker, calendar, outreach log and live GitHub view. It is free, runs in the browser, and is not affiliated with Google. Data updated 2026-12-13.
+
+## Pages
+
+- [Organizations](https://orgscout.vercel.app/orgs): every GSoC organization with years taken part, projects per year and technologies
+- [GSoC 2027 timeline](https://orgscout.vercel.app/gsoc-timeline): all key dates, including the proposal deadline
+- [Organization pages](https://orgscout.vercel.app/orgs/python-software-foundation): one page per organization at https://orgscout.vercel.app/orgs/<slug>, with history, technologies, recent projects and common questions
+- [The app](https://orgscout.vercel.app/): personal ranking, tracker, calendar, outreach and GitHub
+
+## Data
+
+- [Full dataset (JSON)](https://orgscout.vercel.app/data/orgscout.json): all organizations with years, accepted projects per year, technologies, topics, links, recent projects and the GSoC 2027 milestones
+- Source: the public Google Summer of Code API at https://summerofcode.withgoogle.com
+
+## How the fit score works
+
+- Score = 45% skill match + 20% interest match + 20% reliability + 15% capacity, out of 100
+- Skill match: weighted share of the person's skills the organization uses. A skill found only in past projects counts up to 70%, scaled by the share of projects using it
+- Reliability: years accepted in recent programs, with recent years weighted more
+- Capacity: average accepted projects per year on a log scale; 20 or more a year scores full marks
+- Technologies the person wants to avoid halve the score
+
+## For agents
+
+- [Claude skill](https://orgscout.vercel.app/skills/orgscout/SKILL.md): how to answer GSoC organization questions with OrgScout's data and command line tool
+- GSoC 2027 organizations are not announced yet; rankings use past years

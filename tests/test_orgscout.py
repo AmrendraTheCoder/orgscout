@@ -283,6 +283,47 @@ def test_export_lists_recent_mentors(data_dir, tmp_path):
     assert py["mentors"] == [{"n": "Ada", "c": 2, "y": 2026}, {"n": "Grace", "c": 1, "y": 2025}]
 
 
+def test_site_writes_crawlable_pages(data_dir, tmp_path):
+    import datetime as dt
+    from orgscout import site as W
+    ds = D.load(data_dir)
+    ds.orgs["pyorg"].name = "Py <Org> & Co"
+    n = W.build(ds, tmp_path, base="https://example.test/", updated=dt.date(2026, 12, 13))
+    assert n == 6
+    page = (tmp_path / "orgs" / "pyorg.html").read_text()
+    assert "<h1>Py &lt;Org&gt; &amp; Co in Google Summer of Code</h1>" in page
+    assert "<Org>" not in page.replace("&lt;Org&gt;", "")
+    assert "3 of the 3 programs from 2024 to 2026" in page
+    assert "15 accepted projects in that time, about 5 a year" in page
+    assert '<link rel="canonical" href="https://example.test/orgs/pyorg">' in page
+    assert '"@type": "FAQPage"' in page and "Not known yet." in page
+    # every JSON-LD block parses
+    import re
+    for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
+        json.loads(block)
+    jorg = (tmp_path / "orgs" / "jorg.html").read_text()
+    assert "2 of the 3 programs from 2024 to 2026 (2024 and 2025)" in jorg
+    directory = (tmp_path / "orgs" / "index.html").read_text()
+    assert directory.count("href='/orgs/") == 4
+    timeline = (tmp_path / "gsoc-timeline.html").read_text()
+    assert "30 March 2027" in timeline and "When is the GSoC 2027 proposal deadline?" in timeline
+    sm = (tmp_path / "sitemap.xml").read_text()
+    assert sm.count("<url>") == 7 and "https://example.test/orgs/corg" in sm
+    assert "Sitemap: https://example.test/sitemap.xml" in (tmp_path / "robots.txt").read_text()
+    assert (tmp_path / "llms.txt").read_text().startswith("# OrgScout\n")
+
+
+def test_site_reflects_announcement_and_drops_stale_pages(data_dir, tmp_path):
+    from orgscout import site as W
+    (tmp_path / "orgs").mkdir()
+    (tmp_path / "orgs" / "gone.html").write_text("old")
+    announce_2027(data_dir, ["corg"])
+    W.build(D.load(data_dir), tmp_path)
+    assert not (tmp_path / "orgs" / "gone.html").exists()
+    assert "Yes. C Org is on the list" in (tmp_path / "orgs" / "corg.html").read_text()
+    assert "No. Py Org is not on the list" in (tmp_path / "orgs" / "pyorg.html").read_text()
+
+
 def test_cli_without_profile_exits(data_dir, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):

@@ -10,6 +10,7 @@ from pathlib import Path
 from . import HISTORY_YEARS, TARGET_YEAR, __version__
 from . import data as D
 from . import export as X
+from . import site as W
 from .profile import EXAMPLE, Profile
 from .report import render
 from .scoring import rank, score_org, search
@@ -142,6 +143,16 @@ def cmd_export(args):
     print(f"Wrote {args.output} ({len(ds.orgs)} orgs, {size / 1024:.0f} KB).")
 
 
+def cmd_site(args):
+    ds = _ds(args)
+    meta = Path(args.data_dir) / "meta.json"
+    updated = dt.date.today()
+    if meta.exists():
+        updated = dt.date.fromtimestamp(json.loads(meta.read_text())["fetched_at"])
+    n = W.build(ds, Path(args.output), base=args.base_url, updated=updated)
+    print(f"Wrote {n} pages, sitemap.xml, robots.txt and llms.txt into {args.output}.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="orgscout",
                                 description="Find the GSoC organizations that fit you.")
@@ -202,6 +213,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("query", nargs="+")
     sp.add_argument("--top", type=int, default=30)
     sp.set_defaults(fn=cmd_search)
+    sp = sub.add_parser("site", help="write crawlable pages, sitemap, robots.txt and llms.txt")
+    sp.add_argument("-o", "--output", default="web")
+    sp.add_argument("--base-url", default=W.DEFAULT_BASE, help="public address of the site")
+    sp.set_defaults(fn=cmd_site)
+
     sp = sub.add_parser("export", help="write the web app's data file")
     sp.add_argument("-o", "--output", default="web/data/orgscout.json")
     sp.set_defaults(fn=cmd_export)

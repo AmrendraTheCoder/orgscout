@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>syslog-ng in GSoC: history, projects and skills · OrgScout</title>
+<meta name="description" content="syslog-ng in Google Summer of Code: 1 of 5 recent programs, about 2 projects a year. History, technologies, recent projects and how to start.">
+<link rel="canonical" href="https://orgscout.vercel.app/orgs/syslog-ng">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="OrgScout">
+<meta property="og:title" content="syslog-ng in GSoC: history, projects and skills · OrgScout">
+<meta property="og:description" content="syslog-ng in Google Summer of Code: 1 of 5 recent programs, about 2 projects a year. History, technologies, recent projects and how to start.">
+<meta property="og:url" content="https://orgscout.vercel.app/orgs/syslog-ng">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "OrgScout", "item": "https://orgscout.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Organizations", "item": "https://orgscout.vercel.app/orgs"}, {"@type": "ListItem", "position": 3, "name": "syslog-ng", "item": "https://orgscout.vercel.app/orgs/syslog-ng"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "syslog-ng in Google Summer of Code", "url": "https://orgscout.vercel.app/orgs/syslog-ng", "dateModified": "2026-12-13", "description": "syslog-ng in Google Summer of Code: 1 of 5 recent programs, about 2 projects a year. History, technologies, recent projects and how to start.", "about": {"@type": "Organization", "name": "syslog-ng", "url": "https://www.syslog-ng.com/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is syslog-ng taking part in GSoC 2027?", "acceptedAnswer": {"@type": "Answer", "text": "Not known yet. Google announces the accepted organizations on 18 February 2027. syslog-ng last took part in 2022."}}, {"@type": "Question", "name": "How many GSoC projects does syslog-ng accept?", "acceptedAnswer": {"@type": "Answer", "text": "syslog-ng had 2 in 2022, about 2 a year."}}, {"@type": "Question", "name": "What skills do syslog-ng GSoC projects use?", "acceptedAnswer": {"@type": "Answer", "text": "Past syslog-ng projects most often used c, yacc, os and scripting. Most were medium projects."}}, {"@type": "Question", "name": "How do I start contributing to syslog-ng?", "acceptedAnswer": {"@type": "Answer", "text": "Read syslog-ng's contributor guide and ideas page, build the project locally, and fix a small issue before you write to a mentor. Introduce yourself in the organization's public chat or mailing list, not in a private message."}}]}</script>
+</head>
+<body>
+<header class="doc-nav">
+  <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
+  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+</header>
+<main class="doc">
+<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / syslog-ng</nav>
+<h1>syslog-ng in Google Summer of Code</h1>
+<p class="doc-lede">syslog-ng is an open source organization that took part in Google Summer of Code in 1 of the 5 programs from 2022 to 2026 (2022). It had 2 accepted projects in that time, about 2 a year. Its listing names c, elasticsearch, kafka, python and sql as its main technologies.</p>
+<p><a class="btn btn-primary" href="/#/discover">See how syslog-ng fits your skills</a></p>
+<h2>About syslog-ng</h2><p>Enhanced log daemon, w/ wide range of I/O methods</p><p>Why syslog-ng?
+
+
+With syslog-ng, you can collect logs from a wide range of sources, process them in near real-time and deliver them to a wide variety of destinations.
+
+syslog-ng allows you to flexibly collect, parse, classify, and correlate logs from across your infrastructure (even from routers, embedded systems) and store or route them to log analysis tools.
+
+By integrating with big data tools it is possible to deliver log messages to Kafka and Elasticsearch, even store logs in HDFS.
+
+syslog-ng not only supports legacy BSD syslog (RFC3164) and the enhanced RFC5424 protocols but also JavaScript Object Notation (JSON) and journald message formats.
+
+Working with unstructured data? That&#x27;s not a problem: syslog-ng comes with a set of built-in parsers, which you can combine to build very complex things.
+
+Even if you need to collect logs from a diverse range of sources, syslog-ng&#x27;s PatternDB allows you to correlate events together and transform them into a unified format.
+
+If you need to store your log messages in a database, you don&#x27;t need to look any further! We have SQL (MySQL, PostgreSQL,Oracle), MongoDB. We also support inserting messages into Redis.
+
+syslog-ng supports the Advanced Message Queuing Protocol (AMQP) and the Simple Text Oriented Messaging Protocol (STOMP) too, with more in the pipeline.
+
+syslog-ng supports sending messages to HTTP/REST services natively
+
+Want to deliver log messages to new systems, that are not supported by any of the log management systems, then you can easily integrate it with syslog-ng by a few lines of Python code implementing a new destination. Not only destinations could be implemented, but other items of the processing pipeline (e.g.: filter, parser, etc) and not only in Python language but also in Java.</p>
+<h2>GSoC history</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2025</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2026</td><td class='t-num'>–</td><td>Did not take part</td></tr></tbody></table></div>
+<h2>Technologies</h2><p>Listed by the organization: c, elasticsearch, kafka, python, sql.</p>
+<p>Most used in its past projects: c (2), yacc (1), os (1), scripting (1).</p>
+<h2>Topics</h2><p>cloud, data, data processing pipeline, high-performance data processing, logging, other, reliable log transfer.</p>
+<h2>Recent projects</h2><ul><li>2022: Enhancements to the csv-parser() <span class="muted">(medium)</span></li><li>2022: Rotate log files based on size (#2964) <span class="muted">(medium)</span></li></ul>
+<h2>Links</h2><ul><li><a class="link" href="https://github.com/syslog-ng/syslog-ng/wiki/GSoC2022-Idea-&amp;-Project-list" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/syslog-ng/syslog-ng/wiki/GSoC2022-Student-Guideline" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/syslog-ng/syslog-ng" rel="noopener">Source code</a></li><li><a class="link" href="https://www.syslog-ng.com/" rel="noopener">Website</a></li></ul>
+<h2>Common questions</h2><h3>Is syslog-ng taking part in GSoC 2027?</h3><p>Not known yet. Google announces the accepted organizations on 18 February 2027. syslog-ng last took part in 2022.</p><h3>How many GSoC projects does syslog-ng accept?</h3><p>syslog-ng had 2 in 2022, about 2 a year.</p><h3>What skills do syslog-ng GSoC projects use?</h3><p>Past syslog-ng projects most often used c, yacc, os and scripting. Most were medium projects.</p><h3>How do I start contributing to syslog-ng?</h3><p>Read syslog-ng&#x27;s contributor guide and ideas page, build the project locally, and fix a small issue before you write to a mentor. Introduce yourself in the organization&#x27;s public chat or mailing list, not in a private message.</p>
+<p class="doc-meta">Source: the public <a class="link" href="https://summerofcode.withgoogle.com">Google Summer of Code</a> archive.
+Last updated <time datetime="2026-12-13">13 December 2026</time>. OrgScout is an independent tool and is not affiliated with Google.</p>
+</main>
+</body>
+</html>

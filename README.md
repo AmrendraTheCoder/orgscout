@@ -40,8 +40,28 @@ GitHub before saving it, shows who it belongs to and how many requests are left,
 and warns if the token can write to your account. The token is kept in the
 browser's local storage and sent only to `api.github.com`. Disconnect removes it.
 
+### Search engines and AI assistants
+
+The app draws itself with JavaScript, which most crawlers do not run. `orgscout
+site` writes plain HTML alongside it:
+
+- `/orgs/<slug>`: one page per organization with its GSoC history, technologies,
+  recent projects and common questions
+- `/orgs`: the directory of all organizations
+- `/gsoc-timeline`: every key date for the target year
+- `sitemap.xml`, `robots.txt` and `llms.txt`
+
+Every page has a canonical address, a description, structured data (breadcrumbs,
+FAQ) and a "last updated" date taken from the last `fetch`. Pass `--base-url` if
+the site lives somewhere other than orgscout.vercel.app.
+
+`web/skills/orgscout/SKILL.md` is a Claude skill. Copy the `orgscout` folder into
+`~/.claude/skills/` and Claude can answer GSoC questions from OrgScout's data and
+command line tool.
+
 ```bash
 orgscout fetch && orgscout export     # refresh web/data/orgscout.json
+orgscout site                         # rebuild the public pages
 node tools/serve.mjs                  # preview on http://localhost:4173
 vercel deploy --prod                  # deploy (vercel.json serves web/)
 ```
@@ -50,8 +70,8 @@ The scoring in `web/js/scoring.js` is a port of `orgscout/scoring.py`;
 `tools/parity.mjs` checks that both give the same scores and reasons. The design
 system is described in [DESIGN.md](DESIGN.md).
 
-After the 2027 organizations are announced on 18 Feb 2027, run `fetch`, `export`
-and deploy again. The site then ranks only the accepted organizations.
+After the 2027 organizations are announced on 18 Feb 2027, run `fetch`, `export`,
+`site` and deploy again. The site then ranks only the accepted organizations.
 
 ## Quick start
 
@@ -80,7 +100,8 @@ orgscout rank --skills "python,django,react" --interests "machine learning,web"
 | `report [-o FILE] ...` | Self-contained HTML shortlist with score bars, links, recent projects and a filter box. |
 | `org SLUG` | One org: years, projects per year, tech, contacts, recent projects, and your fit score. |
 | `search WORDS...` | Find orgs by name, tech or topic. |
-| `export [-o FILE]` | Write the data file the web dashboard reads. |
+| `export [-o FILE]` | Write the data file the web app reads. |
+| `site [-o DIR] [--base-url URL]` | Write the crawlable pages, sitemap, robots.txt and llms.txt. |
 
 Global options: `--data-dir DIR` (or `$ORGSCOUT_DATA`) and `--year YYYY` (default 2027).
 

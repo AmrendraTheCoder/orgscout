@@ -88,6 +88,7 @@ function viewLanding() {
     </div>
     <section class="lp-feats">${feats.map(([i, h, p]) => `<div class="lp-feat"><div class="ic">${ic(i)}</div><div><h3>${h}</h3><p>${p}</p></div></div>`).join("")}</section>
     <footer class="lp-foot"><span>OrgScout is an independent tool, not affiliated with Google. Your data stays in your browser.</span>
+      <span><a class="link" href="/orgs">All organizations</a> · <a class="link" href="/gsoc-timeline">GSoC ${DATA.targetYear} timeline</a></span>
       <span>Data from summerofcode.withgoogle.com, updated ${fmt(new Date(DATA.generatedAt * 1000), { day: "numeric", month: "short", year: "numeric" })}</span></footer>
   </div>`;
 }
@@ -490,6 +491,7 @@ function renderPeek() {
   const s = bySlug.get(ui.peek); if (!s) return closePeek();
   const o = s.org, tracked = !!S.tracked[o.slug], mine = Object.keys(S.profile?.skills || {});
   const links = [["Ideas page", o.ideas], ["Contributor guide", o.guide], ["Source code", o.source], ["Website", o.website], ["AI policy", o.ai]].filter(([, u]) => safeUrl(u));
+  const publicPage = `/orgs/${encodeURIComponent(o.slug)}`;
   const pkTab = (v, l, n) => `<button class="tab ${ui.peekTab === v ? "on" : ""}" data-act="peek-tab" data-v="${v}">${l}${n ? ` <span class="faint">${n}</span>` : ""}</button>`;
   const contacts = S.contacts.filter((c) => c.slug === o.slug);
   const tasks = tasksFor(o.slug);
@@ -534,7 +536,7 @@ function renderPeek() {
       <dl class="props"><dt>Fit</dt><dd class="row">${fit(s.total)}<span class="muted small">rank ${s.rank} of ${scores.length}</span></dd>
         <dt>Stage</dt><dd>${tracked ? stageSelect(o.slug) : `<span class="muted">Not tracked</span>`}</dd>
         <dt>In GSoC</dt><dd><div class="tags">${o.years.map((y) => tag(String(y), y === DATA.targetYear ? "green" : "gray")).join("")}</div></dd>
-        <dt>Links</dt><dd><div class="row wrap" style="gap:var(--s-3)">${links.map(([l, u]) => `<a class="link small" href="${safeUrl(u)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></dd></dl>
+        <dt>Links</dt><dd><div class="row wrap" style="gap:var(--s-3)">${links.map(([l, u]) => `<a class="link small" href="${safeUrl(u)}" target="_blank" rel="noopener">${l}</a>`).join("")}<a class="link small" href="${publicPage}" target="_blank" rel="noopener">Shareable page</a></div></dd></dl>
       <div class="pk-tabs">${pkTab("overview", "Overview")}${pkTab("plan", "Plan", tasks.length ? `${tasks.filter((t) => t.done).length}/${tasks.length}` : "")}${pkTab("people", "People", contacts.length || "")}${pkTab("github", "GitHub")}</div>
       ${body}</div>`;
   if (ui.peekTab === "github") fillGh(o.slug);
@@ -690,7 +692,7 @@ window.addEventListener("hashchange", () => { closePeek(); render(); });
     if (!res.ok) throw new Error(res.status);
     DATA = await res.json();
   } catch {
-    $("#app").innerHTML = '<div class="boot">Could not load the organization data. Refresh to try again.</div>';
+    $("#app").innerHTML = '<div class="boot" style="display:grid">Could not load the organization data. Refresh to try again.</div>';
     return;
   }
   CTX = prepare(DATA);
