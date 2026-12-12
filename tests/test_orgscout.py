@@ -267,6 +267,20 @@ def test_export_for_web(data_dir, tmp_path):
     assert py["pt"] == ["python"] and len(py["pj"]) == 15 and py["pj"][0] == [[0], []]
     assert py["sizes"] == {"medium": 15} and len(py["recent"]) == 8
     assert py["contacts"] == {"chat": "https://chat"}
+    assert py["mentors"] == []
+
+
+def test_export_lists_recent_mentors(data_dir, tmp_path):
+    from orgscout import export as X
+    ds = D.load(data_dir)
+    ps = ds.orgs["pyorg"].projects
+    by_year = {y: [p for p in ps if p.year == y] for y in (2024, 2025, 2026)}
+    by_year[2024][0].mentors = ["Old Mentor"]          # too old to list
+    by_year[2025][0].mentors = ["Ada", "Grace"]
+    by_year[2026][0].mentors = ["Ada"]
+    d = X.build(ds)
+    py = next(o for o in d["orgs"] if o["slug"] == "pyorg")
+    assert py["mentors"] == [{"n": "Ada", "c": 2, "y": 2026}, {"n": "Grace", "c": 1, "y": 2025}]
 
 
 def test_cli_without_profile_exits(data_dir, tmp_path, monkeypatch):

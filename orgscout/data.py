@@ -77,7 +77,7 @@ def fetch(data_dir: Path, years: Iterable[int] = (*HISTORY_YEARS, TARGET_YEAR),
         slim = [{k: p.get(k) for k in (
             "uid", "title", "body_short", "size", "tech_tags", "topic_tags",
             "organization_slug", "program_slug", "contributor_name",
-            "project_code_url")}
+            "project_code_url", "assigned_mentors")}
             for p in raw.get("entities", {}).get("projects", [])]
         _write(data_dir / "projects.json", slim)
         counts["projects"] = len(slim)
@@ -99,6 +99,7 @@ class Project:
     tech: Set[str] = field(default_factory=set)
     topics: Set[str] = field(default_factory=set)
     code_url: str = ""
+    mentors: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -211,7 +212,8 @@ def load(data_dir: Path, target_year: int = TARGET_YEAR) -> Dataset:
             size=p.get("size") or "", summary=p.get("body_short") or "",
             tech=normalize_all(p.get("tech_tags")),
             topics=normalize_all(p.get("topic_tags")),
-            code_url=p.get("project_code_url") or ""))
+            code_url=p.get("project_code_url") or "",
+            mentors=[m for m in p.get("assigned_mentors") or [] if m]))
 
     return Dataset(orgs=orgs, years=years, target_year=target_year,
                    target_announced=target_year in years,

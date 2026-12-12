@@ -32,6 +32,15 @@ def build(ds: Dataset) -> dict:
         for p in o.projects:
             if p.size:
                 sizes[p.size] = sizes.get(p.size, 0) + 1
+        # Mentors on the org's two most recent years of projects.
+        last = max((p.year for p in o.projects), default=0)
+        seen = {}
+        for p in o.projects:
+            if p.year >= last - 1:
+                for m in p.mentors:
+                    n, y = seen.get(m, (0, 0))
+                    seen[m] = (n + 1, max(y, p.year))
+        mentors = sorted(seen.items(), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0].lower()))[:12]
         recent = sorted(o.projects, key=lambda p: (-p.year, p.title))[:8]
         orgs.append({
             "slug": o.slug, "name": o.name, "tagline": o.tagline,
@@ -47,6 +56,7 @@ def build(ds: Dataset) -> dict:
             "pj": [[a, b] for a, b in zip(tech_rows, topic_rows)],
             "recent": [{"y": p.year, "t": p.title, "s": p.size, "u": p.code_url}
                        for p in recent],
+            "mentors": [{"n": m, "c": c, "y": y} for m, (c, y) in mentors],
             # Public chat and list links only; no email addresses.
             "contacts": {k: v for k, v in o.contacts.items()
                          if k and v.startswith("http")},

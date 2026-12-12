@@ -1,275 +1,168 @@
 import { prepare, rank, normalize, matchesTag, profileFromJSON, emptyProfile, WEIGHTS } from "./scoring.js";
-import { mountRadar } from "./radar.js";
+import { S, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, addDays, daysBetween, relDay,
+         track, untrack, setStage, addTask, toggleTask, removeTask, addContact, updateContact, removeContact,
+         openTasks, tasksFor, toIcs } from "./state.js";
+import { parseSource, loadGithub, ago } from "./github.js";
+import { $, $$, esc, safeUrl, cap, ic, tag, fit, toast, download } from "./ui.js";
 
-// ------------------------------------------------------------ helpers
-const $ = (s, r = document) => r.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? esc(u) : "");
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem("orgscout." + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("orgscout." + k, JSON.stringify(v)); } catch { /* private mode */ } },
-};
-const fmtDate = (d, o = { day: "2-digit", month: "short", year: "numeric" }) => d.toLocaleDateString("en-GB", o);
-const num = (n) => n.toLocaleString("en-US");
-const pad2 = (n) => String(n).padStart(2, "0");
-
-const I = {
-  logo: '<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5"/><circle cx="16" cy="16" r="7.5" stroke="#d4ff3a" stroke-width="1.5"/><path d="M16 16 27 7" stroke="#d4ff3a" stroke-width="1.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.5" fill="#d4ff3a"/></svg>',
-  dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/></svg>',
-  orgs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
-  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>',
-  time: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2"/></svg>',
-  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
-  x: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m2 2 8 8M10 2l-8 8"/></svg>',
-  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16 16 8M9 8h7v7"/></svg>',
-};
-
-// ------------------------------------------------------------ state
-let DATA, CTX, scores = [], bySlug = new Map(), stopRadar = null;
-let profile = store.get("profile", null);
-let draft = null;
-const stars = new Set(store.get("stars", []));
-const notes = store.get("notes", {});
-const ui = { q: "", cat: "", sort: "fit", minYears: 0, limit: 40, full: false };
-const hasProfile = () => !!profile && (Object.keys(profile.skills).length || profile.interests.length);
+// ------------------------------------------------------------ data
+let DATA, CTX, scores = [], bySlug = new Map(), draft = null;
+const ui = { q: "", cat: "", minYears: 0, sort: "fit", limit: 50, discover: "table", tracker: "board",
+             cal: "month", month: null, outreach: "people", tplOrg: "", peek: null, peekTab: "overview" };
+const hasProfile = () => !!S.profile && (Object.keys(S.profile.skills).length > 0 || S.profile.interests.length > 0);
+const trackedSlugs = () => Object.keys(S.tracked).filter((s) => bySlug.has(s));
 
 function recompute() {
-  scores = rank(CTX, profile || emptyProfile());
+  scores = rank(CTX, S.profile || emptyProfile());
   bySlug = new Map(scores.map((s, i) => [s.org.slug, { ...s, rank: i + 1 }]));
 }
-
-const milestones = (full = false) =>
-  DATA.milestones.filter((m) => full || !/\((small|medium|large) project\)/.test(m.label))
-    .map((m) => {
-      const d = new Date(m.at);
-      const t = new Date(); t.setHours(0, 0, 0, 0);
-      const d0 = new Date(d); d0.setHours(0, 0, 0, 0);
-      return { label: m.label, date: d, days: Math.round((d0 - t) / 864e5) };
-    });
+const milestones = () => DATA.milestones.filter((m) => !/\((small|medium|large) project\)/.test(m.label)).map((m) => {
+  const d = new Date(m.at); d.setHours(0, 0, 0, 0);
+  return { label: m.label, date: d, iso: iso(d), days: daysBetween(today(), d) };
+});
 const nextMilestone = () => milestones().find((m) => m.days >= 0);
-const when = (days) => (days < 0 ? "done" : days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
-const findMs = (re) => milestones().find((m) => re.test(m.label));
+const inDays = (n) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+const fmt = (d, o = { day: "numeric", month: "short" }) => d.toLocaleDateString("en-GB", o);
+const orgName = (slug) => bySlug.get(slug)?.org.name || "";
 
-function toast(msg) {
-  const t = $("#toast");
-  t.textContent = msg; t.classList.add("on");
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200);
+function events() {
+  const ev = milestones().map((m) => ({ date: m.iso, title: m.label, kind: "ms" }));
+  for (const t of S.tasks) if (t.due) ev.push({ date: t.due, title: t.title, kind: "task", task: t });
+  return ev.sort((a, b) => a.date.localeCompare(b.date) || (a.kind === "ms" ? -1 : 1));
 }
 
 // ------------------------------------------------------------ fragments
-const starBtn = (slug) =>
-  `<button class="star ${stars.has(slug) ? "on" : ""}" data-act="star" data-slug="${esc(slug)}" aria-label="${stars.has(slug) ? "Remove from" : "Add to"} shortlist" aria-pressed="${stars.has(slug)}">${I.star}</button>`;
+const trackBtn = (slug, cls = "btn-sm") => (S.tracked[slug]
+  ? `<button class="btn btn-ghost ${cls}" data-act="untrack" data-slug="${esc(slug)}">${ic("check")}Tracking</button>`
+  : `<button class="btn ${cls}" data-act="track" data-slug="${esc(slug)}">${ic("plus")}Track</button>`);
 
-const bars4 = (p) =>
-  `<span class="bars4" title="skill · interest · reliability · capacity">${["skill", "interest", "reliability", "capacity"]
-    .map((k) => `<i style="--h:${Math.round(p[k] * 100)}%"></i>`).join("")}</span>`;
-
-function orgRow(s, i, { compact = false } = {}) {
-  const o = s.org;
-  const hits = [...s.ms, ...s.mi].slice(0, 4).map((t) => `<span class="chip hit">${esc(t)}</span>`).join("")
-    || o.rawTech.slice(0, 3).map((t) => `<span class="chip">${esc(t)}</span>`).join("");
-  const tick = s.confirmed ? `<i>✓ ${DATA.targetYear}</i>` : "";
-  return `<div class="row rise" style="--i:${Math.min(i, 14)}" role="button" tabindex="0" data-act="open" data-slug="${esc(o.slug)}">
-    <span class="rk">${pad2(i + 1)}</span>
-    <span class="nm"><b>${esc(o.name)}${tick}</b><small>${esc(o.tagline)}</small></span>
-    ${compact ? "" : `<span class="tags">${hits}</span>${bars4(s.parts)}`}
-    <span class="sc">${Math.round(s.total)}</span>
-    ${compact ? "" : starBtn(o.slug)}
+function taskRow(t, { org = true } = {}) {
+  const late = !t.done && t.due && t.due < iso(today());
+  return `<div class="task ${t.done ? "done" : ""}">
+    <input type="checkbox" class="check" data-task="${t.id}" ${t.done ? "checked" : ""} aria-label="Done: ${esc(t.title)}">
+    <span class="t-title truncate">${esc(t.title)}${org && t.slug && bySlug.has(t.slug)
+      ? ` <button class="tag" data-act="open" data-slug="${esc(t.slug)}" data-tab="plan">${esc(orgName(t.slug))}</button>` : ""}</span>
+    <span class="due ${late ? "late" : ""}">${t.due ? relDay(t.due) : ""}</span>
+    <button class="btn-icon del" data-act="task-del" data-id="${t.id}" aria-label="Delete task">${ic("trash")}</button>
   </div>`;
 }
-
-const hbar = (label, frac, n) =>
-  `<div class="hbar"><span>${esc(label)}</span><span class="t"><i style="--w:${Math.round(frac * 100)}%"></i></span><span class="n">${n}</span></div>`;
+const whyTags = (s) => [...s.ms.map((t) => tag(t, "blue")), ...s.mi.map((t) => tag(t, "purple"))].slice(0, 4).join("");
+const stageTag = (slug) => { const st = stageOf(S.tracked[slug]?.stage); return tag(st.label, st.color); };
+const stageSelect = (slug) => `<select class="select select-inline" data-change="stage" data-slug="${esc(slug)}" aria-label="Stage">${
+  STAGES.map((st) => `<option value="${st.id}" ${S.tracked[slug].stage === st.id ? "selected" : ""}>${st.label}</option>`).join("")}</select>`;
+const progress = (slug) => { const t = tasksFor(slug); return { done: t.filter((x) => x.done).length, all: t.length, next: t.find((x) => !x.done) }; };
+const tabs = (key, items) => `<div class="tabs" role="tablist">${items.map(([v, label, icon]) =>
+  `<button class="tab ${ui[key] === v ? "on" : ""}" role="tab" aria-selected="${ui[key] === v}" data-act="view" data-key="${key}" data-v="${v}">${icon ? ic(icon) : ""}${label}</button>`).join("")}</div>`;
 
 // ------------------------------------------------------------ landing
 function viewLanding() {
   const next = nextMilestone();
-  const ann = findMs(/Accepted Orgs Announced/i);
-  const totalProjects = DATA.orgs.reduce((a, o) => a + o._n, 0);
-  const names = [...DATA.orgs].sort((a, b) => b._reliability - a._reliability || b._avg - a._avg).slice(0, 28).map((o) => o.name);
-  const strip = names.map((n) => `<span>${esc(n)}</span>`).join("");
-  const eyebrow = DATA.targetAnnounced ? `GSoC ${DATA.targetYear} · organizations announced`
-    : ann && ann.days >= 0 ? `GSoC ${DATA.targetYear} · orgs announced ${when(ann.days)}`
-    : `GSoC ${DATA.targetYear}`;
-  return `<div class="landing">
-  <header class="lnav">
-    <a class="logo" href="#/">${I.logo}OrgScout</a>
-    <nav aria-label="Main"><a href="#/orgs">Organizations</a><a href="#/timeline">Timeline</a><a href="#how" data-act="scroll">How it works</a>${hasProfile() ? '<a href="#/dashboard">Dashboard</a>' : ""}</nav>
-    <a class="btn acc sm" href="${hasProfile() ? "#/dashboard" : "#/profile"}">${hasProfile() ? "Open dashboard" : "Build my dashboard"}</a>
-  </header>
-  <section class="hero">
-    <div>
-      <div class="eyebrow rise"><span class="live"></span>${esc(eyebrow)}</div>
-      <h1 class="rise" style="--i:1">Find the org that’s <em>looking for you.</em></h1>
-      <p class="lede rise" style="--i:2">OrgScout reads <b>${num(DATA.orgs.length)} organizations</b> and <b>${num(totalProjects)} past projects</b>, then ranks them against your skills and interests. You get a shortlist with reasons, before proposals open.</p>
-      <div class="cta rise" style="--i:3">
-        <a class="btn acc" href="#/profile">Build my dashboard ${I.arrow}</a>
-        <a class="btn" href="#/orgs">Browse all orgs</a>
-      </div>
-      <dl class="herostats rise" style="--i:4">
-        <div><dt>organizations</dt><dd>${num(DATA.orgs.length)}</dd></div>
-        <div><dt>past projects</dt><dd>${num(totalProjects)}</dd></div>
-        <div><dt>${next ? esc(next.label.toLowerCase()) : "program complete"}</dt><dd>${next ? next.days + "d" : "—"}</dd></div>
-      </dl>
+  const total = DATA.orgs.reduce((a, o) => a + o._n, 0);
+  const cta = hasProfile() ? ["#/home", "Open my workspace"] : ["#/profile", "Set up my workspace"];
+  const feats = [
+    ["discover", "Find where you fit", `Every org is scored on your skills, your interests, how reliably it returns to GSoC and how many projects it takes. Each score comes with its reasons.`],
+    ["tracker", "Follow a dated plan", "Track an org and get seven steps with dates, worked backward from the proposal deadline. Tick them off and the tracker moves the org forward."],
+    ["people", "Reach mentors the right way", "See who mentored recent projects, keep a log of who you contacted and when, and start from message templates that respect mentors' time."],
+    ["github", "Watch the repos live", "Good first issues and recently active repositories for the orgs you track, read straight from GitHub."],
+  ];
+  return `<div class="lp">
+    <header class="lp-nav">
+      <a class="sb-ws" href="#/welcome" style="padding:0"><span class="mark">O</span>OrgScout</a>
+      <nav aria-label="Main"><a href="#/discover">Organizations</a><a href="#/calendar">Timeline</a><a href="#/outreach">Outreach guide</a></nav>
+      <span class="spacer"></span>
+      <a class="btn btn-primary" href="${cta[0]}">${cta[1]}</a>
+    </header>
+    <section class="lp-hero">
+      <span class="tag tag-blue eyebrow">GSoC ${DATA.targetYear}${next ? ` · ${esc(next.label.toLowerCase())} ${inDays(next.days)}` : ""}</span>
+      <h1>Find your GSoC org. Then follow a plan to get in.</h1>
+      <p>OrgScout ranks ${scores.length} organizations against your skills using ${total.toLocaleString("en-US")} past projects, then gives you a tracker, a calendar and an outreach log to act on it.</p>
+      <div class="lp-cta"><a class="btn btn-primary btn-lg" href="${cta[0]}">${cta[1]}</a><a class="btn btn-lg" href="#/discover">Browse organizations</a></div>
+    </section>
+    <div class="lp-window">
+      <div class="chrome"><i></i><i></i><i></i><span>Discover · ${hasProfile() ? "ranked for you" : "ranked by history and size until you add skills"}</span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th>Fit</th><th class="hide-sm">Tech</th><th class="hide-sm">In GSoC</th></tr></thead>
+      <tbody>${scores.slice(0, 6).map((s) => `<tr class="click" data-act="open" data-slug="${esc(s.org.slug)}">
+        <td><div class="t-main">${esc(s.org.name)}</div><div class="t-sub truncate" style="max-width:420px">${esc(s.org.tagline)}</div></td>
+        <td>${fit(s.total)}</td><td class="hide-sm"><div class="tags">${s.org.rawTech.slice(0, 3).map((t) => tag(t)).join("")}</div></td>
+        <td class="hide-sm muted num">${s.org._past.length} of ${CTX.history.length} years</td></tr>`).join("")}</tbody></table></div>
     </div>
-    <div class="radar-wrap rise" style="--i:2"><canvas id="radar" aria-label="Radar of top organizations"></canvas>
-      <div class="radar-cap">closer to centre = stronger fit</div></div>
-  </section>
-  <div class="marquee" aria-hidden="true"><div>${strip}${strip}</div></div>
-  <section class="how" id="how">
-    <div class="eyebrow">How it works</div>
-    <h2>Three steps from “where do I even start” to <em>a shortlist.</em></h2>
-    <div class="steps">
-      <div class="card step"><div class="n">1</div><h4>Tell it what you know</h4><p>Pick your skills, rate each from familiar to strong, and add the topics you care about. It stays in your browser.</p></div>
-      <div class="card step"><div class="n">2</div><h4>Every org gets a score</h4><p>Each organization is scored on your stack, your interests, how reliably it returns to GSoC, and how many projects it takes.</p></div>
-      <div class="card step"><div class="n">3</div><h4>Shortlist and start early</h4><p>Star the ones that fit, read their past projects and ideas pages, and join their chat months before the deadline.</p></div>
-    </div>
-    <div class="card formula">
-      <div><b>45%</b><span><strong>Skill match.</strong> How much of your stack the org uses.</span></div>
-      <div><b>20%</b><span><strong>Interest.</strong> Topics you want to work on.</span></div>
-      <div><b>20%</b><span><strong>Reliability.</strong> Years in GSoC, recent ones weighted more.</span></div>
-      <div><b>15%</b><span><strong>Capacity.</strong> Projects accepted per year.</span></div>
-    </div>
-  </section>
-  <section class="closer">
-    <h2>Your org is in here <em>somewhere.</em></h2>
-    <a class="btn acc" href="#/profile" style="height:56px;padding:0 30px;font-size:16px">Build my dashboard ${I.arrow}</a>
-  </section>
-  <footer class="lfoot"><span>OrgScout is an independent tool and is not affiliated with Google.</span>
-    <span>Data: summerofcode.withgoogle.com · updated ${fmtDate(new Date(DATA.generatedAt * 1000))}</span></footer>
+    <section class="lp-feats">${feats.map(([i, h, p]) => `<div class="lp-feat"><div class="ic">${ic(i)}</div><div><h3>${h}</h3><p>${p}</p></div></div>`).join("")}</section>
+    <footer class="lp-foot"><span>OrgScout is an independent tool, not affiliated with Google. Your data stays in your browser.</span>
+      <span>Data from summerofcode.withgoogle.com, updated ${fmt(new Date(DATA.generatedAt * 1000), { day: "numeric", month: "short", year: "numeric" })}</span></footer>
   </div>`;
 }
 
 // ------------------------------------------------------------ shell
-const NAV = [
-  ["dashboard", "Dashboard", I.dash], ["orgs", "Organizations", I.orgs],
-  ["shortlist", "Shortlist", I.star], ["timeline", "Timeline", I.time], ["profile", "Profile", I.user],
-];
-const TITLES = {
-  dashboard: ["Overview", "Dashboard"], orgs: ["Explore", "Organizations"], shortlist: ["Saved", "Shortlist"],
-  timeline: ["GSoC", "Timeline"], profile: ["You", "Profile"],
-};
+const NAV = [["home", "Home", "home"], ["discover", "Discover", "discover"], ["tracker", "Tracker", "tracker"],
+             ["calendar", "Calendar", "calendar"], ["outreach", "Outreach", "people"], ["github", "GitHub", "github"]];
+const PAGE_NAMES = { home: "Home", discover: "Discover", tracker: "Tracker", calendar: "Calendar", outreach: "Outreach", github: "GitHub", profile: "Profile" };
 
 function ensureShell() {
-  if ($(".shell")) return;
-  $("#app").innerHTML = `<div class="shell">
-    <aside class="side">
-      <a class="logo" href="#/home">${I.logo}OrgScout</a>
-      <nav class="snav" aria-label="Main"><div class="eyebrow lbl">Menu</div>
-        ${NAV.map(([k, label, icon]) => `<a href="#/${k}" data-nav="${k}">${icon}<span>${label}</span><span class="ct" data-ct="${k}"></span></a>`).join("")}
-      </nav>
-      <div class="side-card" id="sidecard"></div>
-    </aside>
+  if ($(".app")) return;
+  $("#app").innerHTML = `<div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
     <main class="main">
-      <header class="top">
-        <div><div class="eyebrow" id="crumb"></div><h1 id="title"></h1></div>
-        <div class="top-r">
-          <label class="search">${I.search}<input id="q" type="search" placeholder="Search organizations, tech, topics" autocomplete="off" aria-label="Search organizations"><kbd>/</kbd></label>
-          <a class="avatar" href="#/profile" id="avatar" aria-label="Profile"></a>
-        </div>
+      <header class="topbar">
+        <div class="crumbs"><span class="hide-sm">OrgScout</span><span class="hide-sm faint">/</span><b id="crumb"></b></div>
+        <span class="spacer"></span>
+        <label class="search">${ic("discover")}<input id="q" type="search" placeholder="Search organizations" autocomplete="off" aria-label="Search organizations"><span class="kbd hide-sm">/</span></label>
+        <button class="btn btn-sm" data-act="new-task">${ic("plus")}<span class="hide-sm">New task</span></button>
       </header>
-      <div id="view"></div>
+      <div class="page" id="view"></div>
     </main></div>`;
   $("#q").addEventListener("input", (e) => {
-    ui.q = e.target.value; ui.limit = 40;
-    if (currentRoute() !== "orgs") location.hash = "#/orgs"; else renderOrgList();
+    ui.q = e.target.value; ui.limit = 50;
+    if (route() !== "discover") location.hash = "#/discover"; else renderDiscoverBody();
   });
 }
 
-function refreshChrome(route) {
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === route));
-  const [crumb, title] = TITLES[route];
-  $("#crumb").textContent = route === "timeline" ? `GSoC ${DATA.targetYear}` : crumb;
-  $("#title").textContent = title;
-  $('[data-ct="orgs"]').textContent = scores.length;
-  $('[data-ct="shortlist"]').textContent = stars.size || "";
-  const name = (profile?.name || "").trim();
-  $("#avatar").textContent = name ? name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase() : "?";
+function renderSidebar(r) {
   const next = nextMilestone();
-  $("#sidecard").innerHTML = next
-    ? `<div class="eyebrow"><span class="live"></span>Next up</div><b>${next.days}<small>days</small></b><span>${esc(next.label)} · ${fmtDate(next.date, { day: "numeric", month: "short" })}</span>`
-    : `<div class="eyebrow">GSoC ${DATA.targetYear}</div><span>Program complete.</span>`;
-  if ($("#q").value !== ui.q) $("#q").value = ui.q;
+  const name = (S.profile?.name || "").trim();
+  const tr = trackedSlugs();
+  $("#sidebar").innerHTML = `
+    <a class="sb-ws" href="#/welcome"><span class="mark">O</span>OrgScout<small>GSoC ${DATA.targetYear}</small></a>
+    <nav class="sb-nav" aria-label="Main">${NAV.map(([k, label, icon]) =>
+      `<a class="sb-item ${r === k ? "on" : ""}" href="#/${k}">${ic(icon)}<span>${label}</span>${k === "tracker" && tr.length ? `<span class="count">${tr.length}</span>` : ""}</a>`).join("")}</nav>
+    <div class="sb-tracked">${tr.length ? `<div class="sb-label">Tracking</div>` : ""}
+      ${tr.map((slug) => `<button class="sb-item" data-act="open" data-slug="${esc(slug)}"><span class="dot" style="background:var(--tag-${stageOf(S.tracked[slug].stage).color})"></span><span class="truncate">${esc(orgName(slug))}</span></button>`).join("")}</div>
+    <div class="sb-foot">
+      ${next ? `<div class="sb-next"><span class="muted">${esc(next.label)}</span><b>${next.days} day${next.days === 1 ? "" : "s"}</b><span class="faint">${fmt(next.date, { weekday: "short", day: "numeric", month: "short" })}</span></div>` : ""}
+      <a class="sb-item ${r === "profile" ? "on" : ""}" href="#/profile"><span class="avatar">${esc((name[0] || "?").toUpperCase())}</span><span class="truncate">${esc(name || "Set up profile")}</span></a>
+    </div>`;
 }
 
-// ------------------------------------------------------------ dashboard
-function viewDashboard() {
-  const top = scores[0];
-  const strong = scores.filter((s) => s.total >= 60).length;
-  const prop = findMs(/Proposal Deadline/i);
-  const hour = new Date().getHours();
-  const hello = hour < 5 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const name = (profile?.name || "").trim().split(/\s+/)[0];
-  const banner = hasProfile() ? "" : `<div class="banner rise"><span>This is a generic ranking by history and size. Add your skills to make it yours.</span><a class="btn acc sm" href="#/profile">Set up profile ${I.arrow}</a></div>`;
-
-  // Skill demand: orgs listing each skill in their own tags.
-  let demandTitle = "Demand for your skills", demand;
-  const mine = Object.keys(profile?.skills || {});
-  if (mine.length) {
-    demand = mine.map((k) => [k, DATA.orgs.filter((o) => o.tech.some((t) => matchesTag(k, t))).length]);
-  } else {
-    demandTitle = "Most used tech";
-    demand = topTags("tech").slice(0, 7);
-  }
-  demand.sort((a, b) => b[1] - a[1]);
-  const dmax = Math.max(1, ...demand.map((d) => d[1]));
-
-  const buckets = Array(10).fill(0);
-  for (const s of scores) buckets[Math.min(9, Math.floor(s.total / 10))]++;
-  const bmax = Math.max(...buckets);
-  const ms = milestones();
-  const nextIdx = ms.findIndex((m) => m.days >= 0);
-
-  return `${banner}<div class="grid">
-    <section class="card best c-8 rise">
-      <div class="eyebrow"><span class="live"></span>${hello}${name ? ", " + esc(name) : ""} · your best match</div>
-      <h2><em>${esc(top.org.name)}</em></h2>
-      <p class="why">${esc(top.reasons.slice(0, 3).join(". "))}.</p>
-      <div class="foot">
-        <button class="btn acc" data-act="open" data-slug="${esc(top.org.slug)}">See why ${I.arrow}</button>
-        ${safeUrl(top.org.ideas) ? `<a class="btn" href="${safeUrl(top.org.ideas)}" target="_blank" rel="noopener">Ideas page ${I.out}</a>` : ""}
-      </div>
-      <div class="big">${Math.round(top.total)}<small>FIT SCORE / 100</small></div>
+// ------------------------------------------------------------ home
+function viewHome() {
+  const h = new Date().getHours();
+  const hello = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  const name = (S.profile?.name || "").trim().split(/\s+/)[0];
+  const next = nextMilestone();
+  const todo = openTasks();
+  const tr = trackedSlugs();
+  const soon = milestones().filter((m) => m.days >= 0).slice(0, 6);
+  const counts = STAGES.map((st) => [st, tr.filter((s) => S.tracked[s].stage === st.id).length]);
+  return `<div class="page-head"><h1>${hello}${name ? ", " + esc(name) : ""}</h1>
+      <p>${fmt(new Date(), { weekday: "long", day: "numeric", month: "long" })}${next ? ` · ${esc(next.label)} ${inDays(next.days)}` : ""}</p></div>
+    ${hasProfile() ? "" : `<div class="callout">${ic("info")}<span>The ranking is generic until you add your skills and interests.</span><span class="spacer"></span><a class="btn btn-primary btn-sm" href="#/profile">Set up profile</a></div>`}
+    <section class="section"><div class="section-head"><h2>Next steps</h2>${todo.length ? `<a href="#/calendar">Open calendar</a>` : ""}</div>
+      ${todo.length ? `<div class="tasks">${todo.slice(0, 6).map((t) => taskRow(t)).join("")}</div>`
+        : `<div class="card empty"><h3>Nothing planned yet</h3>Track an organization and OrgScout builds a dated plan for it, from first read to submitted proposal.<br><a class="btn btn-primary" href="#/discover">Find organizations</a></div>`}
     </section>
-    <section class="card radar-card c-4 rise" style="--i:1">
-      <h3>Match radar <span class="mono" style="font-size:11px;color:var(--dim)">TOP 40</span></h3>
-      <div class="radar-wrap"><canvas id="radar" aria-label="Radar of your top 40 organizations"></canvas></div>
-    </section>
-
-    <div class="card tile c-3 rise" style="--i:2"><div class="eyebrow">Orgs ranked</div><div class="v">${scores.length}</div><div class="d">${DATA.targetAnnounced ? `accepted for ${DATA.targetYear}` : `from ${DATA.years[0]}–${DATA.years.at(-1)}`}</div></div>
-    <div class="card tile hot c-3 rise" style="--i:3"><div class="eyebrow">Strong matches</div><div class="v">${strong}</div><div class="d">scoring 60 or higher</div></div>
-    <a class="card tile c-3 rise" style="--i:4" href="#/shortlist"><div class="eyebrow">Shortlisted</div><div class="v">${stars.size}</div><div class="d">${stars.size ? "open your shortlist" : "star orgs to save them"}</div></a>
-    <a class="card tile c-3 rise" style="--i:5" href="#/timeline"><div class="eyebrow">Proposal deadline</div><div class="v">${prop ? Math.max(0, prop.days) : "—"}<small>days</small></div><div class="d">${prop ? fmtDate(prop.date) : ""}</div></a>
-
-    <section class="card c-7 rise" style="--i:6">
-      <h3>Top matches <a href="#/orgs">View all ${scores.length} →</a></h3>
-      <div class="rows">${scores.slice(0, 7).map((s, i) => orgRow(s, i)).join("")}</div>
-    </section>
-    <div class="c-5" style="display:grid;gap:16px;align-content:start">
-      <section class="card rise" style="--i:7"><h3>${demandTitle} <span class="mono" style="font-size:11px;color:var(--dim)">ORGS</span></h3>
-        <div class="hbars">${demand.map(([k, n]) => hbar(k, n / dmax, n)).join("")}</div></section>
-      <section class="card rise" style="--i:8"><h3>How your scores spread</h3>
-        <div class="histo">${buckets.map((n, i) => `<div class="${i >= 6 ? "hi" : ""}" style="--h:${(n / bmax) * 100}%" title="${n} orgs score ${i * 10}–${i * 10 + 9}"></div>`).join("")}</div>
-        <div class="histo-x"><span>0</span><span>50</span><span>100</span></div></section>
-    </div>
-
-    <section class="card c-12 rise" style="--i:9">
-      <h3>GSoC ${DATA.targetYear} timeline <a href="#/timeline">Full timeline →</a></h3>
-      <div class="strip">${ms.map((m, i) => `<div class="m ${m.days < 0 ? "past" : i === nextIdx ? "next" : ""}"><b>${esc(m.label)}</b><span>${fmtDate(m.date, { day: "numeric", month: "short" })}</span><span>${when(m.days)}</span></div>`).join("")}</div>
-    </section>
-  </div>`;
+    ${tr.length ? `<section class="section"><div class="section-head"><h2>Pipeline</h2><a href="#/tracker">Open tracker</a></div>
+      <div class="pipe">${counts.map(([st, n]) => `<div><b class="num">${n}</b><span>${st.label}</span></div>`).join("")}</div></section>` : ""}
+    <div class="grid-2">
+      <section class="section"><div class="section-head"><h2>${hasProfile() ? "Your best matches" : "Top organizations"}</h2><a href="#/discover">See all ${scores.length}</a></div>
+        <div class="tbl-wrap"><table class="tbl"><tbody>${scores.slice(0, 6).map((s) => `<tr class="click" data-act="open" data-slug="${esc(s.org.slug)}">
+          <td><div class="t-main truncate" style="max-width:300px">${esc(s.org.name)}</div><div class="tags" style="margin-top:3px">${whyTags(s) || `<span class="t-sub">${esc(s.org.tagline)}</span>`}</div></td>
+          <td>${fit(s.total)}</td><td style="text-align:right">${trackBtn(s.org.slug)}</td></tr>`).join("")}</tbody></table></div></section>
+      <section class="section"><div class="section-head"><h2>GSoC ${DATA.targetYear} dates</h2><a href="#/calendar">Calendar</a></div>
+        <div class="agenda">${soon.map((m) => `<div class="ag-row" style="grid-template-columns:minmax(0,1fr) auto"><span class="truncate">${esc(m.label)}</span>
+          <span class="when">${fmt(m.date)} · ${inDays(m.days)}</span></div>`).join("")}</div></section>
+    </div>`;
 }
 
-function topTags(kind) {
-  const count = new Map();
-  for (const o of DATA.orgs) for (const t of (kind === "tech" ? o.tech : [...o.topics, ...o.cats])) count.set(t, (count.get(t) || 0) + 1);
-  return [...count].sort((a, b) => b[1] - a[1]);
-}
-
-// ------------------------------------------------------------ organizations
+// ------------------------------------------------------------ discover
 function filtered() {
   const words = ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let list = scores.filter((s) => {
@@ -285,279 +178,453 @@ function filtered() {
   if (ui.sort === "name") list = [...list].sort((a, b) => a.org.name.localeCompare(b.org.name));
   return list;
 }
-
-function viewOrgs() {
+function viewDiscover() {
   const cats = [...new Set(DATA.orgs.flatMap((o) => o.cats))].sort();
-  const seg = [["fit", "Best fit"], ["reliable", "Most reliable"], ["capacity", "Most projects"], ["name", "A–Z"]];
-  return `<div class="toolbar">
-      <div class="seg" role="group" aria-label="Sort">${seg.map(([k, l]) => `<button data-act="sort" data-v="${k}" class="${ui.sort === k ? "on" : ""}">${l}</button>`).join("")}</div>
-      <select class="sel" data-change="cat" aria-label="Category"><option value="">All categories</option>${cats.map((c) => `<option value="${esc(c)}" ${ui.cat === c ? "selected" : ""}>${esc(c[0].toUpperCase() + c.slice(1))}</option>`).join("")}</select>
-      <select class="sel" data-change="minYears" aria-label="History">${[[0, "Any history"], [3, "3+ years in GSoC"], [5, "5 years in GSoC"]].map(([v, l]) => `<option value="${v}" ${ui.minYears === v ? "selected" : ""}>${l}</option>`).join("")}</select>
-      <span class="count" id="count"></span>
-    </div>
-    <section class="card" style="padding:10px 14px"><div class="rows" id="orglist"></div></section>
-    <div class="more" id="more"></div>`;
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(l)}</option>`;
+  return `<div class="page-head"><h1>Discover</h1><p>${DATA.targetAnnounced
+      ? `Organizations accepted for GSoC ${DATA.targetYear}, ranked for you.`
+      : `GSoC ${DATA.targetYear} organizations are not announced yet, so this ranks every organization from ${DATA.years[0]} to ${DATA.years.at(-1)}.`}</p></div>
+    <div class="page-tools">${tabs("discover", [["table", "Table", "table"], ["gallery", "Gallery", "grid"]])}<span class="spacer"></span>
+      <select class="select" data-change="cat" aria-label="Category">${opt("", "All categories", ui.cat)}${cats.map((c) => opt(c, cap(c), ui.cat)).join("")}</select>
+      <select class="select" data-change="minYears" aria-label="History">${opt(0, "Any history", ui.minYears)}${opt(3, "3+ years in GSoC", ui.minYears)}${opt(5, "5 years in GSoC", ui.minYears)}</select>
+      <select class="select" data-change="sort" aria-label="Sort">${opt("fit", "Sort: best fit", ui.sort)}${opt("reliable", "Sort: most reliable", ui.sort)}${opt("capacity", "Sort: most projects", ui.sort)}${opt("name", "Sort: A to Z", ui.sort)}</select>
+    </div><div id="discover-body"></div>`;
+}
+function renderDiscoverBody() {
+  const el = $("#discover-body"); if (!el) return;
+  const list = filtered(), shown = list.slice(0, ui.limit);
+  if (!list.length) { el.innerHTML = `<div class="empty"><h3>No organizations match</h3>Try another search or clear the filters.<br><button class="btn" data-act="clear">Clear filters</button></div>`; return; }
+  const more = list.length > ui.limit ? `<div style="padding:var(--s-4) 0;text-align:center"><button class="btn" data-act="more">Show ${Math.min(50, list.length - ui.limit)} more</button></div>` : "";
+  const count = `<p class="small muted" style="margin-bottom:var(--s-2)">${list.length} organization${list.length === 1 ? "" : "s"}</p>`;
+  if (ui.discover === "gallery") {
+    el.innerHTML = count + `<div class="gallery">${shown.map((s) => `<article class="card gcard" data-act="open" data-slug="${esc(s.org.slug)}" tabindex="0">
+      <div class="row"><h3 class="truncate">${esc(s.org.name)}</h3><span class="spacer"></span>${fit(s.total)}</div>
+      <p>${esc(s.org.tagline)}</p><div class="tags">${whyTags(s) || s.org.rawTech.slice(0, 3).map((t) => tag(t)).join("")}</div>
+      <div class="row small muted"><span>${s.org._past.length} yr in GSoC · ~${Math.round(s.org._avg)} projects/yr</span><span class="spacer"></span>${trackBtn(s.org.slug)}</div></article>`).join("")}</div>` + more;
+    return;
+  }
+  el.innerHTML = count + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="t-num hide-sm">#</th><th>Organization</th><th>Fit</th><th class="hide-md">Why</th><th class="t-num hide-sm">Years</th><th class="t-num hide-sm">Projects/yr</th><th></th></tr></thead>
+    <tbody>${shown.map((s) => `<tr class="click" data-act="open" data-slug="${esc(s.org.slug)}">
+      <td class="t-num faint hide-sm">${bySlug.get(s.org.slug).rank}</td>
+      <td><div class="t-main truncate" style="max-width:340px">${esc(s.org.name)}${s.confirmed ? " " + tag(String(DATA.targetYear), "green") : ""}</div><div class="t-sub truncate" style="max-width:340px">${esc(s.org.tagline)}</div></td>
+      <td>${fit(s.total)}</td><td class="hide-md"><div class="tags">${whyTags(s)}</div></td>
+      <td class="t-num muted hide-sm">${s.org._past.length}</td><td class="t-num muted hide-sm">${Math.round(s.org._avg) || "–"}</td>
+      <td style="text-align:right">${trackBtn(s.org.slug)}</td></tr>`).join("")}</tbody></table></div>` + more;
 }
 
-function renderOrgList() {
-  const el = $("#orglist"); if (!el) return;
-  const list = filtered();
-  $("#count").textContent = `${list.length} of ${scores.length}`;
-  el.innerHTML = list.length
-    ? list.slice(0, ui.limit).map((s, i) => orgRow(s, ui.sort === "fit" && !ui.q && !ui.cat && !ui.minYears ? i : bySlug.get(s.org.slug).rank - 1)).join("")
-    : `<div class="empty"><h4>Nothing matches.</h4>Try a different search or clear the filters.<br><button class="btn sm" data-act="clear">Clear filters</button></div>`;
-  $("#more").innerHTML = list.length > ui.limit ? `<button class="btn" data-act="more">Show more (${list.length - ui.limit} left)</button>` : "";
-}
-
-// ------------------------------------------------------------ drawer
-function openDrawer(slug) {
-  const s = bySlug.get(slug); if (!s) return;
-  const o = s.org;
-  const C = 2 * Math.PI * 48;
-  const mark = (t, list) => list.some((m) => matchesTag(m.replace(/\*$/, ""), t));
-  const allYears = DATA.years;
-  const smax = Math.max(1, ...Object.values(o.slots));
-  const links = [["Ideas page", o.ideas], ["Contributor guide", o.guide], ["Source code", o.source], ["Website", o.website], ["AI policy", o.ai],
-    ...Object.entries(o.contacts).map(([k, v]) => [k === "mailingList" ? "Mailing list" : k[0].toUpperCase() + k.slice(1), v])]
-    .filter(([, u]) => safeUrl(u));
-  const skillsUsed = Object.keys(profile?.skills || {});
-  $("#drawer").innerHTML = `
-    <div class="d-head"><div>
-      <div class="eyebrow">Rank ${pad2(s.rank)} of ${scores.length}${s.confirmed ? ` · ✓ accepted ${DATA.targetYear}` : ""}</div>
-      <h2>${esc(o.name)}</h2><div class="mut">${esc(o.tagline)}</div></div>
-      <button class="d-x" data-act="close" aria-label="Close">${I.x}</button></div>
-    <div class="d-score">
-      <div class="ring"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="48"/><circle cx="56" cy="56" r="48" stroke-dasharray="${C}" stroke-dashoffset="${C}" id="ringarc"/></svg><b>${Math.round(s.total)}</b></div>
-      <div class="parts hbars">${Object.keys(WEIGHTS).map((k) => hbar(k, s.parts[k], Math.round(s.parts[k] * 100) + "%")).join("")}</div>
-    </div>
-    <div class="d-sec"><h5>Why it ranks here</h5><ul class="reasons">${s.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-      ${[...s.ms, ...s.mi].some((t) => t.endsWith("*")) ? '<p style="font-size:12.5px;margin-top:10px">* found in past projects only, so it counts partly.</p>' : ""}</div>
-    ${o.description ? `<div class="d-sec"><h5>About</h5><p class="clamp" data-act="unclamp" title="Click to expand">${esc(o.description)}</p></div>` : ""}
-    <div class="d-sec"><h5>Tech</h5><div class="wrap">${o.rawTech.map((t) => {
-      const canon = normalize(t, DATA.aliases);
-      const hit = canon.some((c) => skillsUsed.some((k) => matchesTag(k, c)));
-      const bad = canon.some((c) => (profile?.avoid || []).some((k) => matchesTag(k, c)));
-      return `<span class="chip ${bad ? "bad" : hit ? "hit" : ""}">${esc(t)}</span>`;
-    }).join("")}</div></div>
-    <div class="d-sec"><h5>Topics</h5><div class="wrap">${[...o.topics, ...o.cats].map((t) => `<span class="chip ${mark(t, s.mi) ? "hit" : ""}">${esc(t)}</span>`).join("")}</div></div>
-    <div class="d-sec"><h5>Accepted projects per year</h5><div class="yrs">${allYears.map((y) => {
-      const n = o.slots[y] || 0, on = o.years.includes(y);
-      return `<div class="${on ? "" : "off"}"><em>${on ? n : "–"}</em><i style="--h:${on ? Math.max(6, (n / smax) * 100) : 4}%"></i>${y}</div>`;
-    }).join("")}</div></div>
-    ${o.recent.length ? `<div class="d-sec"><h5>Recent projects</h5><ul class="projs">${o.recent.map((p) =>
-      `<li><span>${p.y}</span><span>${safeUrl(p.u) ? `<a href="${safeUrl(p.u)}" target="_blank" rel="noopener">${esc(p.t)}</a>` : esc(p.t)}</span><span>${esc(p.s || "")}</span></li>`).join("")}</ul></div>` : ""}
-    <div class="d-sec"><h5>Your notes</h5><textarea class="note" data-note="${esc(o.slug)}" placeholder="Who to contact, issues to try, proposal ideas…">${esc(notes[o.slug] || "")}</textarea></div>
-    <div class="d-actions">
-      <button class="btn ${stars.has(o.slug) ? "" : "acc"}" data-act="star" data-slug="${esc(o.slug)}" data-redraw="1">${stars.has(o.slug) ? "★ Shortlisted" : "☆ Add to shortlist"}</button>
-      ${links.map(([l, u]) => `<a class="btn sm" style="height:42px" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(l)} ${I.out}</a>`).join("")}
-    </div>`;
-  $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
-  $("#drawer").setAttribute("aria-hidden", "false"); $("#drawer").scrollTop = 0;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const arc = $("#ringarc"); if (arc) arc.style.strokeDashoffset = C * (1 - s.total / 100);
-  }));
-}
-function closeDrawer() {
-  $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on");
-  $("#drawer").setAttribute("aria-hidden", "true");
-}
-
-// ------------------------------------------------------------ shortlist
-function viewShortlist() {
-  const list = scores.filter((s) => stars.has(s.org.slug));
-  if (!list.length) return `<div class="card empty"><h4>No orgs saved yet.</h4>Star an organization and it shows up here with your notes.<br><a class="btn acc" href="#/orgs">Browse organizations ${I.arrow}</a></div>`;
-  return `<div class="cards">${list.map((s, i) => {
-    const o = s.org;
-    return `<article class="card scard rise" style="--i:${i}">
-      <header><div><div class="eyebrow">Rank ${pad2(bySlug.get(o.slug).rank)}</div><h4 role="button" tabindex="0" data-act="open" data-slug="${esc(o.slug)}">${esc(o.name)}</h4></div><div class="sc">${Math.round(s.total)}</div></header>
-      <ul class="reasons">${s.reasons.slice(0, 3).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-      <textarea class="note" data-note="${esc(o.slug)}" placeholder="Notes: contacts, issues to try, proposal ideas…">${esc(notes[o.slug] || "")}</textarea>
-      <footer>${safeUrl(o.ideas) ? `<a class="btn sm" href="${safeUrl(o.ideas)}" target="_blank" rel="noopener">Ideas ${I.out}</a>` : ""}
-        <button class="btn sm" data-act="open" data-slug="${esc(o.slug)}">Details</button>
-        <button class="btn sm" style="margin-left:auto" data-act="star" data-slug="${esc(o.slug)}" data-redraw="1">Remove</button></footer>
-    </article>`;
+// ------------------------------------------------------------ tracker
+function viewTracker() {
+  const tr = trackedSlugs().sort((a, b) => bySlug.get(a).rank - bySlug.get(b).rank);
+  const head = `<div class="page-head"><h1>Tracker</h1><p>Each organization you track moves through six stages. Ticking a plan step moves it forward, or drag a card yourself.</p></div>`;
+  if (!tr.length) return head + `<div class="card empty"><h3>You are not tracking any organizations</h3>Pick two or three that fit and track them. Each gets a dated plan.<br><a class="btn btn-primary" href="#/discover">Find organizations</a></div>`;
+  const tools = `<div class="page-tools">${tabs("tracker", [["board", "Board", "tracker"], ["table", "Table", "table"]])}<span class="spacer"></span><a class="btn btn-sm" href="#/discover">${ic("plus")}Add organization</a></div>`;
+  if (ui.tracker === "table") {
+    return head + tools + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th>Stage</th><th>Fit</th><th>Progress</th><th class="hide-sm">Next step</th><th class="hide-sm">Due</th><th class="t-num hide-md">People</th></tr></thead><tbody>${tr.map((slug) => {
+      const s = bySlug.get(slug), p = progress(slug);
+      return `<tr class="click" data-act="open" data-slug="${esc(slug)}" data-tab="plan"><td class="t-main">${esc(s.org.name)}</td><td>${stageSelect(slug)}</td><td>${fit(s.total)}</td>
+        <td><span class="meter"><i style="width:${p.all ? (p.done / p.all) * 100 : 0}%"></i></span> <span class="small muted num">${p.done}/${p.all}</span></td>
+        <td class="hide-sm truncate" style="max-width:260px">${p.next ? esc(p.next.title) : `<span class="muted">All done</span>`}</td>
+        <td class="hide-sm muted">${p.next?.due ? relDay(p.next.due) : ""}</td><td class="t-num muted hide-md">${S.contacts.filter((c) => c.slug === slug).length || "–"}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+  }
+  return head + tools + `<div class="board">${STAGES.map((st) => {
+    const list = tr.filter((s) => S.tracked[s].stage === st.id);
+    return `<div class="col" data-stage="${st.id}"><div class="col-head">${tag(st.label, st.color)}<span class="n num">${list.length}</span></div>
+      ${list.map((slug) => { const s = bySlug.get(slug), p = progress(slug);
+        return `<article class="card kcard" draggable="true" data-act="open" data-slug="${esc(slug)}" data-tab="plan" tabindex="0">
+          <div class="row"><h3 class="truncate">${esc(s.org.name)}</h3></div>
+          <div class="row">${fit(s.total)}<span class="spacer"></span><span class="xs muted num">${p.done}/${p.all} steps</span></div>
+          ${p.next ? `<div class="k-next truncate">${esc(p.next.title)}${p.next.due ? ` · ${relDay(p.next.due)}` : ""}</div>` : ""}</article>`; }).join("")
+        || `<div class="col-empty">No organizations</div>`}</div>`;
   }).join("")}</div>`;
 }
 
-// ------------------------------------------------------------ timeline
-function viewTimeline() {
-  const ms = milestones(ui.full);
-  const nextIdx = ms.findIndex((m) => m.days >= 0);
-  return `<div class="toolbar"><div class="seg" role="group" aria-label="Detail">
-      <button data-act="full" data-v="0" class="${ui.full ? "" : "on"}">Key dates</button>
-      <button data-act="full" data-v="1" class="${ui.full ? "on" : ""}">All evaluation dates</button></div></div>
-    <div class="tline">${ms.map((m, i) => `<div class="tl rise ${m.days < 0 ? "past" : i === nextIdx ? "next" : ""}" style="--i:${Math.min(i, 14)}">
-      <span class="dt">${fmtDate(m.date, { weekday: "short", day: "2-digit", month: "short", year: "numeric" })}</span><b>${esc(m.label)}</b><span class="wh">${when(m.days)}</span></div>`).join("")}</div>`;
+// ------------------------------------------------------------ calendar
+function viewCalendar() {
+  ui.month ??= new Date(today().getFullYear(), today().getMonth(), 1);
+  const ev = events();
+  const head = `<div class="page-head"><h1>Calendar</h1><p>GSoC ${DATA.targetYear} dates and your plan steps in one place. Export it to keep them in your own calendar.</p></div>
+    <div class="page-tools">${tabs("cal", [["month", "Month", "calendar"], ["agenda", "Agenda", "list"]])}
+      ${ui.cal === "month" ? `<span style="width:var(--s-3)"></span><button class="btn-icon" data-act="month" data-v="-1" aria-label="Previous month">${ic("left")}</button>
+        <span class="cal-title">${fmt(ui.month, { month: "long", year: "numeric" })}</span>
+        <button class="btn-icon" data-act="month" data-v="1" aria-label="Next month">${ic("right")}</button><button class="btn btn-sm" data-act="month" data-v="0">Today</button>` : ""}
+      <span class="spacer"></span><button class="btn btn-sm" data-act="ics">${ic("download")}Export .ics</button></div>`;
+  if (ui.cal === "agenda") {
+    const from = iso(addDays(today(), -7));
+    let month = "";
+    return head + `<div class="agenda">${ev.filter((e) => e.date >= from).map((e) => {
+      const d = fromIso(e.date), m = fmt(d, { month: "long", year: "numeric" });
+      const sep = m !== month ? `<div class="ag-month">${m}</div>` : ""; month = m;
+      return sep + `<div class="ag-row ${e.date < iso(today()) ? "past" : ""}"><span class="when">${fmt(d, { weekday: "short", day: "numeric", month: "short" })}</span>
+        <span class="row" style="min-width:0">${e.kind === "task" ? `<input type="checkbox" class="check" data-task="${e.task.id}" ${e.task.done ? "checked" : ""} aria-label="Done">` : tag("GSoC", "red")}
+          <span class="truncate" ${e.task?.done ? 'style="text-decoration:line-through;color:var(--text-3)"' : ""}>${esc(e.title)}</span></span>
+        <span class="hide-sm">${e.task?.slug && bySlug.has(e.task.slug) ? `<button class="tag" data-act="open" data-slug="${esc(e.task.slug)}" data-tab="plan">${esc(orgName(e.task.slug))}</button>` : ""}</span></div>`;
+    }).join("")}</div>`;
+  }
+  const by = new Map();
+  for (const e of ev) (by.get(e.date) || by.set(e.date, []).get(e.date)).push(e);
+  const first = new Date(ui.month), start = addDays(first, -((first.getDay() + 6) % 7));
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i), key = iso(d), list = by.get(key) || [];
+    if (i === 35 && d.getMonth() !== first.getMonth()) break;
+    cells.push(`<div class="cal-day ${d.getMonth() !== first.getMonth() ? "out" : ""} ${key === iso(today()) ? "today" : ""}" data-act="day" data-date="${key}">
+      <span class="d">${d.getDate()}</span>${list.slice(0, 3).map((e) => e.kind === "ms"
+        ? `<span class="cal-ev ms" title="${esc(e.title)}">${esc(e.title)}</span>`
+        : `<button class="cal-ev ${e.task.done ? "done" : ""}" data-act="${e.task.slug ? "open" : "task-toggle"}" data-id="${e.task.id}" data-slug="${esc(e.task.slug || "")}" data-tab="plan" title="${esc(e.title)}${e.task.slug ? " · " + esc(orgName(e.task.slug)) : ""}">${e.task.slug && bySlug.has(e.task.slug) ? `<b>${esc(orgName(e.task.slug))}</b> ` : ""}${esc(e.title)}</button>`).join("")}
+      ${list.length > 3 ? `<span class="xs muted" style="padding-left:5px">+${list.length - 3} more</span>` : ""}</div>`);
+  }
+  return head + `<div class="cal-grid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="cal-dow">${d}</div>`).join("")}${cells.join("")}</div>`;
+}
+
+// ------------------------------------------------------------ outreach
+const TEMPLATES = [
+  ["Introduce yourself in the public channel", ({ me, org, year, skills }) =>
+`Hi everyone, I'm ${me}. I'd like to contribute to ${org} and hope to apply for GSoC ${year}.
+
+My background: ${skills}.
+
+I have read the contributor guide and built the project locally. I'd like to start with a small issue. Is #____ a good one to pick up, or is there another you would suggest?
+
+Thanks!`],
+  ["Ask a mentor about a project idea", ({ mentor, org, year }) =>
+`Hi ${mentor}, I've been contributing to ${org} (my recent pull request: ____).
+
+I'm interested in the "____" idea for GSoC ${year}. I read the description and the related code in ____. Two questions before I draft a proposal:
+
+1. ____
+2. ____
+
+Is there anything you would recommend I read or try first?`],
+  ["Ask for feedback on a proposal draft", ({ mentor, deadline }) =>
+`Hi ${mentor}, here is my draft proposal for "____": <link>
+
+I would value feedback on the timeline and on whether the scope is realistic. The deadline is ${deadline}, so comments by ____ would help me most.
+
+Thank you for your time.`],
+  ["Follow up once, after a week", ({ mentor }) =>
+`Hi ${mentor}, following up on my message from ____ about ____. No rush on your side. Since then I have ____.`],
+];
+const PLAYBOOK = [
+  ["Read before you write", "Go through the contributor guide, the ideas page and the AI policy if there is one. Some organizations have rules about AI-written code and messages."],
+  ["Show up in public", "Introduce yourself in the organization's chat or mailing list. Mentors answer public questions more readily than direct messages, and others learn from the answer."],
+  ["Contribute first, ask second", "A small merged pull request is the best introduction. Pick a good first issue from the GitHub page and finish it."],
+  ["Ask specific questions", "Say what you read and what you tried. “I get this error at step 3 after doing X” gets an answer. “How do I start?” usually does not."],
+  ["Respect people's time", "Mentors are volunteers. Follow up once after a week, then move on to another channel or person."],
+  ["Log every conversation", "Add each person here with a status and the date, so you know who is waiting on you and who you are waiting on."],
+];
+function viewOutreach() {
+  const tr = trackedSlugs();
+  const head = `<div class="page-head"><h1>Outreach</h1><p>Who you are talking to at each organization, and how to approach mentors well.</p></div>
+    <div class="page-tools">${tabs("outreach", [["people", "People", "people"], ["playbook", "Playbook", "list"]])}<span class="spacer"></span>
+      ${ui.outreach === "people" ? `<button class="btn btn-sm" data-act="new-contact">${ic("plus")}Add person</button>` : ""}</div>`;
+  if (ui.outreach === "playbook") {
+    const slug = bySlug.has(ui.tplOrg) ? ui.tplOrg : tr[0] || "";
+    const skills = Object.keys(S.profile?.skills || {}).slice(0, 4).join(", ") || "[your main skills]";
+    const dl = milestones().find((m) => /Proposal Deadline/i.test(m.label));
+    const vars = { me: (S.profile?.name || "").trim() || "[your name]", org: slug ? orgName(slug) : "[organization]", year: DATA.targetYear,
+                   skills, mentor: "[mentor's name]", deadline: dl ? fmt(dl.date, { day: "numeric", month: "long" }) : "[deadline]" };
+    return head + `<div class="steps">${PLAYBOOK.map(([h, p]) => `<div class="step"><div><h3>${h}</h3><p>${p}</p></div></div>`).join("")}</div>
+      <section class="section"><div class="section-head"><h2>Message templates</h2>
+        ${tr.length ? `<select class="select" style="width:auto;height:28px;font-size:var(--t-sm)" data-change="tplOrg" aria-label="Organization">${tr.map((s) => `<option value="${esc(s)}" ${s === slug ? "selected" : ""}>${esc(orgName(s))}</option>`).join("")}</select>` : ""}</div>
+        <div class="stack">${TEMPLATES.map(([title, fn], i) => `<div class="card template"><header><span>${title}</span><button class="btn btn-ghost btn-sm" data-act="copy" data-i="${i}">${ic("copy")}Copy</button></header><pre id="tpl-${i}">${esc(fn(vars))}</pre></div>`).join("")}</div></section>`;
+  }
+  const people = S.contacts.filter((c) => bySlug.has(c.slug));
+  const known = new Set(people.map((c) => c.slug + "|" + c.name.toLowerCase()));
+  const mentors = tr.flatMap((slug) => bySlug.get(slug).org.mentors.slice(0, 6).filter((m) => !known.has(slug + "|" + m.n.toLowerCase())).map((m) => ({ slug, ...m })));
+  return head + (people.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Organization</th><th class="hide-sm">Where</th><th>Status</th><th class="hide-sm">Last contact</th><th class="hide-md">Notes</th><th></th></tr></thead><tbody>${people.map((c) => `<tr>
+      <td><div class="t-main">${esc(c.name)}</div>${c.role ? `<div class="t-sub">${esc(c.role)}</div>` : ""}</td>
+      <td><button class="tag" data-act="open" data-slug="${esc(c.slug)}" data-tab="people">${esc(orgName(c.slug))}</button></td>
+      <td class="hide-sm muted">${esc(c.where || "–")}</td>
+      <td><select class="select select-inline" data-change="contact-status" data-id="${c.id}" aria-label="Status">${CONTACT_STATUS.map((st) => `<option value="${st.id}" ${c.status === st.id ? "selected" : ""}>${st.label}</option>`).join("")}</select></td>
+      <td class="hide-sm muted">${c.last ? relDay(c.last) : "–"}</td>
+      <td class="hide-md"><input class="input" style="height:26px;border-color:transparent;background:none;padding:0 4px" value="${esc(c.note)}" placeholder="Add a note" data-contact-note="${c.id}" aria-label="Note"></td>
+      <td><button class="btn-icon" data-act="contact-del" data-id="${c.id}" aria-label="Remove ${esc(c.name)}">${ic("trash")}</button></td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="card empty"><h3>No one logged yet</h3>Add the mentors and maintainers you talk to, and keep track of who replied.<br><button class="btn btn-primary" data-act="new-contact">Add person</button></div>`)
+    + (mentors.length ? `<section class="section"><div class="section-head"><h2>Recent mentors at your organizations</h2></div>
+      <p class="small muted" style="margin-bottom:var(--s-3)">Names come from the public GSoC project archive. Start in the organization's public channel, then add people here once you are in touch.</p>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mentor</th><th>Organization</th><th class="t-num">Projects</th><th class="t-num hide-sm">Last year</th><th></th></tr></thead><tbody>${mentors.map((m) => `<tr>
+        <td class="t-main">${esc(m.n)}</td><td class="muted">${esc(orgName(m.slug))}</td><td class="t-num muted">${m.c}</td><td class="t-num muted hide-sm">${m.y}</td>
+        <td style="text-align:right"><button class="btn btn-sm" data-act="add-mentor" data-slug="${esc(m.slug)}" data-name="${esc(m.n)}">${ic("plus")}Add</button></td></tr>`).join("")}</tbody></table></div></section>`
+    : tr.length ? "" : `<p class="small muted" style="margin-top:var(--s-4)">Track an organization to see who mentored its recent projects.</p>`);
+}
+
+// ------------------------------------------------------------ github
+function ghBlock(slug) {
+  const o = bySlug.get(slug).org, src = parseSource(o.source);
+  return `<div class="card gh-card" data-gh="${esc(slug)}"><div class="gh-head"><h3 class="truncate">${esc(o.name)}</h3>
+      ${src ? `<a class="small muted link" href="https://github.com/${esc(src.owner)}${src.repo ? "/" + esc(src.repo) : ""}" target="_blank" rel="noopener">${esc(src.owner)}${src.repo ? "/" + esc(src.repo) : ""}</a>` : ""}
+      <span class="spacer"></span><span class="xs faint" data-gh-time></span>
+      ${src ? `<button class="btn-icon" data-act="gh-refresh" data-slug="${esc(slug)}" aria-label="Refresh">${ic("refresh")}</button>` : ""}</div>
+    <div data-gh-body>${src ? `<div class="gh-cols"><div><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:85%;margin-top:10px"></div><div class="skeleton" style="width:70%;margin-top:10px"></div></div>
+      <div><div class="skeleton" style="width:50%"></div><div class="skeleton" style="width:80%;margin-top:10px"></div></div></div>`
+      : `<p class="muted" style="padding:var(--s-4)">This organization does not list a GitHub account.${safeUrl(o.source) ? ` <a class="link" href="${safeUrl(o.source)}" target="_blank" rel="noopener">Open its source code</a>` : ""}</p>`}</div></div>`;
+}
+async function fillGh(slug, force = false) {
+  const src = parseSource(bySlug.get(slug).org.source); if (!src) return;
+  const find = () => $$(`[data-gh="${CSS.escape(slug)}"]`);
+  try {
+    const d = await loadGithub(src, { force });
+    for (const el of find()) {
+      $("[data-gh-time]", el).textContent = "Updated " + ago(d.fetchedAt);
+      $("[data-gh-body]", el).innerHTML = `<div class="gh-cols"><div><h4>Good first issues</h4>${d.issues.map((i) => `<div class="gh-item">
+          <a href="${safeUrl(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a><span class="meta">${esc(i.repo)} · updated ${ago(i.updated)} · ${i.comments} comment${i.comments === 1 ? "" : "s"}</span></div>`).join("")
+          || `<p class="small muted">No open issues labelled “good first issue”. Ask in the community chat where newcomers should start.</p>`}</div>
+        <div><h4>${src.repo ? "Repository" : "Recently active repositories"}</h4>${d.repos.map((r) => `<div class="gh-item">
+          <a href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="meta">${[r.lang, `pushed ${ago(r.pushed)}`, `${r.stars.toLocaleString("en-US")} stars`, `${r.issues} open issues`].filter(Boolean).map(esc).join(" · ")}</span></div>`).join("")
+          || `<p class="small muted">No public repositories found.</p>`}</div></div>`;
+    }
+  } catch (err) {
+    for (const el of find()) $("[data-gh-body]", el).innerHTML = `<p class="muted" style="padding:var(--s-4)">${esc(err.message || "Could not reach GitHub.")}</p>`;
+  }
+}
+function viewGithub() {
+  const tr = trackedSlugs();
+  return `<div class="page-head"><h1>GitHub</h1><p>Live from GitHub for the organizations you track: issues suited to a first contribution, and where the work is happening right now.</p></div>
+    ${tr.length ? tr.map(ghBlock).join("") + `<p class="xs faint">Read from GitHub's public API without signing in. Results are kept for 30 minutes because GitHub limits visitors to 60 requests an hour.</p>`
+      : `<div class="card empty"><h3>Nothing to watch yet</h3>Track an organization to see its good first issues and active repositories here.<br><a class="btn btn-primary" href="#/discover">Find organizations</a></div>`}`;
 }
 
 // ------------------------------------------------------------ profile
-const pill = (k, extra, cls = "") =>
-  `<span class="pill ${cls}">${esc(k)}${extra}<button class="x" data-act="p-del" data-list="${cls === "bad" ? "avoid" : extra ? "skills" : "interests"}" data-k="${esc(k)}" aria-label="Remove ${esc(k)}">${I.x}</button></span>`;
-
+function topTags(kind) {
+  const count = new Map();
+  for (const o of DATA.orgs) for (const t of (kind === "tech" ? o.tech : [...o.topics, ...o.cats])) count.set(t, (count.get(t) || 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map((t) => t[0]);
+}
 function viewProfile() {
-  draft ??= structuredClone(profile || emptyProfile());
-  const lv = (k, w) => `<button class="lv" data-act="p-level" data-k="${esc(k)}" title="Level ${w} of 3. Click to change." aria-label="${esc(k)} level ${w} of 3">${[1, 2, 3].map((n) => `<i class="${n <= w ? "f" : ""}"></i>`).join("")}</button>`;
-  const skills = Object.entries(draft.skills);
-  const techS = topTags("tech").map((t) => t[0]).filter((t) => !(t in draft.skills) && !draft.avoid.includes(t)).slice(0, 24);
-  const topicS = topTags("topics").map((t) => t[0]).filter((t) => t !== "other" && !draft.interests.includes(t)).slice(0, 20);
-  const sizes = [["", "Any"], ["small", "Small · 90h"], ["medium", "Medium · 175h"], ["large", "Large · 350h"]];
-  return `<div class="pgrid">
-    <section class="card rise" style="padding:30px">
-      <div class="field"><label for="p-name">Your name</label><p class="hint">Only used to greet you. Everything here stays in this browser.</p>
-        <input class="inp" id="p-name" value="${esc(draft.name)}" placeholder="Ada Lovelace" autocomplete="name"></div>
-      <div class="field"><div class="lab">Skills</div><p class="hint">Click the bars to set how strong you are: familiar, comfortable or strong.</p>
-        <div class="picked">${skills.map(([k, w]) => pill(k, lv(k, w))).join("") || '<span class="mut" style="font-size:13.5px">None yet. Pick a few below.</span>'}</div>
-        <input class="inp" data-add="skills" placeholder="Type a skill and press Enter, e.g. rust, pytorch, c++" list="dl-tech" aria-label="Add a skill">
-        <div class="sugg">${techS.map((t) => `<button data-act="p-add" data-list="skills" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div></div>
-      <div class="field"><div class="lab">Interests</div><p class="hint">Topics you would like to work on. Specific beats broad: “compilers” ranks better than “software”.</p>
-        <div class="picked">${draft.interests.map((k) => pill(k, "")).join("")}</div>
-        <input class="inp" data-add="interests" placeholder="Type a topic and press Enter, e.g. robotics, bioinformatics" aria-label="Add an interest">
-        <div class="sugg">${topicS.map((t) => `<button data-act="p-add" data-list="interests" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div></div>
-      <div class="field"><div class="lab">Avoid</div><p class="hint">Tech you would rather not touch. Orgs that list it score half.</p>
-        <div class="picked">${draft.avoid.map((k) => pill(k, "", "bad")).join("")}</div>
-        <input class="inp" data-add="avoid" placeholder="Type and press Enter, e.g. php" list="dl-tech" aria-label="Add tech to avoid"></div>
-      <div class="field"><div class="lab">Project size</div><p class="hint">Orgs that mostly run this size get a note. It does not change the score.</p>
-        <div class="seg">${sizes.map(([v, l]) => `<button data-act="p-size" data-v="${v}" class="${(draft.project_size || "") === v ? "on" : ""}">${l}</button>`).join("")}</div></div>
-      <div class="pactions">
-        <button class="btn acc" data-act="p-save">Save and open dashboard ${I.arrow}</button>
-        <div class="sp"><label class="btn sm" style="cursor:pointer">Import<input type="file" accept="application/json,.json" id="p-file" hidden></label>
-          <button class="btn sm" data-act="p-export">Export</button><button class="btn sm" data-act="p-reset">Reset</button></div>
-      </div>
-      <datalist id="dl-tech">${topTags("tech").slice(0, 300).map((t) => `<option value="${esc(t[0])}">`).join("")}</datalist>
-    </section>
-    <aside class="card preview rise" style="--i:1"><h3>Live preview <span class="mono" style="font-size:11px;color:var(--dim)">TOP 6</span></h3>
-      <div class="rows" id="preview"></div>
-      <p class="mut" style="font-size:12.5px;margin:14px 0 0">Updates as you edit. Import and export use the same profile.json as the OrgScout command line tool.</p></aside>
-  </div>`;
+  draft ??= structuredClone(S.profile || emptyProfile());
+  const x = (list, k) => `<button class="x" data-act="p-del" data-list="${list}" data-k="${esc(k)}" aria-label="Remove ${esc(k)}">${ic("x")}</button>`;
+  const lv = (k, w) => `<button class="lv" data-act="p-level" data-k="${esc(k)}" title="${["Familiar", "Comfortable", "Strong"][w - 1]}. Click to change." aria-label="${esc(k)}: level ${w} of 3">${[1, 2, 3].map((n) => `<i class="${n <= w ? "f" : ""}"></i>`).join("")}</button>`;
+  const techS = topTags("tech").filter((t) => !(t in draft.skills) && !draft.avoid.includes(t)).slice(0, 22);
+  const topicS = topTags("topics").filter((t) => t !== "other" && !draft.interests.includes(t)).slice(0, 18);
+  const sugg = (list, items) => `<div class="sugg">${items.map((t) => `<button data-act="p-add" data-list="${list}" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`;
+  return `<div class="page-head"><h1>Profile</h1><p>What you know and what you want to work on. It is saved in this browser only.</p></div>
+    <div class="grid-2"><div class="stack" style="gap:var(--s-5)">
+      <div class="field"><label for="p-name">Name</label><input class="input" id="p-name" value="${esc(draft.name)}" placeholder="Your name" autocomplete="name" style="max-width:320px"></div>
+      <div class="field"><span class="label">Skills</span><span class="hint">The bars set your level: familiar, comfortable or strong. Stronger skills count for more.</span>
+        <div class="pills">${Object.entries(draft.skills).map(([k, w]) => `<span class="pill">${esc(k)}${lv(k, w)}${x("skills", k)}</span>`).join("")}</div>
+        <input class="input" data-add="skills" placeholder="Add a skill and press Enter" list="dl-tech" aria-label="Add a skill">${sugg("skills", techS)}</div>
+      <div class="field"><span class="label">Interests</span><span class="hint">Specific topics rank better than broad ones: “compilers” says more than “software”.</span>
+        <div class="pills">${draft.interests.map((k) => `<span class="pill topic">${esc(k)}${x("interests", k)}</span>`).join("")}</div>
+        <input class="input" data-add="interests" placeholder="Add a topic and press Enter" aria-label="Add an interest">${sugg("interests", topicS)}</div>
+      <div class="field"><span class="label">Avoid</span><span class="hint">Tech you would rather not use. Organizations that list it score half.</span>
+        <div class="pills">${draft.avoid.map((k) => `<span class="pill avoid">${esc(k)}${x("avoid", k)}</span>`).join("")}</div>
+        <input class="input" data-add="avoid" placeholder="Add and press Enter" list="dl-tech" aria-label="Add tech to avoid"></div>
+      <div class="field"><span class="label">Project size</span><span class="hint">Adds a note on organizations that mostly run this size. The score stays the same.</span>
+        <div><div class="seg">${[["", "Any"], ["small", "Small, 90 h"], ["medium", "Medium, 175 h"], ["large", "Large, 350 h"]].map(([v, l]) => `<button data-act="p-size" data-v="${v}" class="${(draft.project_size || "") === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div>
+      <div class="row wrap" style="padding-top:var(--s-4);border-top:1px solid var(--border)">
+        <button class="btn btn-primary" data-act="p-save">Save profile</button><span class="spacer"></span>
+        <label class="btn btn-ghost btn-sm">Import<input type="file" accept="application/json,.json" id="p-file" hidden></label>
+        <button class="btn btn-ghost btn-sm" data-act="p-export">Export</button><button class="btn btn-ghost btn-sm" data-act="p-reset">Clear</button></div>
+      <datalist id="dl-tech">${topTags("tech").slice(0, 300).map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
+    </div>
+    <aside><div class="sticky"><div class="section-head"><h2>Preview</h2><span class="small muted">updates as you edit</span></div><div id="preview"></div>
+      <p class="xs faint" style="margin-top:var(--s-3)">Import and export use the same profile.json as the OrgScout command line tool.</p></div></aside></div>`;
 }
 function renderPreview() {
   const el = $("#preview"); if (!el) return;
-  el.innerHTML = rank(CTX, draft).slice(0, 6).map((s, i) => orgRow(s, i, { compact: true })).join("");
+  el.innerHTML = `<table class="tbl"><tbody>${rank(CTX, draft).slice(0, 7).map((s) => `<tr><td><div class="t-main truncate" style="max-width:230px">${esc(s.org.name)}</div><div class="tags" style="margin-top:3px">${whyTags(s)}</div></td><td>${fit(s.total)}</td></tr>`).join("")}</tbody></table>`;
 }
 function addToDraft(list, value) {
   const toks = normalize(value, DATA.aliases);
-  for (const t of toks) {
-    if (list === "skills") draft.skills[t] ??= 2;
-    else if (!draft[list].includes(t)) draft[list].push(t);
-  }
+  for (const t of toks) { if (list === "skills") draft.skills[t] ??= 2; else if (!draft[list].includes(t)) draft[list].push(t); }
   return toks.length > 0;
 }
 
-// ------------------------------------------------------------ router
-const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0] || "");
+// ------------------------------------------------------------ side peek
+function renderPeek() {
+  const s = bySlug.get(ui.peek); if (!s) return closePeek();
+  const o = s.org, tracked = !!S.tracked[o.slug], mine = Object.keys(S.profile?.skills || {});
+  const links = [["Ideas page", o.ideas], ["Contributor guide", o.guide], ["Source code", o.source], ["Website", o.website], ["AI policy", o.ai]].filter(([, u]) => safeUrl(u));
+  const pkTab = (v, l, n) => `<button class="tab ${ui.peekTab === v ? "on" : ""}" data-act="peek-tab" data-v="${v}">${l}${n ? ` <span class="faint">${n}</span>` : ""}</button>`;
+  const contacts = S.contacts.filter((c) => c.slug === o.slug);
+  const tasks = tasksFor(o.slug);
+  let body = "";
+  if (ui.peekTab === "overview") {
+    const smax = Math.max(1, ...Object.values(o.slots));
+    body = `<div class="pk-sec"><h3>Why it ranks here</h3><div class="breakdown">${Object.keys(WEIGHTS).map((k) =>
+        `<span>${cap(k)} <span class="faint">${WEIGHTS[k] * 100}%</span></span><span class="meter wide"><i style="width:${s.parts[k] * 100}%"></i></span><span class="v">${Math.round(s.parts[k] * 100)}%</span>`).join("")}</div>
+        <ul class="reasons" style="margin-top:var(--s-3)">${s.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+        ${[...s.ms, ...s.mi].some((t) => t.endsWith("*")) ? `<p class="xs" style="margin-top:6px">* seen only in past projects, so it counts partly.</p>` : ""}</div>
+      ${o.description ? `<div class="pk-sec"><h3>About</h3><p class="clamp" data-act="unclamp">${esc(o.description)}</p></div>` : ""}
+      <div class="pk-sec"><h3>Tech</h3><div class="tags">${o.rawTech.map((t) => { const c = normalize(t, DATA.aliases);
+        return tag(t, c.some((y) => (S.profile?.avoid || []).some((k) => matchesTag(k, y))) ? "red" : c.some((y) => mine.some((k) => matchesTag(k, y))) ? "blue" : "gray"); }).join("")}</div></div>
+      <div class="pk-sec"><h3>Topics</h3><div class="tags">${[...o.topics, ...o.cats].map((t) => tag(t, s.mi.some((m) => matchesTag(m.replace(/\*$/, ""), t)) ? "purple" : "gray")).join("")}</div></div>
+      <div class="pk-sec"><h3>Accepted projects per year</h3><div class="years">${DATA.years.map((y) => { const on = o.years.includes(y), n = o.slots[y] || 0;
+        return `<div class="${on ? "" : "off"}"><span>${on ? n : "–"}</span><i style="height:${on ? Math.max(4, (n / smax) * 100) : 3}%"></i><span>${y}</span></div>`; }).join("")}</div></div>
+      ${o.recent.length ? `<div class="pk-sec"><h3>Recent projects</h3><div class="plist">${o.recent.map((p) => `<div><span class="muted num">${p.y}</span>
+        <span>${safeUrl(p.u) ? `<a class="link" href="${safeUrl(p.u)}" target="_blank" rel="noopener">${esc(p.t)}</a>` : esc(p.t)}</span><span class="muted">${esc(p.s || "")}</span></div>`).join("")}</div></div>` : ""}`;
+  } else if (ui.peekTab === "plan") {
+    body = tracked ? `<div class="pk-sec"><div class="section-head"><h3>Plan</h3><button class="btn btn-ghost btn-sm" data-act="new-task" data-slug="${esc(o.slug)}">${ic("plus")}Add step</button></div>
+        <div class="tasks">${tasks.map((t) => taskRow(t, { org: false })).join("")}</div>
+        <p class="xs faint" style="margin-top:var(--s-2)">Dates are worked backward from the GSoC ${DATA.targetYear} timeline. Ticking a step moves this organization forward in the tracker.</p></div>
+      <div class="pk-sec"><h3>Notes</h3><textarea class="textarea" data-note="${esc(o.slug)}" placeholder="Issues to try, project ideas, things mentors said">${esc(S.notes[o.slug] || "")}</textarea></div>`
+      : `<div class="empty"><h3>No plan yet</h3>Track this organization to get seven dated steps, from reading the guide to submitting your proposal.<br>${trackBtn(o.slug, "")}</div>`;
+  } else if (ui.peekTab === "people") {
+    const known = new Set(contacts.map((c) => c.name.toLowerCase()));
+    const chan = Object.entries(o.contacts).filter(([, u]) => safeUrl(u));
+    body = `<div class="pk-sec"><div class="section-head"><h3>Your contacts</h3><button class="btn btn-ghost btn-sm" data-act="new-contact" data-slug="${esc(o.slug)}">${ic("plus")}Add person</button></div>
+        ${contacts.length ? `<div class="plist">${contacts.map((c) => { const st = CONTACT_STATUS.find((x) => x.id === c.status);
+          return `<div style="grid-template-columns:minmax(0,1fr) auto auto"><span>${esc(c.name)}${c.role ? ` <span class="muted">· ${esc(c.role)}</span>` : ""}</span>${tag(st.label, st.color)}<span class="muted">${c.last ? relDay(c.last) : ""}</span></div>`; }).join("")}</div>`
+          : `<p class="small">No one yet. Add people as you get in touch.</p>`}</div>
+      ${chan.length ? `<div class="pk-sec"><h3>Where the community talks</h3><div class="row wrap">${chan.map(([k, u]) => `<a class="btn btn-sm" href="${safeUrl(u)}" target="_blank" rel="noopener">${k === "mailingList" ? "Mailing list" : cap(k)}${ic("ext")}</a>`).join("")}</div></div>` : ""}
+      ${o.mentors.length ? `<div class="pk-sec"><h3>Recent mentors</h3><p class="small" style="margin-bottom:var(--s-2)">From the public GSoC archive. Introduce yourself in the public channel first.</p>
+        <div class="plist">${o.mentors.map((m) => `<div style="grid-template-columns:minmax(0,1fr) auto auto"><span>${esc(m.n)}</span><span class="muted">${m.c} project${m.c === 1 ? "" : "s"} · ${m.y}</span>
+          ${known.has(m.n.toLowerCase()) ? `<span class="muted small">Added</span>` : `<button class="btn btn-ghost btn-sm" data-act="add-mentor" data-slug="${esc(o.slug)}" data-name="${esc(m.n)}">${ic("plus")}Add</button>`}</div>`).join("")}</div></div>` : ""}`;
+  } else {
+    body = `<div class="pk-sec">${ghBlock(o.slug)}</div>`;
+  }
+  $("#peek").innerHTML = `<div class="pk-bar"><button class="btn-icon" data-act="close" aria-label="Close">${ic("x")}</button><span class="spacer"></span>
+      ${safeUrl(o.ideas) ? `<a class="btn btn-ghost btn-sm" href="${safeUrl(o.ideas)}" target="_blank" rel="noopener">Ideas page${ic("ext")}</a>` : ""}${trackBtn(o.slug)}</div>
+    <div class="pk-body"><h1>${esc(o.name)}</h1><p class="muted" style="margin-top:4px">${esc(o.tagline)}</p>
+      <dl class="props"><dt>Fit</dt><dd class="row">${fit(s.total)}<span class="muted small">rank ${s.rank} of ${scores.length}</span></dd>
+        <dt>Stage</dt><dd>${tracked ? stageSelect(o.slug) : `<span class="muted">Not tracked</span>`}</dd>
+        <dt>In GSoC</dt><dd><div class="tags">${o.years.map((y) => tag(String(y), y === DATA.targetYear ? "green" : "gray")).join("")}</div></dd>
+        <dt>Links</dt><dd><div class="row wrap" style="gap:var(--s-3)">${links.map(([l, u]) => `<a class="link small" href="${safeUrl(u)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></dd></dl>
+      <div class="pk-tabs">${pkTab("overview", "Overview")}${pkTab("plan", "Plan", tasks.length ? `${tasks.filter((t) => t.done).length}/${tasks.length}` : "")}${pkTab("people", "People", contacts.length || "")}${pkTab("github", "GitHub")}</div>
+      ${body}</div>`;
+  if (ui.peekTab === "github") fillGh(o.slug);
+}
+function openPeek(slug, tab = "overview") {
+  ui.peek = slug; ui.peekTab = tab; renderPeek();
+  $("#peek").classList.add("on"); $("#scrim").classList.add("on"); $("#peek").setAttribute("aria-hidden", "false");
+}
+function closePeek() {
+  ui.peek = null; $("#peek").classList.remove("on"); $("#scrim").classList.remove("on"); $("#peek").setAttribute("aria-hidden", "true");
+}
 
-function route() {
-  const r = currentRoute();
-  stopRadar?.(); stopRadar = null;
-  closeDrawer();
-  if (r === "how") return;                       // in-page anchor on the landing
-  if (r === "" && hasProfile()) return void location.replace("#/dashboard");
-  if (r === "" || r === "home" || !TITLES[r]) {
+// ------------------------------------------------------------ dialogs
+function dialog(html, onSubmit) {
+  const d = $("#dlg");
+  d.innerHTML = `<form method="dialog">${html}</form>`;
+  $("form", d).addEventListener("submit", (e) => {
+    if (e.submitter?.value === "cancel") return;
+    onSubmit(Object.fromEntries(new FormData(e.target)));
+  });
+  d.showModal();
+}
+const orgOptions = (cur, none) => `${none ? `<option value="">${none}</option>` : ""}${trackedSlugs().map((s) => `<option value="${esc(s)}" ${s === cur ? "selected" : ""}>${esc(orgName(s))}</option>`).join("")}`;
+function taskDialog({ date = "", slug = "" } = {}) {
+  dialog(`<h2>New task</h2>
+    <div class="field"><label for="f-title">What needs doing?</label><input class="input" id="f-title" name="title" required autofocus placeholder="Review the proposal template"></div>
+    <div class="field"><label for="f-due">Due date</label><input class="input" id="f-due" type="date" name="due" value="${esc(date)}"></div>
+    <div class="field"><label for="f-org">Organization</label><select class="select" id="f-org" name="slug">${orgOptions(slug, "None")}</select></div>
+    <div class="actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Add task</button></div>`,
+  (f) => { addTask({ title: f.title.trim(), due: f.due || null, slug: f.slug || null }); toast("Task added"); refresh(); });
+}
+function contactDialog({ slug = "", name = "" } = {}) {
+  if (!trackedSlugs().length) { toast("Track an organization first"); return; }
+  dialog(`<h2>Add person</h2>
+    <div class="field"><label for="c-name">Name</label><input class="input" id="c-name" name="name" required value="${esc(name)}" ${name ? "" : "autofocus"}></div>
+    <div class="field"><label for="c-org">Organization</label><select class="select" id="c-org" name="slug" required>${orgOptions(slug || trackedSlugs()[0])}</select></div>
+    <div class="field"><label for="c-role">Role</label><input class="input" id="c-role" name="role" placeholder="Mentor, maintainer, org admin" value="${name ? "Mentor" : ""}"></div>
+    <div class="field"><label for="c-where">Where you talk</label><input class="input" id="c-where" name="where" placeholder="Zulip, Slack, mailing list, GitHub"></div>
+    <div class="actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Add person</button></div>`,
+  (f) => { addContact({ name: f.name.trim(), slug: f.slug, role: f.role.trim(), where: f.where.trim() }); toast("Person added"); refresh(); });
+}
+
+// ------------------------------------------------------------ router
+const VIEWS = { home: viewHome, discover: viewDiscover, tracker: viewTracker, calendar: viewCalendar, outreach: viewOutreach, github: viewGithub, profile: viewProfile };
+const route = () => location.hash.replace(/^#\/?/, "").split("?")[0];
+
+function render({ keepScroll = false } = {}) {
+  const r = route(), y = window.scrollY;
+  if (r === "" && (hasProfile() || trackedSlugs().length)) return void location.replace("#/home");
+  if (!VIEWS[r]) {
     $("#app").innerHTML = viewLanding();
-    mountLandingRadar();
     window.scrollTo(0, 0);
     return;
   }
   ensureShell();
   if (r !== "profile") draft = null;
-  refreshChrome(r);
-  const view = $("#view");
-  view.classList.toggle("still", quiet);
-  view.innerHTML = { dashboard: viewDashboard, orgs: viewOrgs, shortlist: viewShortlist, timeline: viewTimeline, profile: viewProfile }[r]();
-  if (r === "orgs") renderOrgList();
+  renderSidebar(r);
+  $("#crumb").textContent = PAGE_NAMES[r];
+  if ($("#q").value !== ui.q) $("#q").value = ui.q;
+  $("#view").innerHTML = VIEWS[r]();
+  if (r === "discover") renderDiscoverBody();
   if (r === "profile") renderPreview();
-  if (r === "dashboard") {
-    stopRadar = mountRadar($("#radar"), scores.slice(0, 40), { onPick: openDrawer, tip: $("#tip") });
-  }
-  window.scrollTo(0, 0);
+  if (r === "github") trackedSlugs().forEach((s) => fillGh(s));
+  window.scrollTo(0, keepScroll ? y : 0);
 }
-function mountLandingRadar() {
-  stopRadar = mountRadar($("#radar"), scores.slice(0, 46), { onPick: openDrawer, tip: $("#tip"), labels: 6 });
-}
-let quiet = false;   // true while redrawing in place: skip entrance animations
-function rerender() {
-  const y = window.scrollY;
-  quiet = true; route(); quiet = false;
-  window.scrollTo(0, y);
+/** Redraw the current page and the open side panel after a change. */
+function refresh() {
+  render({ keepScroll: true });
+  if (ui.peek) { const top = $(".pk-body")?.scrollTop || 0; renderPeek(); const b = $(".pk-body"); if (b) b.scrollTop = top; }
 }
 
 // ------------------------------------------------------------ events
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-act]"); if (!t) return;
-  const { act, slug, v, k, list } = t.dataset;
+  // A form control inside a clickable row or card acts on its own.
+  if (e.target.closest("select, input, textarea") && !t.matches("select, input, textarea")) return;
+  const { act, slug, v, k, list, id } = t.dataset;
   switch (act) {
-    case "open": openDrawer(slug); break;
-    case "close": closeDrawer(); break;
+    case "open": if (slug) openPeek(slug, t.dataset.tab || "overview"); break;
+    case "close": closePeek(); break;
     case "unclamp": t.classList.remove("clamp"); break;
-    case "scroll": e.preventDefault(); $("#how")?.scrollIntoView({ behavior: "smooth" }); break;
-    case "star": {
-      stars.has(slug) ? stars.delete(slug) : stars.add(slug);
-      store.set("stars", [...stars]);
-      toast(stars.has(slug) ? "Added to shortlist" : "Removed from shortlist");
-      document.querySelectorAll(`.star[data-slug="${CSS.escape(slug)}"]`).forEach((b) => { b.classList.toggle("on", stars.has(slug)); b.setAttribute("aria-pressed", stars.has(slug)); });
-      const ct = $('[data-ct="shortlist"]'); if (ct) ct.textContent = stars.size || "";
-      if (t.dataset.redraw) {
-        const open = $("#drawer").classList.contains("on");
-        if (currentRoute() === "shortlist" || currentRoute() === "dashboard") rerender();
-        if (open && currentRoute() !== "shortlist") openDrawer(slug);
-      }
-      break;
-    }
-    case "sort": ui.sort = v; ui.limit = 40; rerender(); break;
-    case "more": ui.limit += 40; renderOrgList(); break;
-    case "clear": ui.q = ""; ui.cat = ""; ui.minYears = 0; $("#q").value = ""; rerender(); break;
-    case "full": ui.full = v === "1"; rerender(); break;
-    case "p-add": addToDraft(list, k); rerender(); break;
-    case "p-del":
-      if (list === "skills") delete draft.skills[k]; else draft[list] = draft[list].filter((x) => x !== k);
-      rerender(); break;
-    case "p-level": draft.skills[k] = (draft.skills[k] % 3) + 1; rerender(); break;
-    case "p-size": draft.project_size = v || null; rerender(); break;
-    case "p-save":
-      profile = structuredClone(draft); store.set("profile", profile); recompute(); draft = null;
-      toast("Profile saved"); location.hash = "#/dashboard"; break;
-    case "p-reset": draft = emptyProfile(); rerender(); break;
-    case "p-export": {
-      const out = { name: draft.name, skills: draft.skills, interests: draft.interests, avoid: draft.avoid, project_size: draft.project_size };
-      const a = Object.assign(document.createElement("a"), {
-        href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2) + "\n"], { type: "application/json" })), download: "profile.json" });
-      a.click(); URL.revokeObjectURL(a.href); break;
-    }
+    case "peek-tab": ui.peekTab = v; renderPeek(); break;
+    case "track": track(slug, milestones()); toast(`Tracking ${orgName(slug)}. Plan added to your calendar.`); refresh(); break;
+    case "untrack": untrack(slug); toast("Stopped tracking"); refresh(); break;
+    case "view": ui[t.dataset.key] = v; refresh(); break;
+    case "more": ui.limit += 50; renderDiscoverBody(); break;
+    case "clear": ui.q = ""; ui.cat = ""; ui.minYears = 0; $("#q").value = ""; refresh(); break;
+    case "month": ui.month = v === "0" ? new Date(today().getFullYear(), today().getMonth(), 1) : new Date(ui.month.getFullYear(), ui.month.getMonth() + Number(v), 1); refresh(); break;
+    case "day": taskDialog({ date: t.dataset.date }); break;
+    case "new-task": taskDialog({ slug: slug || "" }); break;
+    case "task-toggle": toggleTask(id); refresh(); break;
+    case "task-del": removeTask(id); refresh(); break;
+    case "ics": download(`gsoc-${DATA.targetYear}.ics`, toIcs(events().filter((x) => !x.task?.done).map((x) => ({ date: x.date,
+      title: x.kind === "ms" ? `GSoC: ${x.title}` : x.title + (x.task.slug ? ` (${orgName(x.task.slug)})` : "") }))), "text/calendar"); toast("Calendar file downloaded"); break;
+    case "new-contact": contactDialog({ slug: slug || "" }); break;
+    case "add-mentor": if (!S.tracked[slug]) track(slug, milestones()); contactDialog({ slug, name: t.dataset.name }); break;
+    case "contact-del": removeContact(id); refresh(); break;
+    case "copy": navigator.clipboard?.writeText($(`#tpl-${t.dataset.i}`).textContent).then(() => toast("Copied"), () => toast("Could not copy")); break;
+    case "gh-refresh": $(`[data-gh="${CSS.escape(slug)}"] [data-gh-time]`).textContent = "Refreshing…"; fillGh(slug, true); break;
+    case "p-add": addToDraft(list, k); refresh(); break;
+    case "p-del": if (list === "skills") delete draft.skills[k]; else draft[list] = draft[list].filter((z) => z !== k); refresh(); break;
+    case "p-level": draft.skills[k] = (draft.skills[k] % 3) + 1; refresh(); break;
+    case "p-size": draft.project_size = v || null; refresh(); break;
+    case "p-reset": draft = emptyProfile(); refresh(); break;
+    case "p-save": S.profile = structuredClone(draft); save("profile"); recompute(); draft = null; toast("Profile saved"); location.hash = "#/home"; break;
+    case "p-export": download("profile.json", JSON.stringify({ name: draft.name, skills: draft.skills, interests: draft.interests, avoid: draft.avoid, project_size: draft.project_size }, null, 2) + "\n", "application/json"); break;
   }
 });
 document.addEventListener("change", (e) => {
-  const c = e.target.dataset.change;
-  if (c === "cat") { ui.cat = e.target.value; ui.limit = 40; renderOrgList(); }
-  if (c === "minYears") { ui.minYears = +e.target.value; ui.limit = 40; renderOrgList(); }
-  if (e.target.id === "p-file" && e.target.files[0]) {
-    e.target.files[0].text().then((txt) => {
-      draft = profileFromJSON(JSON.parse(txt), DATA.aliases); rerender(); toast("Profile imported");
-    }).catch(() => toast("That file is not a valid profile.json"));
+  const t = e.target, c = t.dataset.change;
+  if (t.dataset.task) { toggleTask(t.dataset.task); refresh(); }
+  else if (c === "cat" || c === "sort") { ui[c] = t.value; ui.limit = 50; renderDiscoverBody(); }
+  else if (c === "minYears") { ui.minYears = Number(t.value); ui.limit = 50; renderDiscoverBody(); }
+  else if (c === "stage") { setStage(t.dataset.slug, t.value); refresh(); }
+  else if (c === "tplOrg") { ui.tplOrg = t.value; refresh(); }
+  else if (c === "contact-status") { updateContact(t.dataset.id, { status: t.value, ...(t.value !== "todo" ? { last: iso(today()) } : {}) }); refresh(); }
+  else if (t.dataset.contactNote) updateContact(t.dataset.contactNote, { note: t.value });
+  else if (t.id === "p-file" && t.files[0]) {
+    t.files[0].text().then((txt) => { draft = profileFromJSON(JSON.parse(txt), DATA.aliases); refresh(); toast("Profile imported"); })
+      .catch(() => toast("That file is not a valid profile.json"));
   }
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "p-name") draft.name = e.target.value;
   const slug = e.target.dataset.note;
-  if (slug !== undefined) {
-    if (e.target.value.trim()) notes[slug] = e.target.value; else delete notes[slug];
-    store.set("notes", notes);
-  }
+  if (slug !== undefined) { if (e.target.value.trim()) S.notes[slug] = e.target.value; else delete S.notes[slug]; save("notes"); }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeDrawer();
-  if (e.key === "Enter" && e.target.dataset.add) {
-    e.preventDefault();
-    const list = e.target.dataset.add;
-    if (addToDraft(list, e.target.value)) { rerender(); $(`[data-add="${list}"]`)?.focus(); }
+  const el = e.target;
+  if (e.key === "Escape" && ui.peek && !$("#dlg").open) closePeek();
+  if (e.key === "Enter" && el.dataset.add) {
+    e.preventDefault(); const list = el.dataset.add;
+    if (addToDraft(list, el.value)) { refresh(); $(`[data-add="${list}"]`)?.focus(); }
   }
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-act="open"]')) {
-    e.preventDefault(); openDrawer(e.target.dataset.slug);
-  }
-  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $("#q")) {
-    e.preventDefault(); $("#q").focus();
-  }
+  if ((e.key === "Enter" || e.key === " ") && el.matches("article[data-act='open']")) { e.preventDefault(); openPeek(el.dataset.slug, el.dataset.tab); }
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(el.tagName) && $("#q")) { e.preventDefault(); $("#q").focus(); }
 });
-window.addEventListener("hashchange", route);
+// Board drag and drop
+let dragSlug = null;
+document.addEventListener("dragstart", (e) => { const c = e.target.closest?.(".kcard"); if (c) { dragSlug = c.dataset.slug; c.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; } });
+document.addEventListener("dragend", () => { dragSlug = null; $$(".kcard.drag").forEach((c) => c.classList.remove("drag")); $$(".col.over").forEach((c) => c.classList.remove("over")); });
+document.addEventListener("dragover", (e) => { const col = e.target.closest?.(".col"); if (col && dragSlug) { e.preventDefault(); $$(".col.over").forEach((c) => c !== col && c.classList.remove("over")); col.classList.add("over"); } });
+document.addEventListener("drop", (e) => { const col = e.target.closest?.(".col"); if (col && dragSlug) { e.preventDefault(); setStage(dragSlug, col.dataset.stage); dragSlug = null; refresh(); } });
+window.addEventListener("hashchange", () => { closePeek(); render(); });
 
 // ------------------------------------------------------------ boot
 (async function boot() {
@@ -571,5 +638,6 @@ window.addEventListener("hashchange", route);
   }
   CTX = prepare(DATA);
   recompute();
-  route();
+  save("tracked");
+  render();
 })();

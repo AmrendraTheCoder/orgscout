@@ -1,0 +1,97 @@
+# OrgScout design system
+
+The web app is a quiet workspace in the spirit of Notion: content first, hairline
+borders, one accent colour, no decoration that does not carry information. All
+styling comes from three files, loaded in this order.
+
+| File | Holds |
+|---|---|
+| `web/css/tokens.css` | Every colour, size, space and radius, for light and dark. |
+| `web/css/components.css` | Base elements and reusable components. Uses tokens only. |
+| `web/css/app.css` | Page layout and page-specific pieces, built from the two above. |
+
+## Principles
+
+1. **Content is the interface.** Tables, lists and plain text before cards and charts.
+   A number with a thin meter beats a gauge.
+2. **Colour means something.** Neutrals everywhere. Blue is the one action colour.
+   Tag colours carry state: a tracker stage, a contact status, a matched skill.
+3. **One typeface.** Inter at six sizes. Hierarchy comes from size and weight.
+4. **Borders, not shadows.** Shadows are only for things that float: the side panel,
+   dialogs and the toast.
+5. **Same data, several views.** Table and gallery, board and table, month and agenda.
+   The view tabs sit in the same place on every page.
+
+## Type
+
+Inter, with the system font as fallback. It stays legible at 12–14px, where most of
+this interface lives, and its tabular figures keep scores and dates aligned.
+
+| Token | Size | Use |
+|---|---|---|
+| `--t-xs` | 12px | Table headers, meta, tags |
+| `--t-sm` | 13px | Secondary text, small buttons |
+| `--t-md` | 14px | Body and controls (the default) |
+| `--t-lg` | 16px | Lead text, empty-state titles |
+| `--t-xl` | 20px | Section headings (`h2`), weight 600 |
+| `--t-2xl` | 30px | Page titles (`h1`), weight 700, tracking −0.02em |
+
+Weights: 400 body, 500 for emphasis and controls, 600 headings, 700 page titles.
+Use `.num` (tabular figures) for any number that sits in a column.
+
+## Colour
+
+Warm neutrals with a single blue accent. Both themes are defined in `tokens.css`
+and follow the system setting.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#ffffff` | `#191919` | Page |
+| `--bg-subtle` | `#f7f7f5` | `#202020` | Sidebar, board columns, callouts |
+| `--bg-hover` / `--bg-active` | 6% / 10% ink | 5.5% / 9% white | Hover and selected rows |
+| `--text` | `#2b2a27` | `#e8e7e3` | Primary text |
+| `--text-2` | `#6f6e69` | `#a3a29d` | Secondary text |
+| `--text-3` | `#a09f9a` | `#71706b` | Placeholders, counts |
+| `--border` / `--border-strong` | 11% / 20% ink | 9% / 18% white | Dividers / control outlines |
+| `--accent` | `#2f6feb` | `#5b93f5` | Primary button, focus ring, checked box |
+| `--danger` | `#d1453b` | `#ee6a5f` | Overdue dates, today marker |
+
+Tags come in nine tints (`gray, brown, orange, yellow, green, blue, purple, pink,
+red`), each a background and text pair. Fixed meanings:
+
+- **blue**: a skill of yours the org uses. **purple**: an interest it matches.
+  **red**: tech you avoid, and GSoC deadlines.
+- Tracker stages, in order: gray, blue, purple, orange, yellow, green.
+- Contact status: gray (to contact), blue (contacted), green (replied), orange (follow up).
+
+## Space and shape
+
+Spacing is a 4px scale: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24,
+`--s-6` 32, `--s-7` 48, `--s-8` 72. Radius: `--r-sm` 4 (tags, checkboxes),
+`--r-md` 6 (buttons, inputs, rows), `--r-lg` 10 (cards, dialogs). The sidebar is
+244px and the page column is at most 1080px.
+
+## Components
+
+| Component | Class | Notes |
+|---|---|---|
+| Button | `.btn` + `.btn-primary`, `.btn-ghost`, `.btn-sm`, `.btn-lg`, `.btn-icon` | One primary button per view. |
+| Tag | `.tag` + `.tag-<colour>` | 20px high. Also used as a button to jump to an org. |
+| Input, select, textarea | `.input`, `.select`, `.textarea`, `.select-inline` | 34px high. Inline selects sit in table cells. |
+| Field | `.field` | Label, hint, control stacked. |
+| Checkbox | `.check` | 16px. Used for every task. |
+| View tabs | `.tabs` > `.tab.on` | Underlined when active. |
+| Table | `.tbl` | 13px grey headers, hairline rows, `.t-num` for right-aligned numbers. |
+| Card | `.card` (+ `.card-pad`) | Border only. |
+| Callout | `.callout` | One line of guidance with one action. |
+| Empty state | `.empty` | Title, one sentence, one button. |
+| Meter | `.meter` (+ `.good`, `.wide`) | The fit score and progress. Green from 60 up. |
+| Dialog | `dialog.dialog` | Native `<dialog>`, for adding a task or a person. |
+| Side panel | `.peek` | Organization details, opened over the page. |
+| Toast | `.toast` | Confirms an action, two seconds. |
+| Icon | `ic("name")` in `web/js/ui.js` | 16px, 1.6 stroke, inherits text colour. |
+
+## Writing
+
+Sentence case everywhere. Buttons say what they do ("Add person", "Export .ics").
+Empty states say what will appear and how to make it appear. No exclamation marks.

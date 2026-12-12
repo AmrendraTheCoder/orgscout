@@ -9,14 +9,23 @@ explains each score. Once the GSoC 2027 org list is published (18 Feb 2027), one
 
 Plain Python 3.9+, standard library only.
 
-## Web dashboard
+## Web app
 
-`web/` is a static site with the same ranking, built for the browser: a landing
-page, a profile editor with a live preview, a personal dashboard (best match, match
-radar, skill demand, score spread, timeline), a searchable org explorer with a
-detail panel, a shortlist with notes, and the full timeline. Your profile, stars
-and notes stay in your browser's local storage. Profiles import and export as the
-same `profile.json` the CLI uses.
+`web/` is a static site built on the same ranking. Everything you enter stays in
+your browser's local storage.
+
+| Page | What it does |
+|---|---|
+| Home | Next steps across your organizations, pipeline counts, best matches, GSoC dates. |
+| Discover | Every organization ranked for you. Table or gallery, search and filters. |
+| Tracker | Organizations you track, as a board or a table, across six stages. |
+| Calendar | GSoC dates and your plan steps. Month or agenda, with `.ics` export. |
+| Outreach | A log of people you contact, recent mentors from the GSoC archive, a playbook and message templates. |
+| GitHub | Good first issues and recently active repositories, live from GitHub's public API. |
+| Profile | Skills, interests and tech to avoid, with a live preview. Imports and exports the CLI's `profile.json`. |
+
+Tracking an organization creates a dated seven-step plan, worked backward from the
+proposal deadline. Ticking a step moves the organization forward in the tracker.
 
 ```bash
 orgscout fetch && orgscout export     # refresh web/data/orgscout.json
@@ -24,11 +33,12 @@ node tools/serve.mjs                  # preview on http://localhost:4173
 vercel deploy --prod                  # deploy (vercel.json serves web/)
 ```
 
-The scoring in `web/js/scoring.js` is a port of `orgscout/scoring.py`.
-`tools/parity.mjs` checks that both give the same scores and reasons.
+The scoring in `web/js/scoring.js` is a port of `orgscout/scoring.py`;
+`tools/parity.mjs` checks that both give the same scores and reasons. The design
+system is described in [DESIGN.md](DESIGN.md).
 
-After the 2027 orgs are announced on 18 Feb 2027, run `fetch`, `export` and deploy
-again. The site then ranks only the accepted orgs.
+After the 2027 organizations are announced on 18 Feb 2027, run `fetch`, `export`
+and deploy again. The site then ranks only the accepted organizations.
 
 ## Quick start
 

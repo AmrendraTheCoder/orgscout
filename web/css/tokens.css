@@ -1,0 +1,79 @@
+/* OrgScout design tokens. See DESIGN.md for how to use them. */
+:root {
+  /* Type: one family. Inter for everything, system mono for code and IDs. */
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --t-xs: 12px;   /* labels, table headers, meta */
+  --t-sm: 13px;   /* secondary text, tags */
+  --t-md: 14px;   /* body, controls */
+  --t-lg: 16px;   /* lead text */
+  --t-xl: 20px;   /* section headings */
+  --t-2xl: 30px;  /* page titles */
+  --t-3xl: 48px;  /* landing headline */
+
+  /* Space: 4px steps */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
+
+  /* Shape */
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px;
+  --sidebar: 244px;
+  --page: 1080px;
+
+  /* Colour: warm neutrals, one accent */
+  --bg: #ffffff;
+  --bg-subtle: #f7f7f5;
+  --bg-hover: rgba(55, 53, 47, .06);
+  --bg-active: rgba(55, 53, 47, .1);
+  --text: #2b2a27;
+  --text-2: #6f6e69;
+  --text-3: #a09f9a;
+  --border: rgba(55, 53, 47, .11);
+  --border-strong: rgba(55, 53, 47, .2);
+  --accent: #2f6feb;
+  --accent-hover: #245bd0;
+  --accent-soft: rgba(47, 111, 235, .1);
+  --on-accent: #ffffff;
+  --danger: #d1453b;
+  --shadow-pop: 0 0 0 1px rgba(15, 15, 15, .05), 0 3px 6px rgba(15, 15, 15, .08), 0 9px 24px rgba(15, 15, 15, .14);
+
+  /* Tag palette: background / text pairs */
+  --tag-gray-bg: #f0efed;   --tag-gray: #5f5e5a;
+  --tag-brown-bg: #f3eae4;  --tag-brown: #7a5540;
+  --tag-orange-bg: #fbe9d7; --tag-orange: #a35a12;
+  --tag-yellow-bg: #fbf1c9; --tag-yellow: #7d6410;
+  --tag-green-bg: #dff1e3;  --tag-green: #2a6b43;
+  --tag-blue-bg: #dcebfb;   --tag-blue: #1f5aa8;
+  --tag-purple-bg: #ece3f8; --tag-purple: #6a3fa0;
+  --tag-pink-bg: #fae1ee;   --tag-pink: #a5356f;
+  --tag-red-bg: #fde3df;    --tag-red: #b3372d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #191919;
+    --bg-subtle: #202020;
+    --bg-hover: rgba(255, 255, 255, .055);
+    --bg-active: rgba(255, 255, 255, .09);
+    --text: #e8e7e3;
+    --text-2: #a3a29d;
+    --text-3: #71706b;
+    --border: rgba(255, 255, 255, .09);
+    --border-strong: rgba(255, 255, 255, .18);
+    --accent: #5b93f5;
+    --accent-hover: #78a7f8;
+    --accent-soft: rgba(91, 147, 245, .16);
+    --on-accent: #0f1115;
+    --danger: #ee6a5f;
+    --shadow-pop: 0 0 0 1px rgba(255, 255, 255, .07), 0 8px 28px rgba(0, 0, 0, .5);
+
+    --tag-gray-bg: #2f2f2e;   --tag-gray: #b4b3ae;
+    --tag-brown-bg: #3b2e27;  --tag-brown: #d4a88c;
+    --tag-orange-bg: #44301c; --tag-orange: #eaa869;
+    --tag-yellow-bg: #40371a; --tag-yellow: #e3c867;
+    --tag-green-bg: #213a2a;  --tag-green: #7fcf9b;
+    --tag-blue-bg: #1e3350;   --tag-blue: #86b6f2;
+    --tag-purple-bg: #35274a; --tag-purple: #c0a0ea;
+    --tag-pink-bg: #47233a;   --tag-pink: #ec9cc4;
+    --tag-red-bg: #4a2522;    --tag-red: #f1958c;
+  }
+}
