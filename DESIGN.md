@@ -14,8 +14,9 @@ styling comes from three files, loaded in this order.
 
 1. **Content is the interface.** Tables, lists and plain text before cards and charts.
    A number with a thin meter beats a gauge.
-2. **Colour means something.** Neutrals everywhere. Blue is the one action colour.
-   Tag colours carry state: a tracker stage, a contact status, a matched skill.
+2. **Colour means something.** Neutral surfaces, blue for actions. Tints identify
+   things: a section, a stage, an organization, a score band. The table under
+   Colour fixes what each tint means so it never has two jobs in one view.
 3. **One typeface.** Inter at six sizes. Hierarchy comes from size and weight.
 4. **Borders, not shadows.** Shadows are only for things that float: the side panel,
    dialogs and the toast.
@@ -57,12 +58,18 @@ and follow the system setting.
 | `--danger` | `#d1453b` | `#ee6a5f` | Overdue dates, today marker |
 
 Tags come in nine tints (`gray, brown, orange, yellow, green, blue, purple, pink,
-red`), each a background and text pair. Fixed meanings:
+red`), each a background and text pair. Colour is how the app tells things apart,
+so each tint has one job per context:
 
-- **blue**: a skill of yours the org uses. **purple**: an interest it matches.
-  **red**: tech you avoid, and GSoC deadlines.
-- Tracker stages, in order: gray, blue, purple, orange, yellow, green.
-- Contact status: gray (to contact), blue (contacted), green (replied), orange (follow up).
+| What | Colours |
+|---|---|
+| Sections (sidebar icon and page icon) | Home orange, Discover blue, Tracker purple, Calendar red, Outreach green, GitHub brown, Assistant pink, Profile yellow |
+| Tracker stages, in order | gray, blue, purple, orange, yellow, green. Board columns are tinted to match. |
+| Tracked organizations | Each gets its own colour from blue, green, orange, purple, pink, yellow, brown, in the order tracked. It marks that org's sidebar dot, task tags, calendar entries and board card. |
+| Fit score meter | green 70+ (strong), blue 50–69 (good), orange 35–49 (partial), gray below 35 (weak) |
+| Match tags | blue: a skill of yours the org uses. purple: an interest it matches. red: tech you avoid. |
+| GSoC deadlines | red, always. Organizations never use red. |
+| Contact status | gray (to contact), blue (contacted), green (replied), orange (follow up) |
 
 ## Space and shape
 
@@ -86,7 +93,7 @@ characters a line.
 | Card | `.card` (+ `.card-pad`) | Border only. |
 | Callout | `.callout` | One line of guidance with one action. |
 | Empty state | `.empty` | Title, one sentence, one button. |
-| Meter | `.meter` (+ `.good`, `.wide`) | The fit score and progress. Green from 60 up. |
+| Meter | `.meter` (+ `.strong`, `.good`, `.partial`, `.weak`, `.wide`) | The fit score, in its band colour, and plan progress. |
 | Dialog | `dialog.dialog` | Native `<dialog>`, for adding a task or a person. |
 | Check list | `.checks` > `li.ok`, `.warn`, `.bad` | One line per check, with an icon. Used for the GitHub connection. |
 | Side panel | `.peek` | Organization details, opened over the page. |

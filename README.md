@@ -22,6 +22,7 @@ your browser's local storage.
 | Calendar | GSoC dates and your plan steps. Month or agenda, with `.ics` export. |
 | Outreach | A log of people you contact, recent mentors from the GSoC archive, a playbook and message templates. |
 | GitHub | Good first issues and recently active repositories, live from GitHub. Connect a token to see your own pull requests. |
+| Assistant | Ask questions in plain language. Runs on Claude with the visitor's own Anthropic API key. |
 | Profile | Skills, interests and tech to avoid, with a live preview. Imports and exports the CLI's `profile.json`. |
 
 Tracking an organization creates a dated seven-step plan, worked backward from the
@@ -39,6 +40,22 @@ OrgScout only reads public data, so use a token with no scopes (classic) or
 GitHub before saving it, shows who it belongs to and how many requests are left,
 and warns if the token can write to your account. The token is kept in the
 browser's local storage and sent only to `api.github.com`. Disconnect removes it.
+
+### Assistant
+
+The Assistant page is a chat that answers from OrgScout's data. It runs on Claude
+with each visitor's own Anthropic API key, so the site has no server and no usage
+bill. The key is checked with Anthropic before it is saved, kept in the browser's
+local storage, and sent only to `api.anthropic.com`.
+
+Claude does not receive the whole dataset. It calls five lookups that run in the
+browser (`search_orgs`, `get_org`, `rank_orgs`, `get_timeline`,
+`get_my_workspace`) and answers from their results. The visitor picks the model:
+Claude Opus 5.5 (default), Sonnet 5.5 or Haiku 5.5. The chat is kept for the
+visit only.
+
+The official Anthropic SDK is bundled into `web/vendor/anthropic-sdk.js`, loaded
+only when the assistant is used. Rebuild it with `tools/vendor-sdk.sh`.
 
 ### Search engines and AI assistants
 

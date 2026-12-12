@@ -40,6 +40,15 @@ export const S = {
 // Carry over stars from the first version of the site.
 for (const slug of store.get("stars", [])) S.tracked[slug] ??= { stage: "research", addedAt: Date.now() };
 
+/** Each tracked org gets its own colour so its tasks and events are easy to tell apart. Red is kept for GSoC deadlines. */
+export const ORG_COLORS = ["blue", "green", "orange", "purple", "pink", "yellow", "brown"];
+function nextColor() {
+  const used = Object.values(S.tracked).map((t) => t.color);
+  return ORG_COLORS.map((c) => [c, used.filter((u) => u === c).length]).sort((a, b) => a[1] - b[1])[0][0];
+}
+for (const t of Object.values(S.tracked)) if (!ORG_COLORS.includes(t.color)) t.color = nextColor();
+export const orgColor = (slug) => S.tracked[slug]?.color || "gray";
+
 export const save = (...keys) => keys.forEach((k) => store.set(k, S[k]));
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -93,7 +102,7 @@ export function buildPlan(slug, ms, from = today()) {
 // ---------------------------------------------------------------- actions
 export function track(slug, ms) {
   if (S.tracked[slug]) return;
-  S.tracked[slug] = { stage: "research", addedAt: Date.now() };
+  S.tracked[slug] = { stage: "research", addedAt: Date.now(), color: nextColor() };
   if (!S.tasks.some((t) => t.slug === slug && t.kind === "plan")) S.tasks.push(...buildPlan(slug, ms));
   save("tracked", "tasks");
 }
