@@ -5,6 +5,11 @@ const KEY = "orgscout.";
 export const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+  del(k) { try { localStorage.removeItem(KEY + k); } catch { /* storage unavailable */ } },
+  keys(prefix) {
+    try { return Object.keys(localStorage).filter((k) => k.startsWith(KEY + prefix)).map((k) => k.slice(KEY.length)); }
+    catch { return []; }
+  },
 };
 
 export const STAGES = [

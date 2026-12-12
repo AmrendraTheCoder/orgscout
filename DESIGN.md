@@ -69,7 +69,8 @@ red`), each a background and text pair. Fixed meanings:
 Spacing is a 4px scale: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24,
 `--s-6` 32, `--s-7` 48, `--s-8` 72. Radius: `--r-sm` 4 (tags, checkboxes),
 `--r-md` 6 (buttons, inputs, rows), `--r-lg` 10 (cards, dialogs). The sidebar is
-244px and the page column is at most 1080px.
+244px. App pages fill the rest of the window; long text is capped at about 64
+characters a line.
 
 ## Components
 
@@ -87,6 +88,7 @@ Spacing is a 4px scale: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24
 | Empty state | `.empty` | Title, one sentence, one button. |
 | Meter | `.meter` (+ `.good`, `.wide`) | The fit score and progress. Green from 60 up. |
 | Dialog | `dialog.dialog` | Native `<dialog>`, for adding a task or a person. |
+| Check list | `.checks` > `li.ok`, `.warn`, `.bad` | One line per check, with an icon. Used for the GitHub connection. |
 | Side panel | `.peek` | Organization details, opened over the page. |
 | Toast | `.toast` | Confirms an action, two seconds. |
 | Icon | `ic("name")` in `web/js/ui.js` | 16px, 1.6 stroke, inherits text colour. |

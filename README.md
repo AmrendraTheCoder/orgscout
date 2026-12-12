@@ -21,11 +21,24 @@ your browser's local storage.
 | Tracker | Organizations you track, as a board or a table, across six stages. |
 | Calendar | GSoC dates and your plan steps. Month or agenda, with `.ics` export. |
 | Outreach | A log of people you contact, recent mentors from the GSoC archive, a playbook and message templates. |
-| GitHub | Good first issues and recently active repositories, live from GitHub's public API. |
+| GitHub | Good first issues and recently active repositories, live from GitHub. Connect a token to see your own pull requests. |
 | Profile | Skills, interests and tech to avoid, with a live preview. Imports and exports the CLI's `profile.json`. |
 
 Tracking an organization creates a dated seven-step plan, worked backward from the
 proposal deadline. Ticking a step moves the organization forward in the tracker.
+
+### Connecting GitHub
+
+The GitHub page works without signing in, at GitHub's limit of 60 requests an hour.
+Connecting a personal access token raises that to 5,000, lists your own pull
+requests in each tracked organization, and ticks the plan's "first pull request"
+step when it finds one.
+
+OrgScout only reads public data, so use a token with no scopes (classic) or
+"Public repositories" access only (fine-grained). The app checks the token with
+GitHub before saving it, shows who it belongs to and how many requests are left,
+and warns if the token can write to your account. The token is kept in the
+browser's local storage and sent only to `api.github.com`. Disconnect removes it.
 
 ```bash
 orgscout fetch && orgscout export     # refresh web/data/orgscout.json

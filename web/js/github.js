@@ -1,11 +1,19 @@
-// Live GitHub data for an organization, read from the public API in the browser.
-// No sign-in: GitHub allows 60 requests an hour per visitor (10 a minute for
-// search), so results are cached for 30 minutes.
+// GitHub data for an organization, read from GitHub's API in the browser.
+//
+// Without a connection GitHub allows 60 requests an hour per visitor. Connecting
+// a personal access token raises that to 5,000 and lets OrgScout find your own
+// pull requests. The token is kept in this browser's localStorage and is sent
+// only to api.github.com. OrgScout only ever reads.
 
 import { store } from "./state.js";
 
 const API = "https://api.github.com";
 const TTL = 30 * 60 * 1000;
+const TOKEN = "gh.token", USER = "gh.user", CACHE = "gh.cache.";
+
+export const ghToken = () => store.get(TOKEN, null);
+/** { login, name, kind, scopes, writes, limit, remaining, checkedAt, invalid } or null. */
+export const ghUser = () => store.get(USER, null);
 
 /** "https://github.com/owner[/repo]" -> { owner, repo|null }, or null if not GitHub. */
 export function parseSource(url) {
@@ -14,37 +22,111 @@ export function parseSource(url) {
   return { owner: m[1], repo: m[2] ? m[2].replace(/\.git$/, "") : null };
 }
 
-async function get(path) {
-  const res = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
+async function request(path, token = ghToken()) {
+  const headers = { Accept: "application/vnd.github+json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res;
+  try { res = await fetch(API + path, { headers }); }
+  catch { throw new Error("Could not reach GitHub. Check your connection and try again."); }
+  if (res.status === 401) {
+    const err = new Error("GitHub rejected the token. It may be mistyped, expired or revoked.");
+    err.code = 401;
+    throw err;
+  }
   if (res.status === 403 || res.status === 429) {
     const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
     const mins = reset ? Math.max(1, Math.ceil((reset - Date.now()) / 60000)) : 60;
-    throw new Error(`GitHub's hourly limit for visitors is used up. Try again in about ${mins} min.`);
+    throw new Error(token
+      ? `GitHub's request limit is used up. Try again in about ${mins} min.`
+      : `GitHub's hourly limit for visitors is used up. Connect GitHub for a higher limit, or try again in about ${mins} min.`);
   }
   if (res.status === 404) throw new Error("This GitHub account or repository was not found.");
   if (!res.ok) throw new Error(`GitHub returned an error (${res.status}).`);
-  return res.json();
+  return res;
 }
+const get = (path) => request(path).then((r) => r.json());
+
+// ---------------------------------------------------------------- connection
+
+/** Scopes that let a classic token change things, not just read. */
+const WRITE_SCOPE = /^(repo|public_repo|workflow|gist|user|user:follow|delete_repo|notifications|codespace|project)$|^(repo[:_]|admin:|write:|delete:|manage_)/;
+
+/** What a token can do, from GitHub's own response headers. */
+export function describeAccess(token, scopesHeader) {
+  if (scopesHeader === null || scopesHeader === undefined) {
+    const fine = token.startsWith("github_pat_");
+    return { kind: fine ? "fine-grained" : "unknown", scopes: [], writes: [] };
+  }
+  const scopes = scopesHeader.split(",").map((s) => s.trim()).filter(Boolean);
+  return { kind: "classic", scopes, writes: scopes.filter((s) => WRITE_SCOPE.test(s)) };
+}
+
+/** Verify a token with GitHub and store the connection. Throws if GitHub rejects it. */
+export async function connectGithub(token) {
+  token = String(token || "").trim();
+  if (!token) throw new Error("Paste a token first.");
+  const res = await request("/user", token);
+  const me = await res.json();
+  const user = {
+    login: me.login, name: me.name || "",
+    ...describeAccess(token, res.headers.get("x-oauth-scopes")),
+    limit: Number(res.headers.get("x-ratelimit-limit")) || null,
+    remaining: Number(res.headers.get("x-ratelimit-remaining")),
+    checkedAt: Date.now(), invalid: false,
+  };
+  clearCache();
+  store.set(TOKEN, token);
+  store.set(USER, user);
+  return user;
+}
+
+/** Re-run the check for the stored token. Marks the connection invalid on a 401. */
+export async function checkGithub() {
+  const token = ghToken();
+  if (!token) return null;
+  try { return await connectGithub(token); }
+  catch (err) {
+    if (err.code === 401) { const u = ghUser(); if (u) store.set(USER, { ...u, invalid: true, checkedAt: Date.now() }); }
+    throw err;
+  }
+}
+
+export function disconnectGithub() {
+  store.del(TOKEN); store.del(USER); clearCache();
+}
+function clearCache() { store.keys(CACHE).forEach((k) => store.del(k)); }
+
+// ---------------------------------------------------------------- org data
 
 const slimRepo = (r) => ({ name: r.name, full: r.full_name, desc: r.description || "", url: r.html_url,
   pushed: r.pushed_at, stars: r.stargazers_count, lang: r.language || "", issues: r.open_issues_count });
+const repoOf = (i) => (i.repository_url || "").split("/").slice(-1)[0];
 const slimIssue = (i) => ({ title: i.title, url: i.html_url, updated: i.updated_at, comments: i.comments,
-  repo: (i.repository_url || "").split("/").slice(-1)[0], labels: (i.labels || []).map((l) => l.name).slice(0, 3) });
+  repo: repoOf(i), labels: (i.labels || []).map((l) => l.name).slice(0, 3) });
+const slimPr = (i) => ({ title: i.title, url: i.html_url, updated: i.updated_at, repo: repoOf(i),
+  state: i.pull_request?.merged_at ? "merged" : i.state });
 
-/** { repos, issues, fetchedAt } from cache or the network. Throws with a readable message. */
+/**
+ * { repos, issues, mine, fetchedAt } from cache or the network.
+ * `mine` is { total, prs } when GitHub is connected, else null.
+ */
 export async function loadGithub(src, { force = false } = {}) {
-  const key = "gh." + src.owner + (src.repo ? "/" + src.repo : "");
+  const user = ghUser();
+  const login = user && !user.invalid ? user.login : "";
+  const key = CACHE + src.owner + (src.repo ? "/" + src.repo : "") + (login ? "@" + login : "");
   const hit = store.get(key, null);
   if (hit && !force && Date.now() - hit.fetchedAt < TTL) return hit;
 
   const scope = src.repo ? `repo:${src.owner}/${src.repo}` : `user:${src.owner}`;
-  const q = encodeURIComponent(`${scope} is:issue is:open label:"good first issue"`);
-  const [repos, issues] = await Promise.all([
+  const search = (q, n) => get(`/search/issues?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=${n}`);
+  const [repos, issues, mine] = await Promise.all([
     src.repo ? get(`/repos/${src.owner}/${src.repo}`).then((r) => [r])
              : get(`/users/${src.owner}/repos?sort=pushed&per_page=6`),
-    get(`/search/issues?q=${q}&sort=updated&order=desc&per_page=6`).then((r) => r.items || []),
+    search(`${scope} is:issue is:open label:"good first issue"`, 6).then((r) => r.items || []),
+    login ? search(`${scope} is:pr author:${login}`, 5) : null,
   ]);
   const out = { repos: repos.filter((r) => !r.archived).map(slimRepo), issues: issues.map(slimIssue),
+                mine: mine ? { total: mine.total_count || 0, prs: (mine.items || []).map(slimPr) } : null,
                 fetchedAt: Date.now() };
   store.set(key, out);
   return out;
