@@ -96,6 +96,6 @@ def render(ds: Dataset, profile: Profile, scores: List[Score], today: dt.date = 
 <input id="q" placeholder="Filter by name or tag…">
 {cards}
 <p class="mut" style="font-size:12px">Score = 45% skill match + 20% interest + 20% reliability
-(years in GSoC, recent weighted) + 15% capacity (projects per year). A skill marked * appears
-only in past project tags. Data: summerofcode.withgoogle.com public API.</p>
+(years in GSoC, recent weighted) + 15% capacity (projects per year). A term marked * appears
+only in past project tags and counts partially, by how many projects use it. Data: summerofcode.withgoogle.com public API.</p>
 </main><script>{JS}</script></body></html>"""

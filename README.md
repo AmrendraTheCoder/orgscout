@@ -63,10 +63,13 @@ score = 100 × (0.45 skill + 0.20 interest + 0.20 reliability + 0.15 capacity)
 ```
 
 - **skill**: weighted share of your skills the org uses. A skill in the org's own
-  tags counts fully. A skill seen only in its past projects' tags counts 70% and is
+  tags counts fully. A skill seen only in its past projects' tags counts up to 70%,
+  scaled by how many of its projects use it (25% or more of them gets the full 70%).
+  One stray project at a big umbrella org adds almost nothing. These matches are
   marked `*`.
-- **interest**: share of your interests found in its topics, categories, past
-  project topics or description.
+- **interest**: share of your interests found in its own topics, categories,
+  tagline or description (full credit), or in its past project topics (partial
+  credit, scaled the same way, marked `*`).
 - **reliability**: years accepted out of 2022–2026, with recent years weighted
   more. This is the best available signal for whether the org returns in 2027.
 - **capacity**: average accepted projects per year on a log scale, with 20 or more

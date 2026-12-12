@@ -4,10 +4,13 @@ score = 100 * (0.45 skill + 0.20 interest + 0.20 reliability + 0.15 capacity)
         * 0.5 if the org's stack includes something you avoid
 
 skill        weighted share of your skills the org uses. A skill in the org's
-             own tech tags counts fully; one seen only in its past projects'
-             tags counts 0.7.
-interest     share of your interests found in its topics, categories,
-             past project topics, or description.
+             own tech tags counts fully. One seen only in its past projects'
+             tags counts up to 0.7, scaled by the share of its projects that
+             use it (25%+ of projects = the full 0.7), so one stray project at
+             a big umbrella org adds almost nothing.
+interest     share of your interests found in its own topics, categories,
+             tagline or description (full credit), or in its past project
+             topics (partial credit, scaled the same way as skills).
 reliability  how many of the history years it was accepted, with recent
              years weighted more: a proxy for "will it be back next year".
 capacity     average accepted projects per year it took part (log scale,
@@ -25,6 +28,8 @@ from .tags import matches
 
 WEIGHTS = {"skill": 0.45, "interest": 0.20, "reliability": 0.20, "capacity": 0.15}
 PROJECT_ONLY_CREDIT = 0.7
+PROJECT_SHARE_FULL = 0.25     # share of an org's projects for full project credit
+MIN_SHOWN_CREDIT = 0.2        # weaker project-only matches are not listed
 AVOID_PENALTY = 0.5
 
 
@@ -40,31 +45,48 @@ class Score:
     reasons: List[str] = field(default_factory=list)
 
 
+def project_credit(org: Org, term: str, field: str) -> float:
+    """Credit (0..PROJECT_ONLY_CREDIT) for a term found only in past projects,
+    by the share of the org's projects whose `field` tags match it."""
+    if not org.projects:
+        return 0.0
+    hits = sum(1 for p in org.projects if matches(term, getattr(p, field)))
+    share = hits / len(org.projects)
+    return PROJECT_ONLY_CREDIT * min(1.0, share / PROJECT_SHARE_FULL)
+
+
 def _skill(org: Org, profile: Profile):
     if not profile.skills:
         return 0.0, []
-    own, proj = org.tech, org.project_tech
     got, matched = 0.0, []
     for s, w in profile.skills.items():
-        if matches(s, own):
+        if matches(s, org.tech):
             got += w
             matched.append(s)
-        elif matches(s, proj):
-            got += w * PROJECT_ONLY_CREDIT
-            matched.append(s + "*")
+        else:
+            c = project_credit(org, s, "tech")
+            got += w * c
+            if c >= MIN_SHOWN_CREDIT:
+                matched.append(s + "*")
     return got / sum(profile.skills.values()), matched
 
 
 def _interest(org: Org, profile: Profile):
     if not profile.interests:
         return 0.0, []
-    pool = set(org.topics) | org.categories
-    for p in org.projects:
-        pool |= p.topics
+    own = set(org.topics) | org.categories
     text = f"{org.tagline} {org.description}".lower()
-    matched = [i for i in profile.interests
-               if matches(i, pool) or re.search(r"\b" + re.escape(i) + r"\b", text)]
-    return len(matched) / len(profile.interests), matched
+    got, matched = 0.0, []
+    for i in profile.interests:
+        if matches(i, own) or re.search(r"\b" + re.escape(i) + r"\b", text):
+            got += 1
+            matched.append(i)
+        else:
+            c = project_credit(org, i, "topics")
+            got += c
+            if c >= MIN_SHOWN_CREDIT:
+                matched.append(i + "*")
+    return got / len(profile.interests), matched
 
 
 def _reliability(org: Org, history: List[int]) -> float:

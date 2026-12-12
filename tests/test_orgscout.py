@@ -153,6 +153,24 @@ def test_project_only_skill_gets_partial_credit(data_dir):
     assert s.matched_skills == ["rust*"]
 
 
+def test_rare_project_tag_at_big_org_earns_little(data_dir):
+    ds = D.load(data_dir)
+    py = ds.orgs["pyorg"]                 # 15 projects, none use go
+    py.projects[0].tech = {"go"}          # 1 of 15 -> share 0.067
+    s = score_org(py, Profile.from_dict({"skills": {"go": 2}}), ds)
+    assert s.parts["skill"] == pytest.approx(0.7 * (1 / 15) / 0.25)
+    assert s.matched_skills == []         # too weak to list as a reason
+
+
+def test_interest_in_project_topics_is_partial(data_dir):
+    ds = D.load(data_dir)
+    for p in ds.orgs["jorg"].projects:
+        p.topics = {"robotics"}
+    s = score_org(ds.orgs["jorg"], Profile.from_dict({"interests": ["robotics"]}), ds)
+    assert s.parts["interest"] == pytest.approx(0.7)
+    assert s.matched_interests == ["robotics*"]
+
+
 def test_avoid_halves_score(data_dir):
     ds = D.load(data_dir)
     base = score_org(ds.orgs["jorg"], Profile.from_dict({"skills": {"kotlin": 2}}), ds)
