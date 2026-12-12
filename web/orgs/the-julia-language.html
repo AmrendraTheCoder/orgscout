@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,19 +24,19 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / The Julia Language</nav>
 <h1>The Julia Language in Google Summer of Code</h1>
 <p class="doc-lede">The Julia Language is an open source organization that took part in Google Summer of Code in 5 of the 5 programs from 2022 to 2026. It had 77 accepted projects in that time, about 15 a year. Its listing names compilers, data science, garbage-collection, julia and machine learning as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how The Julia Language fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how The Julia Language fits your skills</a></p>
 <h2>About The Julia Language</h2><p>A fresh approach to technical computing</p><p>The Julia Language is an open-source, high level, and dynamic language built to be easy to use like Python while having speed near C++. As an umbrella organization, we house projects related to core Julia (the language) as well as packages from the broader Julia ecosystem.</p>
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>19</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>14</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>19</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>13</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>12</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: compilers, data science, garbage-collection, julia, machine learning.</p>
-<p>Most used in its past projects: julia (75), cuda (10), oneapi (4), r (4), metal (3), dagger.jl (3), javascript (3), typescript (3).</p>
+<p>Most used in its past projects: julia (75), cuda (10), oneapi (4), r (4), metal (3), dagger.jl (3), typescript (3), javascript (3).</p>
 <h2>Topics</h2><p>artificial intelligence, data science, graphs, math, programming languages, science, science and medicine.</p>
 <h2>Recent projects</h2><ul><li>2026: A Generalized RAG-LLM Workflow Support Tool for JuliaHealth <span class="muted">(medium)</span></li><li>2026: Allocation-Free GPU Adaptive Mesh Refinement for P4estMesh in Trixi.jl. <span class="muted">(large)</span></li><li>2026: Bell Distillation Optimization Algorithm <span class="muted">(large)</span></li><li>2026: CLI Tools for Efficient MCMC Inference in TuringLang <span class="muted">(large)</span></li><li>2026: Capsule Networks for 3D Medical Imaging Segmentation in Julia <span class="muted">(large)</span></li><li>2026: Differentiable GPU-accelerated MRI Simulations <span class="muted">(large)</span></li><li>2026: Extending NextLA.jl with Portable Tile Low-Rank Kernels <span class="muted">(large)</span></li><li>2026: Implementing GPU Multi-Stream Capabilities to Dagger.jl <span class="muted">(large)</span></li><li>2026: Improving Automatic Differentiation Support and Performance for GraphNeuralNetworks.jl <span class="muted">(large)</span></li><li>2026: JuliaGPU: Improving GPU stack portability in JuliaGPU <span class="muted">(large)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://julialang.org/jsoc/projects/" rel="noopener">Ideas page</a></li><li><a class="link" href="https://julialang.org/jsoc/guidelines/" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/JuliaLang/julia" rel="noopener">Source code</a></li><li><a class="link" href="https://julialang.org" rel="noopener">Website</a></li></ul>

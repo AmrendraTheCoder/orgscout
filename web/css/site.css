@@ -15,9 +15,11 @@
 .doc-lede { font-size: 18px; color: var(--text); }
 .doc-crumbs { font-size: var(--t-sm); color: var(--text-2); }
 .doc-crumbs a:hover { color: var(--text); text-decoration: underline; }
+.doc-src { font-size: var(--t-sm); color: var(--text-2); }
+.doc ol { margin: 0 0 var(--s-3); padding-left: 22px; }
 .doc-meta { margin-top: var(--s-7); padding-top: var(--s-4); border-top: 1px solid var(--border); font-size: var(--t-sm); color: var(--text-2); }
 .doc .tbl { font-size: var(--t-md); }
 @media (max-width: 760px) {
-  .doc-nav nav a:last-child { display: none; }
+  .doc-nav nav a:not(:first-child) { display: none; }
   .hide-sm { display: none; }
 }

@@ -110,23 +110,32 @@ const slimPr = (i) => ({ title: i.title, url: i.html_url, updated: i.updated_at,
  * { repos, issues, mine, fetchedAt } from cache or the network.
  * `mine` is { total, prs } when GitHub is connected, else null.
  */
+const connectedLogin = () => { const u = ghUser(); return u && !u.invalid ? u.login : ""; };
+const cacheKey = (src, login) => CACHE + src.owner + (src.repo ? "/" + src.repo : "") + (login ? "@" + login : "");
+/** The last result for this org, however old, without touching the network. */
+export const cachedGithub = (src) => store.get(cacheKey(src, connectedLogin()), null);
+
 export async function loadGithub(src, { force = false } = {}) {
-  const user = ghUser();
-  const login = user && !user.invalid ? user.login : "";
-  const key = CACHE + src.owner + (src.repo ? "/" + src.repo : "") + (login ? "@" + login : "");
+  const login = connectedLogin();
+  const key = cacheKey(src, login);
   const hit = store.get(key, null);
   if (hit && !force && Date.now() - hit.fetchedAt < TTL) return hit;
 
   const scope = src.repo ? `repo:${src.owner}/${src.repo}` : `user:${src.owner}`;
   const search = (q, n) => get(`/search/issues?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=${n}`);
-  const [repos, issues, mine] = await Promise.all([
+  const [repos, issues, mine, mineIssues] = await Promise.all([
     src.repo ? get(`/repos/${src.owner}/${src.repo}`).then((r) => [r])
              : get(`/users/${src.owner}/repos?sort=pushed&per_page=6`),
     search(`${scope} is:issue is:open label:"good first issue"`, 6).then((r) => r.items || []),
-    login ? search(`${scope} is:pr author:${login}`, 5) : null,
+    login ? search(`${scope} is:pr author:${login}`, 50) : null,
+    login ? search(`${scope} is:issue author:${login}`, 1) : null,
   ]);
+  const prs = mine ? (mine.items || []).map(slimPr) : [];
+  const count = (state) => prs.filter((p) => p.state === state).length;
   const out = { repos: repos.filter((r) => !r.archived).map(slimRepo), issues: issues.map(slimIssue),
-                mine: mine ? { total: mine.total_count || 0, prs: (mine.items || []).map(slimPr) } : null,
+                // Counts are exact up to 50 pull requests, which covers any pre-GSoC contributor.
+                mine: mine ? { total: mine.total_count || 0, merged: count("merged"), open: count("open"), closed: count("closed"),
+                               issues: mineIssues?.total_count || 0, last: prs[0]?.updated || null, prs: prs.slice(0, 8) } : null,
                 fetchedAt: Date.now() };
   store.set(key, out);
   return out;

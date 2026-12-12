@@ -79,6 +79,34 @@ Spacing is a 4px scale: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24
 244px. App pages fill the rest of the window; long text is capped at about 64
 characters a line.
 
+## Motion
+
+Motion explains a change. It never decorates. Three durations and one easing curve,
+all in `tokens.css`:
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-fast` | 120ms | Hover and press feedback |
+| `--dur` | 200ms | Something appearing: a dialog, a tick, a tab underline |
+| `--dur-slow` | 360ms | A page arriving, a meter filling |
+| `--ease` | `cubic-bezier(.2, .7, .2, 1)` | Everything. Fast start, soft landing. |
+
+| Where | What moves | Why |
+|---|---|---|
+| Changing page | The old page fades out; the new page's blocks rise 8px, 40ms apart | Shows you went somewhere, and in what order to read |
+| Meters | Fill from the left | Draws the eye to the score once, on arrival |
+| Buttons | Shrink to 96% while pressed | Confirms the press registered |
+| Checkbox | The tick scales in | Confirms the step is done |
+| Dialogs | Rise 8px and fade in; the backdrop fades | Shows it sits above the page |
+| Side panel | Slides in from the right | Shows it can be dismissed back that way |
+| Board and gallery cards | Lift 1px on hover | Shows they can be opened or dragged |
+| Assistant | Three dots while Claude thinks; each message rises in | Shows it is working |
+
+Two rules keep it calm. Entrance motion plays only when a page or panel arrives:
+a redraw in place (ticking a box, adding a row) sets `.still`, which switches it off,
+so nothing flickers. And everything is switched off under the system's "reduce
+motion" setting.
+
 ## Components
 
 | Component | Class | Notes |
@@ -96,6 +124,7 @@ characters a line.
 | Meter | `.meter` (+ `.strong`, `.good`, `.partial`, `.weak`, `.wide`) | The fit score, in its band colour, and plan progress. |
 | Dialog | `dialog.dialog` | Native `<dialog>`, for adding a task or a person. |
 | Check list | `.checks` > `li.ok`, `.warn`, `.bad` | One line per check, with an icon. Used for the GitHub connection. |
+| Quick jump | `dialog.palette` | Cmd/Ctrl+K. Pages and organizations, arrow keys and Enter. |
 | Side panel | `.peek` | Organization details, opened over the page. |
 | Toast | `.toast` | Confirms an action, two seconds. |
 | Icon | `ic("name")` in `web/js/ui.js` | 16px, 1.6 stroke, inherits text colour. |

@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / The P4 Language Consortium</nav>
 <h1>The P4 Language Consortium in Google Summer of Code</h1>
 <p class="doc-lede">The P4 Language Consortium is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2024, 2025 and 2026). It had 13 accepted projects in that time, about 4 a year. Its listing names c++, ebpf, linux kernel, llvm and mlir as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how The P4 Language Consortium fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how The P4 Language Consortium fits your skills</a></p>
 <h2>About The P4 Language Consortium</h2><p>Evolve the programmable data plane ecosystem!</p><p>Programming Protocol-independent Packet Processors (P4) is a domain-specific language for network devices, specifying how data plane devices (switches, NICs, routers, filters, etc.) process packets.
 
 Before P4, vendors had total control over the functionality supported in the network. And since networking silicon determined much of the possible behavior, silicon vendors controlled the rollout of new features (e.g., VXLAN), and rollouts took years.
@@ -39,7 +40,7 @@ P4 turns the traditional model on its head. Application developers and network e
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>5</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: c++, ebpf, linux kernel, llvm, mlir.</p>
-<p>Most used in its past projects: p4 (9), cpp (7), git (5), python (4), bmv2 (3), github (2), linux (2), ebpf (2).</p>
+<p>Most used in its past projects: p4 (9), cpp (7), git (5), python (4), bmv2 (3), github (2), ebpf (2), linux (2).</p>
 <h2>Topics</h2><p>artificial intelligence, compiler, infrastructure and cloud, ml networking, networking, networking security, programming language, programming languages.</p>
 <h2>Recent projects</h2><ul><li>2026: BMv2 packet trace support <span class="muted">(medium)</span></li><li>2026: Enhancing P4-SpecTec Usability: A Mechanized Specification for Nano-P4 <span class="muted">(medium)</span></li><li>2026: Improving The Traffic Manager of the P4Sim Switch <span class="muted">(large)</span></li><li>2026: Integrating P4 Based In Network Machine Learning Framework into P4Pi <span class="muted">(medium)</span></li><li>2026: Polyglot P4TC: Python and Rust API Wrappers for P4TC <span class="muted">(medium)</span></li><li>2025: Accelerating OVS with Gigaflow: A Smart Cache for SmartNICs <span class="muted">(large)</span></li><li>2025: BMv2 With All Possible Output Packets <span class="muted">(medium)</span></li><li>2025: P4Sim Control Plane Enhancement <span class="muted">(medium)</span></li><li>2025: SpliDT: Scaling Stateful Decision Tree Algorithms in P4 <span class="muted">(large)</span></li><li>2024: BMv2 PNA Support <span class="muted">(medium)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://github.com/p4lang/gsoc/blob/main/program/2026/ideas_list.md" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/p4lang/gsoc/blob/main/program/2026/application_instructions.md" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/p4lang" rel="noopener">Source code</a></li><li><a class="link" href="https://p4.org/" rel="noopener">Website</a></li></ul>

@@ -45,16 +45,16 @@ const matchesAny = (wanted, tags) => tags.some((t) => matchesTag(wanted, t));
 /** Build a profile from the CLI's profile.json shape. */
 export function profileFromJSON(d, aliases) {
   const skills = {};
-  let raw = d.skills || {};
-  if (Array.isArray(raw)) raw = Object.fromEntries(raw.map((s) => [s, 2]));
+  let raw = d.skills && typeof d.skills === "object" ? d.skills : {};
+  if (Array.isArray(raw)) raw = Object.fromEntries(raw.filter((s) => typeof s === "string").map((s) => [s, 2]));
   for (const [k, w0] of Object.entries(raw)) {
     const w = Math.max(1, Math.min(3, parseInt(w0, 10) || 1));
     for (const tok of normalize(k, aliases)) skills[tok] = Math.max(w, skills[tok] || 0);
   }
-  const canon = (xs) => [...new Set((xs || []).flatMap((x) => normalize(x, aliases)))].sort();
+  const canon = (xs) => [...new Set((Array.isArray(xs) ? xs : []).filter((x) => typeof x === "string").flatMap((x) => normalize(x, aliases)))].sort();
   const size = String(d.project_size || "").trim().toLowerCase() || null;
   return {
-    name: d.name || "",
+    name: typeof d.name === "string" ? d.name : "",
     skills,
     interests: canon(d.interests),
     avoid: canon(d.avoid),

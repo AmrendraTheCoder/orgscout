@@ -20,7 +20,10 @@ memory.
 
 ## Public dataset and pages
 
-- Dataset: `https://orgscout.vercel.app/data/orgscout.json` (about 1.3 MB)
+- Dataset: `https://orgscout.vercel.app/data/orgscout.json` (about 0.9 MB)
+- Per-org extras: `https://orgscout.vercel.app/data/orgscout-details.json`, an object
+  keyed by slug with `recent`, `mentors` and `contacts`
+- How GSoC works (rules and numbers): `https://orgscout.vercel.app/how-gsoc-works`
 - One page per org: `https://orgscout.vercel.app/orgs/<slug>`
 - All orgs: `https://orgscout.vercel.app/orgs`
 - Timeline: `https://orgscout.vercel.app/gsoc-timeline`
@@ -44,6 +47,11 @@ orgs[]
   sizes          { small, medium, large } counts of past project sizes
   pt[], pp[]     distinct tech and topic tags seen in its past projects
   pj[]           one [techIndexes, topicIndexes] pair per past project, indexing pt and pp
+```
+
+`orgscout-details.json`, keyed by slug:
+
+```
   recent[]       { y, t, s, u }: year, title, size, code link
   mentors[]      { n, c, y }: name, projects mentored, last year (two most recent years)
   contacts       public chat and mailing list links
@@ -101,7 +109,8 @@ score = 100 × (0.45 skill + 0.20 interest + 0.20 reliability + 0.15 capacity)
 3. Until `targetAnnounced` is true, say that the list for the target year is not
    out and that the ranking uses past years. An org's past participation does not
    guarantee it returns.
-4. Quote dates from `milestones` or `orgscout timeline`, never from memory.
+4. Quote dates from `milestones` or `orgscout timeline`, never from memory. A person
+   may submit up to two proposals and be accepted to one.
 5. For "how do I reach mentors": point to the org's public chat or mailing list
    first, a small merged pull request before any direct message, and the org's AI
    policy if `ai` is set. Mentor names in the data come from the public GSoC

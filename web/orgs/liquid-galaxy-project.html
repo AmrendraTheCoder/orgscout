@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Liquid Galaxy project</nav>
 <h1>Liquid Galaxy project in Google Summer of Code</h1>
 <p class="doc-lede">Liquid Galaxy project is an open source organization that took part in Google Summer of Code in 5 of the 5 programs from 2022 to 2026. It had 51 accepted projects in that time, about 10 a year. Its listing names Google Earth, android, flutter, linux and nodejs as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Liquid Galaxy project fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Liquid Galaxy project fits your skills</a></p>
 <h2>About Liquid Galaxy project</h2><p>We code immersive and interactive apps with GEarth</p><p>Liquid Galaxy is a remarkable panoramic system that is tremendously compelling. It started off as a Google 20% project to run Google Earth across a small cluster of PC&#x27;s and it has grown from there! 
 Liquid Galaxy hardware consists of one or more computers driving multiple displays. Liquid Galaxy applications have been developed using a master/slave architecture. The view orientation of each slave display is configured in reference to the view of the master display. Navigation on the system is done from the master instance and the location on the master is broadcast to the slaves over UDP. The slave instances, knowing their own locations in reference to the master, then change their views accordingly.
 The Liquid Galaxy Project, while making use of Google Earth software, does not develop the Google Earth code-base itself. Google Earth is not open-source software, although it is free (as in beer). Instead, the Liquid Galaxy Project works on extending the Liquid Galaxy system with open-source software both improving its administration and enabling open-source applications, so that content of various types can be displayed in the immersive panoramic environment.

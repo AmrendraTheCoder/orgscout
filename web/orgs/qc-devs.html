@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,19 +24,19 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / QC-Devs</nav>
 <h1>QC-Devs in Google Summer of Code</h1>
 <p class="doc-lede">QC-Devs is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2024, 2025 and 2026). It had 9 accepted projects in that time, about 3 a year. Its listing names c++, github, julia, jupyter and python as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how QC-Devs fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how QC-Devs fits your skills</a></p>
 <h2>About QC-Devs</h2><p>Sustainable software for quantum chemistry &amp; more</p><p>QC-Devs develops free, open-source, and cross-platform libraries for the computational sciences, focusing on theoretical and computational chemistry. Our goal is to make programming accessible to students and researchers, to catalyze scientific collaborations, and to promote precepts of sustainable software development. We&#x27;re adapting some of the same principles to develop free and open-source educational materials (qc-edu.org) to modernize scientific education by integrating hands-on computation and computer programming.</p>
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>3</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: c++, github, julia, jupyter, python.</p>
-<p>Most used in its past projects: python (9), pytest (3), numpy (3), scipy (3), git (2), pytests (2), github action (1), c (1).</p>
+<p>Most used in its past projects: python (9), pytest (3), numpy (3), scipy (3), git (2), pytests (2), github action (1), libcint (1).</p>
 <h2>Topics</h2><p>computational science, data, data science, numerical algorithms, quantum chemistry, science and medicine, scientific visualization.</p>
 <h2>Recent projects</h2><ul><li>2026: Better Linking Between Libcint and Gbasis <span class="muted">(large)</span></li><li>2026: Electrostatics Beyond Atomic Charges: A High-Performance Multipole Engine for FFprime <span class="muted">(medium)</span></li><li>2026: Improve Robustness of Poisson Solver <span class="muted">(large)</span></li><li>2025: Improving Gbasis Performance Using Screening <span class="muted">(large)</span></li><li>2025: ModelHamiltonian: Manipulating Model Hamiltonians and Building Interfaces to External Packages <span class="muted">(large)</span></li><li>2025: Refactor AtomDB <span class="muted">(medium)</span></li><li>2025: Transformed Cubic Grids <span class="muted">(medium)</span></li><li>2024: ModelHamiltonian: API and Interface Improvement <span class="muted">(medium)</span></li><li>2024: Selector: Interactive Web Interface for Chemical Subset Selection <span class="muted">(medium)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://qcdevs.org/join/qcdevs_gsoc/" rel="noopener">Ideas page</a></li><li><a class="link" href="https://qcdevs.org/join/qcdevs_gsoc/#contributor-guidance" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/theochem" rel="noopener">Source code</a></li><li><a class="link" href="https://qcdevs.org/" rel="noopener">Website</a></li></ul>

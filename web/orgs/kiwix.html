@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Kiwix</nav>
 <h1>Kiwix in Google Summer of Code</h1>
 <p class="doc-lede">Kiwix is an open source organization that took part in Google Summer of Code in 4 of the 5 programs from 2022 to 2026 (2023, 2024, 2025 and 2026). It had 10 accepted projects in that time, about 2 a year. Its listing names c++, kotlin, nodejs, python and vue.js as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Kiwix fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Kiwix fits your skills</a></p>
 <h2>About Kiwix</h2><p>Internet content available offline.</p><p>Kiwix provides copies of websites that can be browsed offline. We run scrapers that will crawl a given website and compress it into a single .zim archive (based on the openZIM format). &lt;br/&gt;&lt;br/&gt;
 
 The zim files can then be stored locally and read on the fly by Kiwix in such a way that the user experience is similar to being online. &lt;br/&gt;&lt;br/&gt;
@@ -45,7 +46,7 @@ Our big challenge is to make it as easy as possible to access or share offline c
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2023</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>3</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: c++, kotlin, nodejs, python, vue.js.</p>
-<p>Most used in its past projects: vue (8), python (7), javascript (6), flask (4), typescript (2), qt (2), cpp (2), compose testing (1).</p>
+<p>Most used in its past projects: vue (8), python (7), javascript (6), flask (4), typescript (2), qt (2), cpp (2), marcobenchmark (1).</p>
 <h2>Topics</h2><p>browser, compression, end user applications, offline, other.</p>
 <h2>Recent projects</h2><ul><li>2026: Combinator Builder for WP1 <span class="muted">(small)</span></li><li>2026: Gutenberg UI and Architectural Refactor: Towards a Multi-Source Scraper <span class="muted">(large)</span></li><li>2026: Testing &amp; Reliability Engineering for Kiwix Android <span class="muted">(large)</span></li><li>2025: Automated scheduling of creation of ZIM files <span class="muted">(medium)</span></li><li>2025: Scheduled ZIM Generation from WP1 Selections <span class="muted">(medium)</span></li><li>2024: Automated Download Speed Testing for download.kiwix.org <span class="muted">(large)</span></li><li>2024: Closing Out Stale and Long-Overdue Issues in Kiwix-Desktop <span class="muted">(large)</span></li><li>2024: Youtube UI Revamp <span class="muted">(large)</span></li><li>2023: Implement a user-friendly Web UI for Nautilus <span class="muted">(large)</span></li><li>2023: Kiwix-Desktop library rework <span class="muted">(large)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://kiwix.org/en/google-summer-of-code/" rel="noopener">Ideas page</a></li><li><a class="link" href="https://kiwix.org/en/writing-your-google-summer-of-code-application/" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://www.github.com/kiwix" rel="noopener">Source code</a></li><li><a class="link" href="https://www.kiwix.org" rel="noopener">Website</a></li></ul>

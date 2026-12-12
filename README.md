@@ -18,12 +18,17 @@ your browser's local storage.
 |---|---|
 | Home | Next steps across your organizations, pipeline counts, best matches, GSoC dates. |
 | Discover | Every organization ranked for you. Table or gallery, search and filters. |
-| Tracker | Organizations you track, as a board or a table, across six stages. |
+| Tracker | Organizations you track, as a board or a table, across six stages. A Contributions view counts your merged and open pull requests per organization. |
+| Proposals | Up to two proposals: the section checklist from Google's guide, status, draft link and mentor feedback. |
 | Calendar | GSoC dates and your plan steps. Month or agenda, with `.ics` export. |
 | Outreach | A log of people you contact, recent mentors from the GSoC archive, a playbook and message templates. |
 | GitHub | Good first issues and recently active repositories, live from GitHub. Connect a token to see your own pull requests. |
 | Assistant | Ask questions in plain language. Runs on Claude with the visitor's own Anthropic API key. |
-| Profile | Skills, interests and tech to avoid, with a live preview. Imports and exports the CLI's `profile.json`. |
+| Profile | Skills, interests and tech to avoid, with a live preview. Imports and exports the CLI's `profile.json`. Backs up and restores the whole workspace as one file. |
+
+Each page has its own address (`/discover`, `/tracker`, and so on), and Cmd/Ctrl+K
+opens a quick jump to any page or organization. How the app is put together, why it
+is fast and how Supabase fits in is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Tracking an organization creates a dated seven-step plan, worked backward from the
 proposal deadline. Ticking a step moves the organization forward in the tracker.
@@ -66,6 +71,8 @@ site` writes plain HTML alongside it:
   recent projects and common questions
 - `/orgs`: the directory of all organizations
 - `/gsoc-timeline`: every key date for the target year
+- `/how-gsoc-works`: eligibility, selection, stipends and proposals from Google's own
+  pages, with year-by-year numbers from the archive
 - `sitemap.xml`, `robots.txt` and `llms.txt`
 
 Every page has a canonical address, a description, structured data (breadcrumbs,
@@ -117,7 +124,7 @@ orgscout rank --skills "python,django,react" --interests "machine learning,web"
 | `report [-o FILE] ...` | Self-contained HTML shortlist with score bars, links, recent projects and a filter box. |
 | `org SLUG` | One org: years, projects per year, tech, contacts, recent projects, and your fit score. |
 | `search WORDS...` | Find orgs by name, tech or topic. |
-| `export [-o FILE]` | Write the data file the web app reads. |
+| `export [-o FILE]` | Write the two data files the web app reads: the core file and a details file beside it. |
 | `site [-o DIR] [--base-url URL]` | Write the crawlable pages, sitemap, robots.txt and llms.txt. |
 
 Global options: `--data-dir DIR` (or `$ORGSCOUT_DATA`) and `--year YYYY` (default 2027).

@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,21 +24,21 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Rizin</nav>
 <h1>Rizin in Google Summer of Code</h1>
 <p class="doc-lede">Rizin is an open source organization that took part in Google Summer of Code in 5 of the 5 programs from 2022 to 2026. It had 10 accepted projects in that time, about 2 a year. Its listing names c, c++, go, python and qt as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Rizin fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Rizin fits your skills</a></p>
 <h2>About Rizin</h2><p>Rizin reverse engineering framework and toolset</p><p>The Rizin project is a fork of the famous Radare2 project that started in 2006. Since then the codebase has been rewritten multiple times, modularized and extended to support many new features. The Rizin project aims to provide stability, focus on the most important features, and provide a user friendly interface. Along with Cutter - a Qt-based GUI and the RzGhidra decompiler it makes the effective tool for everyday reversing tasks.
 
 Rizin is composed of a hexadecimal editor at its core, with support for several architectures and binary formats. It features code analysis capabilities, scripting, data and code visualization through graphs and other means, a visual mode, easy UNIX integration, a binary diffing engine for code and data, a shellcode compiler, multi-platform debug with reverse debug capabilities and much, much more!</p>
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>1</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>1</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>4</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: c, c++, go, python, qt.</p>
-<p>Most used in its past projects: c (9), cpp (4), assembly (3), python (2), qt (2), decompiler (1), analysis (1), elf (1).</p>
+<p>Most used in its past projects: c (9), cpp (4), assembly (3), python (2), qt (2), decompiler (1), elf (1), analysis (1).</p>
 <h2>Topics</h2><p>computer security, debugging, disassembly, emulation, reverse engineering, security.</p>
 <h2>Recent projects</h2><ul><li>2026: Classes Analysis For C++/ObjectiveC/Swift/Dlang/Java <span class="muted">(large)</span></li><li>2026: Classes Analysis for C++ ObjectiveC Swift Dlang Java <span class="muted">(large)</span></li><li>2026: Diffing mode <span class="muted">(medium)</span></li><li>2026: Function prelude detection plugin <span class="muted">(medium)</span></li><li>2025: Debugger improvements and portability <span class="muted">(medium)</span></li><li>2025: Thread safety improvement <span class="muted">(large)</span></li><li>2024: Lifting RISC-V Instructions to the RzIL IR Language <span class="muted">(large)</span></li><li>2023: Debug information handling improvements <span class="muted">(medium)</span></li><li>2022: Automated Python Bindings <span class="muted">(medium)</span></li><li>2022: RzIL uplifting migration <span class="muted">(large)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://rizin.re/gsoc/2026/#project-ideas" rel="noopener">Ideas page</a></li><li><a class="link" href="https://rizin.re/gsoc/2026" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/rizinorg" rel="noopener">Source code</a></li><li><a class="link" href="https://rizin.re" rel="noopener">Website</a></li></ul>

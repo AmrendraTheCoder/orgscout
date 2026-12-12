@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,19 +24,19 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Plone Foundation</nav>
 <h1>Plone Foundation in Google Summer of Code</h1>
 <p class="doc-lede">Plone Foundation is an open source organization that took part in Google Summer of Code in 4 of the 5 programs from 2022 to 2026 (2022, 2023, 2024 and 2025). It had 14 accepted projects in that time, about 4 a year. Its listing names javascript, python and react as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Plone Foundation fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Plone Foundation fits your skills</a></p>
 <h2>About Plone Foundation</h2><p>Python-based CMS, with React front-end.</p><p>Plone is a Python-based CMS built with workflow and security at the forefront. It is developed by a world-wide community and uses modern technologies and techniques. It comes with a complete API and a React-based frontend. Also home to Guillotina.io, a full stack data framework, and the Zope and ZODB object database.</p>
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>5</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>–</td><td>Did not take part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: javascript, python, react.</p>
-<p>Most used in its past projects: react (12), python (10), plone (5), javascript (3), lesscss (1), semantic ui (1), tanstack query (1), ssr (1).</p>
+<p>Most used in its past projects: react (12), python (10), plone (5), javascript (3), lesscss (1), semantic ui (1), ssr (1), tanstack query (1).</p>
 <h2>Topics</h2><p>cms, web.</p>
 <h2>Recent projects</h2><ul><li>2025: Update pas.plugins.authomatic to Current Provider Standards <span class="muted">(medium)</span></li><li>2025: Workflow manager for Volto <span class="muted">(large)</span></li><li>2024: AI/ChatGPT image description/alt text generator <span class="muted">(small)</span></li><li>2024: Decoupled editor for Plone headless <span class="muted">(large)</span></li><li>2024: RSS Support Add-on in Plone 6 <span class="muted">(medium)</span></li><li>2023: Add WebAuthn 2 support for Plone <span class="muted">(large)</span></li><li>2023: Modernize Data Fetching API with TanStack Query <span class="muted">(large)</span></li><li>2023: Refactor Class Components to Functional Components <span class="muted">(large)</span></li><li>2023: Use Nuclia search across all Plone properties <span class="muted">(medium)</span></li><li>2023: User Management in Plone <span class="muted">(medium)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://plone.org/community/gsoc/2026" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/plone" rel="noopener">Source code</a></li><li><a class="link" href="https://plone.org" rel="noopener">Website</a></li></ul>

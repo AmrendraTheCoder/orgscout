@@ -58,7 +58,8 @@ def _page(base: str, path: str, title: str, description: str, body: str,
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -67,8 +68,8 @@ def _page(base: str, path: str, title: str, description: str, body: str,
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 {body}
@@ -155,7 +156,7 @@ def org_page(o: Org, ds: Dataset, base: str, updated: dt.date) -> str:
     body = f"""<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / {e(o.name)}</nav>
 <h1>{e(o.name)} in Google Summer of Code</h1>
 <p class="doc-lede">{intro}</p>
-<p><a class="btn btn-primary" href="/#/discover">See how {e(o.name)} fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how {e(o.name)} fits your skills</a></p>
 {f'<h2>About {e(o.name)}</h2><p>{e(o.tagline)}</p><p>{e(o.description)}</p>' if o.description or o.tagline else ''}
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -194,7 +195,7 @@ def directory_page(ds: Dataset, base: str, updated: dt.date) -> str:
 <p class="doc-lede">{len(orgs)} open source organizations took part in Google Summer of Code between {history[0]} and {history[-1]},
 with {total:,} accepted projects between them. {every} organizations took part in all {len(history)} programs.
 {'This list shows the organizations accepted for GSoC ' + str(ds.target_year) + ' alongside earlier years.' if ds.target_announced else f'The GSoC {ds.target_year} list is not announced yet.'}</p>
-<p><a class="btn btn-primary" href="/#/profile">Rank them against my skills</a></p>
+<p><a class="btn btn-primary" href="/profile">Rank them against my skills</a></p>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th class="t-num">Years in GSoC</th><th class="t-num">Projects a year</th><th class="hide-sm">Technologies</th></tr></thead>
 <tbody>{rows}</tbody></table></div>"""
     desc = (f"All {len(orgs)} Google Summer of Code organizations from {span}: years taken part, "
@@ -232,7 +233,7 @@ def timeline_page(ds: Dataset, base: str, updated: dt.date) -> str:
     body = f"""<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / Timeline</nav>
 <h1>GSoC {y} timeline: every key date</h1>
 <p class="doc-lede">{e(lede)}</p>
-<p><a class="btn btn-primary" href="/#/calendar">Add these to my calendar</a></p>
+<p><a class="btn btn-primary" href="/calendar">Add these to my calendar</a></p>
 <h2>Key dates</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Milestone</th><th>Date</th></tr></thead><tbody>{''.join(row(m) for m in key)}</tbody></table></div>
 {('<h2>Evaluation dates by project size</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Milestone</th><th>Date</th></tr></thead><tbody>' + ''.join(row(m) for m in full) + '</tbody></table></div>') if full else ''}
@@ -244,6 +245,155 @@ def timeline_page(ds: Dataset, base: str, updated: dt.date) -> str:
     if faq:
         ld.append(_faq_ld(faq))
     return _page(base, "/gsoc-timeline", f"GSoC {y} timeline: proposal deadline and key dates · OrgScout", desc, body, ld, updated)
+
+
+# ------------------------------------------------------------------ guide
+
+FAQ_URL = "https://developers.google.com/open-source/gsoc/faq"
+GUIDE_URL = "https://google.github.io/gsocguides/student"
+STIPEND_URL = "https://developers.google.com/open-source/gsoc/help/student-stipends"
+
+
+def program_stats(ds: Dataset) -> list:
+    """Per-year numbers from the archive: orgs, accepted projects, and how many orgs came back."""
+    history = [y for y in ds.years if y != ds.target_year]
+    rows = []
+    for i, y in enumerate(history):
+        orgs = [o for o in ds.orgs.values() if y in o.years]
+        counts = sorted(o.slots_by_year.get(y, 0) for o in orgs)
+        total = sum(counts)
+        prev = history[i - 1] if i else None
+        back = (sum(1 for o in ds.orgs.values() if prev in o.years and y in o.years)
+                / max(1, sum(1 for o in ds.orgs.values() if prev in o.years))) if prev else None
+        top10 = sum(counts[-10:]) / total if total else 0
+        rows.append({"year": y, "orgs": len(orgs), "projects": total,
+                     "median": counts[len(counts) // 2] if counts else 0,
+                     "returned": back, "top10": top10})
+    return rows
+
+
+def guide_page(ds: Dataset, base: str, updated: dt.date) -> str:
+    y = ds.target_year
+    stats = program_stats(ds)
+    latest = stats[-1] if stats else None
+    sizes = Counter(p.size for o in ds.orgs.values() for p in o.projects
+                    if latest and p.year == latest["year"] and p.size)
+    size_total = sum(sizes.values()) or 1
+    src = lambda url, label: f'<a class="link" href="{url}" rel="noopener">{label}</a>'
+    faq_src, guide_src = src(FAQ_URL, "Google's GSoC FAQ"), src(GUIDE_URL + "/", "Google's contributor guide")
+    returned = [r["returned"] for r in stats if r["returned"] is not None]
+    avg_back = sum(returned) / len(returned) if returned else 0
+    dead = next((m for m in ds.milestones(y) if "proposal deadline" in m["label"].lower()), None)
+
+    pct = lambda v: "–" if v is None else f"{v:.0%}"
+    stat_rows = "".join(
+        "<tr><td>{}</td><td class='t-num'>{}</td><td class='t-num'>{:,}</td><td class='t-num'>{}</td>"
+        "<td class='t-num'>{}</td><td class='t-num'>{}</td></tr>".format(
+            r["year"], r["orgs"], r["projects"], r["median"], pct(r["returned"]), pct(r["top10"]))
+        for r in stats)
+
+    faq = [
+        ("Who can apply to Google Summer of Code?",
+         "You must be at least 18 when you register, eligible to work in the country you live in, and either a student or a beginner in open source. You can have been accepted into GSoC at most once before. Residents of U.S. embargoed countries are not eligible.",),
+        ("How many GSoC proposals can I submit?",
+         "Up to two. Only one can be accepted. Google's guide advises against spreading effort over several medium-quality proposals.",),
+        ("Who decides which GSoC proposals are accepted?",
+         "The organization. Its org admins are the final authority on which projects are accepted and who mentors them. Google's program administrators do not select proposals.",),
+        ("How much is the GSoC stipend?",
+         "It depends on project size and your country of residence, adjusted for purchasing power. For 2027, a medium project pays between $1,500 and $3,300, and a large project between $3,000 and $6,600.",),
+        ("Can I use AI to write my GSoC proposal?",
+         "Check the organization's AI policy first. Google's FAQ says AI-written proposals may be rejected immediately, and its contributor guide calls AI-generated material an automatic reject for most organizations.",),
+    ]
+    faq_html = [(q, e(a), a) for q, a in faq]
+
+    body = f"""<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / How GSoC works</nav>
+<h1>How Google Summer of Code works, and what gets a proposal accepted</h1>
+<p class="doc-lede">Google Summer of Code pays newcomers to open source to work on a project with a mentoring organization. The organization, not Google, chooses whom to accept, and Google's own FAQ says prior interaction with the mentor is the most critical factor. This guide sets out the rules from Google's pages and the numbers from the program archive.</p>
+<p><a class="btn btn-primary" href="/profile">Find organizations that fit me</a></p>
+
+<h2>Who can apply</h2>
+<ul>
+<li>You are 18 or older when you register.</li>
+<li>You are eligible to work in the country where you live.</li>
+<li>You are a student or a beginner in open source. The FAQ counts someone with fewer than 10 issues or pull requests across projects as a beginner.</li>
+<li>You have been accepted into GSoC no more than once before.</li>
+<li>You do not live in a U.S. embargoed country. Individuals only: groups cannot submit a proposal.</li>
+</ul>
+<p class="doc-src">Source: {faq_src}.</p>
+
+<h2>How selection works</h2>
+<ol>
+<li><strong>Organizations apply and are announced.</strong> Each publishes an ideas page listing projects it wants done.</li>
+<li><strong>You contribute and talk to the community</strong> in the weeks before proposals open. This is where most decisions are really made.</li>
+<li><strong>You submit up to two proposals</strong> through the GSoC site{f", by {_long(_date(dead['datetime']))}" if dead else ""}. The guide says there are absolutely no extensions.</li>
+<li><strong>The organization chooses.</strong> Its org admins are the final authority on which projects are accepted and who mentors them. Google's administrators do not select proposals.</li>
+<li><strong>You are accepted to at most one project</strong>, then spend about three weeks getting to know the community before coding starts.</li>
+</ol>
+<p class="doc-src">Sources: {faq_src}; {src(GUIDE_URL + "/how-gsoc-works", "How GSoC works")} in the contributor guide.</p>
+
+<h2>Project sizes, schedule and evaluations</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Size</th><th class="t-num">Hours</th><th class="t-num">2027 stipend range</th><th class="t-num">Share of {latest['year'] if latest else ''} projects</th></tr></thead><tbody>
+<tr><td>Small</td><td class="t-num">about 90</td><td class="t-num">$750 – $1,650</td><td class="t-num">{sizes.get('small', 0) / size_total:.0%}</td></tr>
+<tr><td>Medium</td><td class="t-num">about 175</td><td class="t-num">$1,500 – $3,300</td><td class="t-num">{sizes.get('medium', 0) / size_total:.0%}</td></tr>
+<tr><td>Large</td><td class="t-num">about 350</td><td class="t-num">$3,000 – $6,600</td><td class="t-num">{sizes.get('large', 0) / size_total:.0%}</td></tr>
+</tbody></table></div>
+<ul>
+<li>A standard project runs 12 weeks. It can be extended to 22 weeks in total if you and your mentor agree. Start dates are fixed.</li>
+<li>Your mentor evaluates you at the midpoint and at the end. You also evaluate your mentor, and skipping that final evaluation is an automatic fail.</li>
+<li>The stipend depends on where you live during the coding period, adjusted for purchasing power, and on passing evaluations. It is paid in two parts: 45% after the first evaluation and 55% after the final one.</li>
+</ul>
+<p class="doc-src">Sources: {faq_src}; {src(STIPEND_URL, "contributor stipends for 2027")}. The share column is from the GSoC archive.</p>
+
+<h2>What the numbers say</h2>
+<p>From the public archive of accepted projects. {f"On average, {avg_back:.0%} of one year's organizations were back the next year, so an organization's history is a good but imperfect guide to {y}." if returned else ""}</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Organizations</th><th class="t-num">Accepted projects</th><th class="t-num">Median per org</th><th class="t-num">Orgs back from the year before</th><th class="t-num">Projects at the 10 largest orgs</th></tr></thead><tbody>{stat_rows}</tbody></table></div>
+<p>Two things follow. Most organizations take only a handful of contributors{f" (the median was {latest['median']} in {latest['year']})" if latest else ""}, so a small organization where you are known can be a better bet than a famous one. And Google does not publish how many proposals each organization receives, so nobody can state your odds. Treat any acceptance percentage you see as a guess.</p>
+
+<h2>What a proposal must contain</h2>
+<p>Google's guide lists these elements of a quality proposal. Organizations often add their own template, and ignoring it can get a proposal discarded.</p>
+<ol><li>Name and contact information</li><li>Title</li><li>Synopsis</li><li>Benefits to the community</li><li>Deliverables</li><li>Related work</li><li>Biographical information</li><li>Following the organization's rules and format</li></ol>
+<p class="doc-src">Source: {src(GUIDE_URL + "/writing-a-proposal", "Writing a proposal")} in the contributor guide.</p>
+
+<h2>Why proposals get rejected</h2>
+<ul>
+<li>They ignore the organization's instructions or template.</li>
+<li>No mentor is willing to take the project.</li>
+<li>The scope is too large. The guide describes organizations as risk averse and says a smaller, well-defined project is preferred.</li>
+<li>The work is vague, already done, or belongs to another organization.</li>
+<li>They are late.</li>
+</ul>
+<p class="doc-src">Source: {src(GUIDE_URL + "/writing-a-proposal", "Writing a proposal")}.</p>
+
+<h2>How to approach an organization</h2>
+<ul>
+<li>Watch first: join the mailing list or chat, read the archives and past GSoC projects.</li>
+<li>Introduce yourself and ask real questions. Do not wait for the application period.</li>
+<li>Talk before you open a pull request. The FAQ warns that pull requests sent without communicating first may lead to automatic rejection.</li>
+<li>Use the organization's own channels. Do not contact mentors on private social media such as LinkedIn.</li>
+</ul>
+<p class="doc-src">Sources: {src(GUIDE_URL + "/making-first-contact", "Making first contact")}; {faq_src}.</p>
+
+<h2>AI tools</h2>
+<p>Check each organization's AI policy before you apply. Google's FAQ says AI-written proposals may be rejected immediately and that code relying heavily on AI rather than your own skills may be rejected. The contributor guide calls AI-generated material an automatic reject for most organizations.</p>
+<p class="doc-src">Sources: {faq_src}; {guide_src}.</p>
+
+<h2>What to track, and where</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Track this</th><th>Why</th><th>In OrgScout</th></tr></thead><tbody>
+<tr><td>Two or three organizations that fit</td><td>Depth beats breadth, and you can submit two proposals</td><td><a class="link" href="/discover">Discover</a> and <a class="link" href="/tracker">Tracker</a></td></tr>
+<tr><td>Your contributions to each</td><td>Prior interaction with mentors is the most critical factor</td><td><a class="link" href="/tracker">Tracker, Contributions</a></td></tr>
+<tr><td>Who you spoke to and when</td><td>So follow-ups happen and nobody is asked twice</td><td><a class="link" href="/outreach">Outreach</a></td></tr>
+<tr><td>Each proposal's sections and feedback</td><td>Missing sections and ignored templates get proposals discarded</td><td><a class="link" href="/proposals">Proposals</a></td></tr>
+<tr><td>Every deadline</td><td>There are no extensions</td><td><a class="link" href="/calendar">Calendar</a> and the <a class="link" href="/gsoc-timeline">timeline</a></td></tr>
+</tbody></table></div>
+{_faq(faq_html)}"""
+    desc = (f"How Google Summer of Code {y} works: eligibility, the two-proposal limit, who selects proposals, "
+            f"project sizes and stipends, why proposals are rejected, and what the archive's numbers show.")
+    ld = [_crumbs(base, [("OrgScout", "/"), ("How GSoC works", "/how-gsoc-works")]),
+          {"@context": "https://schema.org", "@type": "Article", "headline": "How Google Summer of Code works, and what gets a proposal accepted",
+           "url": f"{base}/how-gsoc-works", "dateModified": updated.isoformat(), "description": desc,
+           "author": {"@type": "Organization", "name": "OrgScout"}},
+          _faq_ld(faq_html)]
+    return _page(base, "/how-gsoc-works", f"How GSoC {y} works: eligibility, selection, stipends and proposals · OrgScout", desc, body, ld, updated)
 
 
 # ------------------------------------------------------------------ discovery files
@@ -259,12 +409,14 @@ def llms_txt(ds: Dataset, base: str, updated: dt.date) -> str:
 
 - [Organizations]({base}/orgs): every GSoC organization with years taken part, projects per year and technologies
 - [GSoC {ds.target_year} timeline]({base}/gsoc-timeline): all key dates, including the proposal deadline
+- [How GSoC works]({base}/how-gsoc-works): eligibility, the two-proposal limit, who selects, stipends, why proposals are rejected, and year-by-year numbers from the archive
 - [Organization pages]({base}/orgs/python-software-foundation): one page per organization at {base}/orgs/<slug>, with history, technologies, recent projects and common questions
 - [The app]({base}/): personal ranking, tracker, calendar, outreach and GitHub
 
 ## Data
 
-- [Full dataset (JSON)]({base}/data/orgscout.json): all organizations with years, accepted projects per year, technologies, topics, links, recent projects and the GSoC {ds.target_year} milestones
+- [Dataset (JSON)]({base}/data/orgscout.json): all organizations with years, accepted projects per year, technologies, topics, links and the GSoC {ds.target_year} milestones
+- [Per-organization details (JSON)]({base}/data/orgscout-details.json): recent projects, recent mentors and community links, keyed by slug
 - Source: the public Google Summer of Code API at {SOURCE}
 
 ## How the fit score works
@@ -283,7 +435,7 @@ def llms_txt(ds: Dataset, base: str, updated: dt.date) -> str:
 
 
 def sitemap(ds: Dataset, base: str, updated: dt.date) -> str:
-    paths = ["/", "/orgs", "/gsoc-timeline"] + [f"/orgs/{s}" for s in sorted(ds.orgs)]
+    paths = ["/", "/orgs", "/gsoc-timeline", "/how-gsoc-works"] + [f"/orgs/{s}" for s in sorted(ds.orgs)]
     urls = "".join(f"<url><loc>{e(base + p)}</loc><lastmod>{updated.isoformat()}</lastmod></url>\n" for p in paths)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
@@ -304,7 +456,8 @@ def build(ds: Dataset, out: Path, base: str = DEFAULT_BASE, updated: dt.date = N
         (orgs_dir / f"{o.slug}.html").write_text(org_page(o, ds, base, updated), encoding="utf-8")
     (orgs_dir / "index.html").write_text(directory_page(ds, base, updated), encoding="utf-8")
     (out / "gsoc-timeline.html").write_text(timeline_page(ds, base, updated), encoding="utf-8")
+    (out / "how-gsoc-works.html").write_text(guide_page(ds, base, updated), encoding="utf-8")
     (out / "llms.txt").write_text(llms_txt(ds, base, updated), encoding="utf-8")
     (out / "sitemap.xml").write_text(sitemap(ds, base, updated), encoding="utf-8")
     (out / "robots.txt").write_text(robots(base), encoding="utf-8")
-    return len(ds.orgs) + 2
+    return len(ds.orgs) + 3

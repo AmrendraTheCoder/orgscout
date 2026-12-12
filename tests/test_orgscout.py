@@ -265,9 +265,9 @@ def test_export_for_web(data_dir, tmp_path):
     py = next(o for o in d["orgs"] if o["slug"] == "pyorg")
     assert py["slots"] == {"2024": 5, "2025": 5, "2026": 5}
     assert py["pt"] == ["python"] and len(py["pj"]) == 15 and py["pj"][0] == [[0], []]
-    assert py["sizes"] == {"medium": 15} and len(py["recent"]) == 8
-    assert py["contacts"] == {"chat": "https://chat"}
-    assert py["mentors"] == []
+    assert py["sizes"] == {"medium": 15} and "recent" not in py
+    extra = json.loads((tmp_path / "web-details.json").read_text())["pyorg"]
+    assert len(extra["recent"]) == 8 and extra["contacts"] == {"chat": "https://chat"} and extra["mentors"] == []
 
 
 def test_export_lists_recent_mentors(data_dir, tmp_path):
@@ -278,8 +278,8 @@ def test_export_lists_recent_mentors(data_dir, tmp_path):
     by_year[2024][0].mentors = ["Old Mentor"]          # too old to list
     by_year[2025][0].mentors = ["Ada", "Grace"]
     by_year[2026][0].mentors = ["Ada"]
-    d = X.build(ds)
-    py = next(o for o in d["orgs"] if o["slug"] == "pyorg")
+    _, details = X.build(ds)
+    py = details["pyorg"]
     assert py["mentors"] == [{"n": "Ada", "c": 2, "y": 2026}, {"n": "Grace", "c": 1, "y": 2025}]
 
 
@@ -289,7 +289,7 @@ def test_site_writes_crawlable_pages(data_dir, tmp_path):
     ds = D.load(data_dir)
     ds.orgs["pyorg"].name = "Py <Org> & Co"
     n = W.build(ds, tmp_path, base="https://example.test/", updated=dt.date(2026, 12, 13))
-    assert n == 6
+    assert n == 7
     page = (tmp_path / "orgs" / "pyorg.html").read_text()
     assert "<h1>Py &lt;Org&gt; &amp; Co in Google Summer of Code</h1>" in page
     assert "<Org>" not in page.replace("&lt;Org&gt;", "")
@@ -308,9 +308,23 @@ def test_site_writes_crawlable_pages(data_dir, tmp_path):
     timeline = (tmp_path / "gsoc-timeline.html").read_text()
     assert "30 March 2027" in timeline and "When is the GSoC 2027 proposal deadline?" in timeline
     sm = (tmp_path / "sitemap.xml").read_text()
-    assert sm.count("<url>") == 7 and "https://example.test/orgs/corg" in sm
+    assert sm.count("<url>") == 8 and "https://example.test/orgs/corg" in sm
     assert "Sitemap: https://example.test/sitemap.xml" in (tmp_path / "robots.txt").read_text()
     assert (tmp_path / "llms.txt").read_text().startswith("# OrgScout\n")
+
+
+def test_guide_page_numbers_come_from_the_archive(data_dir, tmp_path):
+    from orgscout import site as W
+    ds = D.load(data_dir)
+    stats = W.program_stats(ds)
+    assert [r["year"] for r in stats] == [2024, 2025, 2026]
+    assert stats[0]["orgs"] == 3 and stats[0]["returned"] is None
+    assert stats[1]["projects"] == 6 and stats[1]["returned"] == 1.0      # all three 2024 orgs were back in 2025
+    assert stats[2]["returned"] == pytest.approx(2 / 3)                    # jorg dropped out in 2026
+    W.build(ds, tmp_path)
+    guide = (tmp_path / "how-gsoc-works.html").read_text()
+    assert "Up to two" in guide and "developers.google.com/open-source/gsoc/faq" in guide
+    assert "<td>2026</td><td class='t-num'>3</td>" in guide
 
 
 def test_site_reflects_announcement_and_drops_stale_pages(data_dir, tmp_path):

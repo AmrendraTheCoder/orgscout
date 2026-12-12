@@ -6,12 +6,14 @@
 
 - [Organizations](https://orgscout.vercel.app/orgs): every GSoC organization with years taken part, projects per year and technologies
 - [GSoC 2027 timeline](https://orgscout.vercel.app/gsoc-timeline): all key dates, including the proposal deadline
+- [How GSoC works](https://orgscout.vercel.app/how-gsoc-works): eligibility, the two-proposal limit, who selects, stipends, why proposals are rejected, and year-by-year numbers from the archive
 - [Organization pages](https://orgscout.vercel.app/orgs/python-software-foundation): one page per organization at https://orgscout.vercel.app/orgs/<slug>, with history, technologies, recent projects and common questions
 - [The app](https://orgscout.vercel.app/): personal ranking, tracker, calendar, outreach and GitHub
 
 ## Data
 
-- [Full dataset (JSON)](https://orgscout.vercel.app/data/orgscout.json): all organizations with years, accepted projects per year, technologies, topics, links, recent projects and the GSoC 2027 milestones
+- [Dataset (JSON)](https://orgscout.vercel.app/data/orgscout.json): all organizations with years, accepted projects per year, technologies, topics, links and the GSoC 2027 milestones
+- [Per-organization details (JSON)](https://orgscout.vercel.app/data/orgscout-details.json): recent projects, recent mentors and community links, keyed by slug
 - Source: the public Google Summer of Code API at https://summerofcode.withgoogle.com
 
 ## How the fit score works

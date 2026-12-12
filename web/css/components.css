@@ -25,12 +25,15 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .row > * { min-width: 0; }
 .row > .btn, .row > .tag, .row > .fit, .row > .icon, .row > .check { flex: none; }
 .spacer { flex: 1; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; border-radius: 3px; }
 .icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Button */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px;
   border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg); font-size: var(--t-md);
-  font-weight: 500; white-space: nowrap; transition: background .12s; }
+  font-weight: 500; white-space: nowrap; transition: background var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast); }
+.btn:active:not([disabled]), .btn-icon:active { transform: scale(.96); }
 .btn:hover { background: var(--bg-hover); }
 .btn-primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .btn-primary:hover { background: var(--accent-hover); }
@@ -73,7 +76,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   border-radius: 3px; cursor: pointer; display: grid; place-content: center; background: var(--bg); }
 .check:hover { border-color: var(--accent); }
 .check:checked { background: var(--accent); border-color: var(--accent); }
-.check:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--on-accent); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.check { transition: background var(--dur-fast), border-color var(--dur-fast); }
+.check:checked::after { animation: tick var(--dur) var(--ease); content: ""; width: 9px; height: 5px; border: 2px solid var(--on-accent); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
 
 /* View tabs */
 .tabs { display: flex; gap: 2px; }
@@ -81,7 +85,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   font-size: var(--t-md); color: var(--text-2); position: relative; }
 .tab:hover { background: var(--bg-hover); color: var(--text); }
 .tab.on { color: var(--text); font-weight: 500; }
-.tab.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -7px; height: 2px; background: var(--text); }
+.tab { transition: background var(--dur-fast), color var(--dur-fast); }
+.tab.on::after { animation: underline var(--dur) var(--ease); transform-origin: left; content: ""; position: absolute; left: 8px; right: 8px; bottom: -7px; height: 2px; background: var(--text); }
 
 /* Table */
 .tbl-wrap { overflow-x: auto; }
@@ -89,6 +94,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .tbl th { text-align: left; font-weight: 400; font-size: var(--t-sm); color: var(--text-2); padding: 7px 10px;
   border-bottom: 1px solid var(--border); white-space: nowrap; }
 .tbl td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.tbl tbody tr { transition: background var(--dur-fast); }
 .tbl tbody tr:hover { background: var(--bg-hover); }
 .tbl tr.click { cursor: pointer; }
 .tbl .t-num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -109,7 +115,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 /* Meter */
 .meter { display: inline-block; width: 56px; height: 4px; border-radius: 2px; background: var(--bg-active); overflow: hidden; vertical-align: middle; }
-.meter i { display: block; height: 100%; border-radius: 2px; background: var(--text); }
+.meter i { display: block; height: 100%; border-radius: 2px; background: var(--text); transform-origin: left; animation: fill var(--dur-slow) var(--ease) both; }
 .meter.strong i { background: var(--tag-green); }
 .meter.good i { background: var(--tag-blue); }
 .meter.partial i { background: var(--tag-orange); }
@@ -119,7 +125,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 /* Dialog */
 dialog.dialog { border: 0; padding: 0; border-radius: var(--r-lg); background: var(--bg); color: var(--text);
   box-shadow: var(--shadow-pop); width: min(440px, calc(100vw - 32px)); }
-dialog.dialog::backdrop { background: rgba(15, 15, 15, .4); }
+dialog.dialog::backdrop { background: rgba(15, 15, 15, .4); animation: fade var(--dur) ease-out; }
+dialog.dialog[open] { animation: pop var(--dur) var(--ease); }
 .dialog form { display: grid; gap: var(--s-4); padding: var(--s-5); }
 .dialog .actions { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-2); }
 
@@ -130,6 +137,16 @@ dialog.dialog::backdrop { background: rgba(15, 15, 15, .4); }
 .toast.on { transform: translate(-50%, 0); opacity: 1; }
 .skeleton { height: 12px; border-radius: 3px; background: var(--bg-active); animation: sk 1.2s ease-in-out infinite; }
 @keyframes sk { 50% { opacity: .45; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes underline { from { transform: scaleX(0); } }
+@keyframes tick { from { transform: rotate(-45deg) translate(1px, -1px) scale(0); } to { transform: rotate(-45deg) translate(1px, -1px) scale(1); } }
+/* A redraw in place (ticking a box, adding a row) must not replay entrance motion. */
+.still *, .still *::after, .still *::before { animation: none !important; }
+.still .skeleton { animation: sk 1.2s ease-in-out infinite !important; }
+.still .typing i { animation: sk 1s ease-in-out infinite !important; }
 .kbd { font: 11px var(--mono); color: var(--text-3); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; }
 .avatar { width: 22px; height: 22px; border-radius: var(--r-sm); display: grid; place-items: center; flex: none;
   background: var(--tag-brown-bg); color: var(--tag-brown); font-size: 11px; font-weight: 600; }

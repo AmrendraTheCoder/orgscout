@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Unikraft</nav>
 <h1>Unikraft in Google Summer of Code</h1>
 <p class="doc-lede">Unikraft is an open source organization that took part in Google Summer of Code in 5 of the 5 programs from 2022 to 2026. It had 18 accepted projects in that time, about 4 a year. Its listing names assembly language, c, golang, kvm and xen as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Unikraft fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Unikraft fits your skills</a></p>
 <h2>About Unikraft</h2><p>A Fast and Secure Unikernel SDK</p><p>Unikraft is a fast, secure and open-source Unikernel Development Kit.
 
 By tailoring the operating system, libraries and configuration to the particular needs of your application, it vastly reduces virtual machine and container image sizes to a few KBs, provides blazing performance, and drastically cuts down your software stack’s attack surface.
@@ -47,7 +48,7 @@ We welcome contributors and users on Discord and on GitHub. If you are looking f
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>4</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: assembly language, c, golang, kvm, xen.</p>
-<p>Most used in its past projects: c (13), make (4), kvm (3), git (3), qemu (3), python (3), virtualization (2), linux (2).</p>
+<p>Most used in its past projects: c (13), make (4), kvm (3), git (3), qemu (3), python (3), virtualization (2), musl (2).</p>
 <h2>Topics</h2><p>cloud, infrastructure and cloud, operating systems, software configurability, software reuse, virtualization.</p>
 <h2>Recent projects</h2><ul><li>2026: Add KraftKit Support for Hyperlight <span class="muted">(large)</span></li><li>2026: Expanding the Unikraft Software Catalog <span class="muted">(large)</span></li><li>2026: Expanding the Unikraft Software Support Ecosystem <span class="muted">(large)</span></li><li>2026: Updating Application Libraries (Redis and Nginx) <span class="muted">(large)</span></li><li>2025: Expanding the Unikraft Software Support Ecosystem <span class="muted">(large)</span></li><li>2025: Testing Framework for Unikraft Builds <span class="muted">(medium)</span></li><li>2025: Update Newlib and Pthread-embedded Libraries <span class="muted">(large)</span></li><li>2024: Linux x86 Boot Protocol Support <span class="muted">(large)</span></li><li>2024: Multiboot2 Support in Unikraft <span class="muted">(medium)</span></li><li>2024: Synchronization Support in Internal Libraries <span class="muted">(large)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://github.com/unikraft/gsoc/blob/staging/gsoc-2026/ideas.md" rel="noopener">Ideas page</a></li><li><a class="link" href="https://unikraft.org/docs/contributing/" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/unikraft/" rel="noopener">Source code</a></li><li><a class="link" href="https://unikraft.org/" rel="noopener">Website</a></li></ul>

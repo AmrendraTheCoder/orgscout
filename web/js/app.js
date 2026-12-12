@@ -1,8 +1,9 @@
 import { prepare, rank, normalize, matchesTag, profileFromJSON, emptyProfile, WEIGHTS } from "./scoring.js";
 import { S, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, addDays, daysBetween, relDay,
          track, untrack, setStage, addTask, toggleTask, removeTask, addContact, updateContact, removeContact,
-         openTasks, tasksFor, toIcs, orgColor } from "./state.js";
-import { parseSource, loadGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
+         openTasks, tasksFor, toIcs, orgColor, MAX_PROPOSALS, PROPOSAL_STATUS, PROPOSAL_SECTIONS, addProposal, updateProposal,
+         removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace } from "./state.js";
+import { parseSource, loadGithub, cachedGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
 import { $, $$, esc, safeUrl, cap, ic, tag, fit, toast, download } from "./ui.js";
 import { MODELS, TOOLS, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
 
@@ -11,8 +12,8 @@ let DATA, CTX, scores = [], bySlug = new Map(), draft = null;
 const ui = { q: "", cat: "", minYears: 0, sort: "fit", limit: 50, discover: "table", tracker: "board",
              cal: "month", month: null, outreach: "people", tplOrg: "", peek: null, peekTab: "overview", ghError: "", aiError: "" };
 // One colour per section, used for its sidebar icon and page icon.
-const SECTION = { home: "orange", discover: "blue", tracker: "purple", calendar: "red", outreach: "green", github: "brown", assistant: "pink", profile: "yellow" };
-const ICON = { home: "home", discover: "discover", tracker: "tracker", calendar: "calendar", outreach: "people", github: "github", assistant: "chat", profile: "user" };
+const SECTION = { home: "orange", discover: "blue", tracker: "purple", calendar: "red", outreach: "green", github: "brown", assistant: "pink", proposals: "yellow", profile: "gray" };
+const ICON = { home: "home", discover: "discover", tracker: "tracker", calendar: "calendar", outreach: "people", github: "github", assistant: "chat", proposals: "doc", profile: "user" };
 const pageIcon = (r) => `<div class="page-icon" style="background:var(--tag-${SECTION[r]}-bg);color:var(--tag-${SECTION[r]})">${ic(ICON[r])}</div>`;
 const orgTag = (slug, tab = "plan") => `<button class="tag tag-${orgColor(slug)}" data-act="open" data-slug="${esc(slug)}" data-tab="${tab}">${esc(orgName(slug))}</button>`;
 const hasProfile = () => !!S.profile && (Object.keys(S.profile.skills).length > 0 || S.profile.interests.length > 0);
@@ -23,8 +24,8 @@ function recompute() {
   bySlug = new Map(scores.map((s, i) => [s.org.slug, { ...s, rank: i + 1 }]));
 }
 const milestones = () => DATA.milestones.filter((m) => !/\((small|medium|large) project\)/.test(m.label)).map((m) => {
-  const d = new Date(m.at); d.setHours(0, 0, 0, 0);
-  return { label: m.label, date: d, iso: iso(d), days: daysBetween(today(), d) };
+  const d = fromIso(m.at.slice(0, 10));
+  return { label: m.label, date: d, iso: iso(d), days: daysBetween(today(), d), time: `${m.at.slice(11, 16)} UTC` };
 });
 const nextMilestone = () => milestones().find((m) => m.days >= 0);
 const inDays = (n) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
@@ -45,17 +46,18 @@ const trackBtn = (slug, cls = "btn-sm") => (S.tracked[slug]
 function taskRow(t, { org = true } = {}) {
   const late = !t.done && t.due && t.due < iso(today());
   return `<div class="task ${t.done ? "done" : ""}">
-    <input type="checkbox" class="check" data-task="${t.id}" ${t.done ? "checked" : ""} aria-label="Done: ${esc(t.title)}">
+    <input type="checkbox" class="check" data-task="${esc(t.id)}" ${t.done ? "checked" : ""} aria-label="Done: ${esc(t.title)}">
     <span class="t-title truncate">${esc(t.title)}${org && t.slug && bySlug.has(t.slug)
       ? ` ${orgTag(t.slug)}` : ""}</span>
     <span class="due ${late ? "late" : ""}">${t.due ? relDay(t.due) : ""}</span>
-    <button class="btn-icon del" data-act="task-del" data-id="${t.id}" aria-label="Delete task">${ic("trash")}</button>
+    <button class="btn-icon del" data-act="task-del" data-id="${esc(t.id)}" aria-label="Delete task">${ic("trash")}</button>
   </div>`;
 }
-const whyTags = (s, n = 4) => [...s.ms.map((t) => tag(t, "blue")), ...s.mi.map((t) => tag(t, "purple"))].slice(0, n).join("");
+const srTag = (label, text, color) => `<span class="tag tag-${color}"><span class="sr-only">${label}: </span>${esc(text)}</span>`;
+const whyTags = (s, n = 4) => [...s.ms.map((t) => srTag("your skill", t, "blue")), ...s.mi.map((t) => srTag("your interest", t, "purple"))].slice(0, n).join("");
 const stageTag = (slug) => { const st = stageOf(S.tracked[slug]?.stage); return tag(st.label, st.color); };
-const stageSelect = (slug) => `<select class="select select-inline" data-change="stage" data-slug="${esc(slug)}" aria-label="Stage">${
-  STAGES.map((st) => `<option value="${st.id}" ${S.tracked[slug].stage === st.id ? "selected" : ""}>${st.label}</option>`).join("")}</select>`;
+const stageSelect = (slug) => `<select class="select select-inline" data-change="stage" data-slug="${esc(slug)}" aria-label="Stage of ${esc(orgName(slug))}">${
+  STAGES.map((st) => `<option value="${esc(st.id)}" ${S.tracked[slug].stage === st.id ? "selected" : ""}>${st.label}</option>`).join("")}</select>`;
 const progress = (slug) => { const t = tasksFor(slug); return { done: t.filter((x) => x.done).length, all: t.length, next: t.find((x) => !x.done) }; };
 const tabs = (key, items) => `<div class="tabs" role="tablist">${items.map(([v, label, icon]) =>
   `<button class="tab ${ui[key] === v ? "on" : ""}" role="tab" aria-selected="${ui[key] === v}" data-act="view" data-key="${key}" data-v="${v}">${icon ? ic(icon) : ""}${label}</button>`).join("")}</div>`;
@@ -64,7 +66,7 @@ const tabs = (key, items) => `<div class="tabs" role="tablist">${items.map(([v, 
 function viewLanding() {
   const next = nextMilestone();
   const total = DATA.orgs.reduce((a, o) => a + o._n, 0);
-  const cta = hasProfile() ? ["#/home", "Open my workspace"] : ["#/profile", "Set up my workspace"];
+  const cta = hasProfile() ? ["/home", "Open my workspace"] : ["/profile", "Set up my workspace"];
   const feats = [
     ["discover", "Find where you fit", `Every org is scored on your skills, your interests, how reliably it returns to GSoC and how many projects it takes. Each score comes with its reasons.`],
     ["tracker", "Follow a dated plan", "Track an org and get seven steps with dates, worked backward from the proposal deadline. Tick them off and the tracker moves the org forward."],
@@ -73,8 +75,8 @@ function viewLanding() {
   ];
   return `<div class="lp">
     <header class="lp-nav">
-      <a class="sb-ws" href="#/welcome" style="padding:0"><span class="mark">O</span>OrgScout</a>
-      <nav aria-label="Main"><a href="#/discover">Organizations</a><a href="#/calendar">Timeline</a><a href="#/outreach">Outreach guide</a></nav>
+      <a class="sb-ws" href="/welcome" style="padding:0"><span class="mark">O</span>OrgScout</a>
+      <nav aria-label="Main"><a href="/discover">Organizations</a><a href="/calendar">Timeline</a><a href="/outreach">Outreach guide</a></nav>
       <span class="spacer"></span>
       <a class="btn btn-primary" href="${cta[0]}">${cta[1]}</a>
     </header>
@@ -82,12 +84,12 @@ function viewLanding() {
       <span class="tag tag-blue eyebrow">GSoC ${DATA.targetYear}${next ? ` · ${esc(next.label.toLowerCase())} ${inDays(next.days)}` : ""}</span>
       <h1>Find your GSoC org. Then follow a plan to get in.</h1>
       <p>OrgScout ranks ${scores.length} organizations against your skills using ${total.toLocaleString("en-US")} past projects, then gives you a tracker, a calendar and an outreach log to act on it.</p>
-      <div class="lp-cta"><a class="btn btn-primary btn-lg" href="${cta[0]}">${cta[1]}</a><a class="btn btn-lg" href="#/discover">Browse organizations</a></div>
+      <div class="lp-cta"><a class="btn btn-primary btn-lg" href="${cta[0]}">${cta[1]}</a><a class="btn btn-lg" href="/discover">Browse organizations</a></div>
     </section>
     <div class="lp-window">
       <div class="chrome"><i></i><i></i><i></i><span>Discover · ${hasProfile() ? "ranked for you" : "ranked by history and size until you add skills"}</span></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th>Fit</th><th class="hide-sm">Tech</th><th class="hide-sm">In GSoC</th></tr></thead>
-      <tbody>${scores.slice(0, 6).map((s) => `<tr class="click" data-act="open" data-slug="${esc(s.org.slug)}">
+      <tbody>${scores.slice(0, 6).map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
         <td><div class="t-main">${esc(s.org.name)}</div><div class="t-sub truncate" style="max-width:420px">${esc(s.org.tagline)}</div></td>
         <td>${fit(s.total)}</td><td class="hide-sm"><div class="tags">${s.org.rawTech.slice(0, 3).map((t) => tag(t)).join("")}</div></td>
         <td class="hide-sm muted num">${s.org._past.length} of ${CTX.history.length} years</td></tr>`).join("")}</tbody></table></div>
@@ -100,9 +102,9 @@ function viewLanding() {
 }
 
 // ------------------------------------------------------------ shell
-const NAV = [["home", "Home", "home"], ["discover", "Discover", "discover"], ["tracker", "Tracker", "tracker"],
+const NAV = [["home", "Home", "home"], ["discover", "Discover", "discover"], ["tracker", "Tracker", "tracker"], ["proposals", "Proposals", "doc"],
              ["calendar", "Calendar", "calendar"], ["outreach", "Outreach", "people"], ["github", "GitHub", "github"], ["assistant", "Assistant", "chat"]];
-const PAGE_NAMES = { home: "Home", discover: "Discover", tracker: "Tracker", calendar: "Calendar", outreach: "Outreach", github: "GitHub", assistant: "Assistant", profile: "Profile" };
+const PAGE_NAMES = { home: "Home", discover: "Discover", tracker: "Tracker", calendar: "Calendar", outreach: "Outreach", github: "GitHub", assistant: "Assistant", proposals: "Proposals", profile: "Profile" };
 
 function ensureShell() {
   if ($(".app")) return;
@@ -119,7 +121,7 @@ function ensureShell() {
     </main></div>`;
   $("#q").addEventListener("input", (e) => {
     ui.q = e.target.value; ui.limit = 50;
-    if (route() !== "discover") location.hash = "#/discover"; else renderDiscoverBody();
+    if (route() !== "discover") go("/discover"); else renderDiscoverBody();
   });
 }
 
@@ -128,14 +130,16 @@ function renderSidebar(r) {
   const name = (S.profile?.name || "").trim();
   const tr = trackedSlugs();
   $("#sidebar").innerHTML = `
-    <a class="sb-ws" href="#/welcome"><span class="mark">O</span>OrgScout<small>GSoC ${DATA.targetYear}</small></a>
+    <a class="sb-ws" href="/welcome"><span class="mark">O</span>OrgScout<small>GSoC ${DATA.targetYear}</small></a>
+    <button class="sb-item sb-jump" data-act="palette">${ic("discover")}<span>Quick jump</span><span class="count kbd">${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span></button>
     <nav class="sb-nav" aria-label="Main">${NAV.map(([k, label, icon]) =>
-      `<a class="sb-item ${r === k ? "on" : ""}" href="#/${k}"><span style="color:var(--tag-${SECTION[k]});display:flex">${ic(icon)}</span><span>${label}</span>${k === "tracker" && tr.length ? `<span class="count">${tr.length}</span>` : ""}</a>`).join("")}</nav>
+      `<a class="sb-item ${r === k ? "on" : ""}" href="/${k}"><span style="color:var(--tag-${SECTION[k]});display:flex">${ic(icon)}</span><span>${label}</span>${k === "tracker" && tr.length ? `<span class="count">${tr.length}</span>` : ""}${k === "proposals" && S.proposals.length ? `<span class="count">${S.proposals.length}</span>` : ""}</a>`).join("")}
+      <a class="sb-item" href="/how-gsoc-works"><span style="color:var(--tag-gray);display:flex">${ic("book")}</span><span>How GSoC works</span></a></nav>
     <div class="sb-tracked">${tr.length ? `<div class="sb-label">Tracking</div>` : ""}
       ${tr.map((slug) => `<button class="sb-item" data-act="open" data-slug="${esc(slug)}"><span class="dot" style="background:var(--tag-${orgColor(slug)})"></span><span class="truncate">${esc(orgName(slug))}</span></button>`).join("")}</div>
     <div class="sb-foot">
       ${next ? `<div class="sb-next"><span class="muted">${esc(next.label)}</span><b>${next.days} day${next.days === 1 ? "" : "s"}</b><span class="faint">${fmt(next.date, { weekday: "short", day: "numeric", month: "short" })}</span></div>` : ""}
-      <a class="sb-item ${r === "profile" ? "on" : ""}" href="#/profile"><span class="avatar">${esc((name[0] || "?").toUpperCase())}</span><span class="truncate">${esc(name || "Set up profile")}</span></a>
+      <a class="sb-item ${r === "profile" ? "on" : ""}" href="/profile"><span class="avatar">${esc((name[0] || "?").toUpperCase())}</span><span class="truncate">${esc(name || "Set up profile")}</span></a>
     </div>`;
 }
 
@@ -151,19 +155,19 @@ function viewHome() {
   const counts = STAGES.map((st) => [st, tr.filter((s) => S.tracked[s].stage === st.id).length]);
   return `<div class="page-head">${pageIcon("home")}<h1>${hello}${name ? ", " + esc(name) : ""}</h1>
       <p>${fmt(new Date(), { weekday: "long", day: "numeric", month: "long" })}${next ? ` · ${esc(next.label)} ${inDays(next.days)}` : ""}</p></div>
-    ${hasProfile() ? "" : `<div class="callout note">${ic("info")}<span>The ranking is generic until you add your skills and interests.</span><span class="spacer"></span><a class="btn btn-primary btn-sm" href="#/profile">Set up profile</a></div>`}
-    <section class="section"><div class="section-head"><h2>Next steps</h2>${todo.length ? `<a href="#/calendar">Open calendar</a>` : ""}</div>
+    ${hasProfile() ? "" : `<div class="callout note">${ic("info")}<span>The ranking is generic until you add your skills and interests.</span><span class="spacer"></span><a class="btn btn-primary btn-sm" href="/profile">Set up profile</a></div>`}
+    <section class="section"><div class="section-head"><h2>Next steps</h2>${todo.length ? `<a href="/calendar">Open calendar</a>` : ""}</div>
       ${todo.length ? `<div class="tasks">${todo.slice(0, 6).map((t) => taskRow(t)).join("")}</div>`
-        : `<div class="card empty"><h3>Nothing planned yet</h3>Track an organization and OrgScout builds a dated plan for it, from first read to submitted proposal.<br><a class="btn btn-primary" href="#/discover">Find organizations</a></div>`}
+        : `<div class="card empty"><h3>Nothing planned yet</h3>Track an organization and OrgScout builds a dated plan for it, from first read to submitted proposal.<br><a class="btn btn-primary" href="/discover">Find organizations</a></div>`}
     </section>
-    ${tr.length ? `<section class="section"><div class="section-head"><h2>Pipeline</h2><a href="#/tracker">Open tracker</a></div>
+    ${tr.length ? `<section class="section"><div class="section-head"><h2>Pipeline</h2><a href="/tracker">Open tracker</a></div>
       <div class="pipe">${counts.map(([st, n]) => `<div style="--c:var(--tag-${st.color})"><b class="num">${n}</b><span>${st.label}</span></div>`).join("")}</div></section>` : ""}
     <div class="grid-2">
-      <section class="section"><div class="section-head"><h2>${hasProfile() ? "Your best matches" : "Top organizations"}</h2><a href="#/discover">See all ${scores.length}</a></div>
-        <div class="tbl-wrap"><table class="tbl"><tbody>${scores.slice(0, 6).map((s) => `<tr class="click" data-act="open" data-slug="${esc(s.org.slug)}">
+      <section class="section"><div class="section-head"><h2>${hasProfile() ? "Your best matches" : "Top organizations"}</h2><a href="/discover">See all ${scores.length}</a></div>
+        <div class="tbl-wrap"><table class="tbl"><tbody>${scores.slice(0, 6).map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
           <td><div class="t-main truncate" style="max-width:480px">${esc(s.org.name)}</div><div class="tags" style="margin-top:3px">${whyTags(s) || `<span class="t-sub">${esc(s.org.tagline)}</span>`}</div></td>
           <td>${fit(s.total)}</td><td style="text-align:right">${trackBtn(s.org.slug)}</td></tr>`).join("")}</tbody></table></div></section>
-      <section class="section"><div class="section-head"><h2>GSoC ${DATA.targetYear} dates</h2><a href="#/calendar">Calendar</a></div>
+      <section class="section"><div class="section-head"><h2>GSoC ${DATA.targetYear} dates</h2><a href="/calendar">Calendar</a></div>
         <div class="agenda">${soon.map((m) => `<div class="ag-row" style="grid-template-columns:minmax(0,1fr) auto"><span class="truncate">${esc(m.label)}</span>
           <span class="when">${fmt(m.date)} · ${inDays(m.days)}</span></div>`).join("")}</div></section>
     </div>`;
@@ -214,7 +218,7 @@ function renderDiscoverBody() {
     return;
   }
   el.innerHTML = count + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="t-num hide-sm">#</th><th>Organization</th><th>Fit</th><th class="hide-md">Why</th><th class="t-num hide-sm">Years</th><th class="t-num hide-sm">Projects/yr</th><th></th></tr></thead>
-    <tbody>${shown.map((s) => `<tr class="click" data-act="open" data-slug="${esc(s.org.slug)}">
+    <tbody>${shown.map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
       <td class="t-num faint hide-sm">${bySlug.get(s.org.slug).rank}</td>
       <td><div class="t-main truncate" style="max-width:560px">${esc(s.org.name)}${s.confirmed ? " " + tag(String(DATA.targetYear), "green") : ""}</div><div class="t-sub truncate" style="max-width:560px">${esc(s.org.tagline)}</div></td>
       <td>${fit(s.total)}</td><td class="hide-md"><div class="tags">${whyTags(s, 7)}</div></td>
@@ -226,12 +230,14 @@ function renderDiscoverBody() {
 function viewTracker() {
   const tr = trackedSlugs().sort((a, b) => bySlug.get(a).rank - bySlug.get(b).rank);
   const head = `<div class="page-head">${pageIcon("tracker")}<h1>Tracker</h1><p>Each organization you track moves through six stages. Ticking a plan step moves it forward, or drag a card yourself.</p></div>`;
-  if (!tr.length) return head + `<div class="card empty"><h3>You are not tracking any organizations</h3>Pick two or three that fit and track them. Each gets a dated plan.<br><a class="btn btn-primary" href="#/discover">Find organizations</a></div>`;
-  const tools = `<div class="page-tools">${tabs("tracker", [["board", "Board", "tracker"], ["table", "Table", "table"]])}<span class="spacer"></span><a class="btn btn-sm" href="#/discover">${ic("plus")}Add organization</a></div>`;
+  if (!tr.length) return head + `<div class="card empty"><h3>You are not tracking any organizations</h3>Pick two or three that fit and track them. Each gets a dated plan.<br><a class="btn btn-primary" href="/discover">Find organizations</a></div>`;
+  const tools = `<div class="page-tools">${tabs("tracker", [["board", "Board", "tracker"], ["table", "Table", "table"], ["contributions", "Contributions", "github"]])}<span class="spacer"></span>
+    ${ui.tracker === "contributions" ? `<button class="btn btn-sm" data-act="new-contrib">${ic("plus")}Log a contribution</button>` : `<a class="btn btn-sm" href="/discover">${ic("plus")}Add organization</a>`}</div>`;
+  if (ui.tracker === "contributions") return head + tools + contributionsHtml(tr);
   if (ui.tracker === "table") {
     return head + tools + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th>Stage</th><th>Fit</th><th>Progress</th><th class="hide-sm">Next step</th><th class="hide-sm">Due</th><th class="t-num hide-md">People</th></tr></thead><tbody>${tr.map((slug) => {
       const s = bySlug.get(slug), p = progress(slug);
-      return `<tr class="click" data-act="open" data-slug="${esc(slug)}" data-tab="plan"><td class="t-main"><span class="row"><span class="dot" style="background:var(--tag-${orgColor(slug)})"></span>${esc(s.org.name)}</span></td><td>${stageSelect(slug)}</td><td>${fit(s.total)}</td>
+      return `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(slug)}" data-tab="plan"><td class="t-main"><span class="row"><span class="dot" style="background:var(--tag-${orgColor(slug)})"></span>${esc(s.org.name)}</span></td><td>${stageSelect(slug)}</td><td>${fit(s.total)}</td>
         <td><span class="meter"><i style="width:${p.all ? (p.done / p.all) * 100 : 0}%"></i></span> <span class="small muted num">${p.done}/${p.all}</span></td>
         <td class="hide-sm truncate" style="max-width:420px">${p.next ? esc(p.next.title) : `<span class="muted">All done</span>`}</td>
         <td class="hide-sm muted">${p.next?.due ? relDay(p.next.due) : ""}</td><td class="t-num muted hide-md">${S.contacts.filter((c) => c.slug === slug).length || "–"}</td></tr>`;
@@ -239,7 +245,7 @@ function viewTracker() {
   }
   return head + tools + `<div class="board">${STAGES.map((st) => {
     const list = tr.filter((s) => S.tracked[s].stage === st.id);
-    return `<div class="col" data-stage="${st.id}" data-color="${st.color}" style="--c-bg:var(--tag-${st.color}-bg)"><div class="col-head">${tag(st.label, st.color)}<span class="n num">${list.length}</span></div>
+    return `<div class="col" data-stage="${esc(st.id)}" data-color="${st.color}" style="--c-bg:var(--tag-${st.color}-bg)"><div class="col-head">${tag(st.label, st.color)}<span class="n num">${list.length}</span></div>
       ${list.map((slug) => { const s = bySlug.get(slug), p = progress(slug);
         return `<article class="card kcard" style="--c:var(--tag-${orgColor(slug)})" draggable="true" data-act="open" data-slug="${esc(slug)}" data-tab="plan" tabindex="0">
           <div class="row"><h3 class="truncate">${esc(s.org.name)}</h3></div>
@@ -266,7 +272,7 @@ function viewCalendar() {
       const d = fromIso(e.date), m = fmt(d, { month: "long", year: "numeric" });
       const sep = m !== month ? `<div class="ag-month">${m}</div>` : ""; month = m;
       return sep + `<div class="ag-row ${e.date < iso(today()) ? "past" : ""}"><span class="when">${fmt(d, { weekday: "short", day: "numeric", month: "short" })}</span>
-        <span class="row" style="min-width:0">${e.kind === "task" ? `<input type="checkbox" class="check" data-task="${e.task.id}" ${e.task.done ? "checked" : ""} aria-label="Done">` : tag("GSoC", "red")}
+        <span class="row" style="min-width:0">${e.kind === "task" ? `<input type="checkbox" class="check" data-task="${esc(e.task.id)}" ${e.task.done ? "checked" : ""} aria-label="Done: ${esc(e.title)}">` : tag("GSoC", "red")}
           <span class="truncate" ${e.task?.done ? 'style="text-decoration:line-through;color:var(--text-3)"' : ""}>${esc(e.title)}</span></span>
         <span class="hide-sm">${e.task?.slug && bySlug.has(e.task.slug) ? orgTag(e.task.slug) : ""}</span></div>`;
     }).join("")}</div>`;
@@ -278,10 +284,10 @@ function viewCalendar() {
   for (let i = 0; i < 42; i++) {
     const d = addDays(start, i), key = iso(d), list = by.get(key) || [];
     if (i === 35 && d.getMonth() !== first.getMonth()) break;
-    cells.push(`<div class="cal-day ${d.getMonth() !== first.getMonth() ? "out" : ""} ${key === iso(today()) ? "today" : ""}" data-act="day" data-date="${key}">
+    cells.push(`<div class="cal-day ${d.getMonth() !== first.getMonth() ? "out" : ""} ${key === iso(today()) ? "today" : ""}" data-act="day" data-date="${key}" tabindex="0" role="button" aria-label="Add a task on ${fmt(d, { day: "numeric", month: "long" })}">
       <span class="d">${d.getDate()}</span>${list.slice(0, 3).map((e) => e.kind === "ms"
         ? `<span class="cal-ev ms" title="${esc(e.title)}">${esc(e.title)}</span>`
-        : `<button class="cal-ev ${e.task.done ? "done" : ""}" ${e.task.slug && !e.task.done ? `style="background:var(--tag-${orgColor(e.task.slug)}-bg);color:var(--tag-${orgColor(e.task.slug)})"` : ""} data-act="${e.task.slug ? "open" : "task-toggle"}" data-id="${e.task.id}" data-slug="${esc(e.task.slug || "")}" data-tab="plan" title="${esc(e.title)}${e.task.slug ? " · " + esc(orgName(e.task.slug)) : ""}">${e.task.slug && bySlug.has(e.task.slug) ? `<b>${esc(orgName(e.task.slug))}</b> ` : ""}${esc(e.title)}</button>`).join("")}
+        : `<button class="cal-ev ${e.task.done ? "done" : ""}" ${e.task.slug && !e.task.done ? `style="background:var(--tag-${orgColor(e.task.slug)}-bg);color:var(--tag-${orgColor(e.task.slug)})"` : ""} data-act="${e.task.slug && bySlug.has(e.task.slug) ? "open" : "task-toggle"}" data-id="${esc(e.task.id)}" data-slug="${esc(e.task.slug || "")}" data-tab="plan" title="${esc(e.title)}${e.task.slug ? " · " + esc(orgName(e.task.slug)) : ""}">${e.task.slug && bySlug.has(e.task.slug) ? `<b>${esc(orgName(e.task.slug))}</b> ` : ""}${esc(e.title)}</button>`).join("")}
       ${list.length > 3 ? `<span class="xs muted" style="padding-left:5px">+${list.length - 3} more</span>` : ""}</div>`);
   }
   return head + `<div class="cal-grid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="cal-dow">${d}</div>`).join("")}${cells.join("")}</div>`;
@@ -346,10 +352,10 @@ function viewOutreach() {
       <td><div class="t-main">${esc(c.name)}</div>${c.role ? `<div class="t-sub">${esc(c.role)}</div>` : ""}</td>
       <td>${orgTag(c.slug, "people")}</td>
       <td class="hide-sm muted">${esc(c.where || "–")}</td>
-      <td><select class="select select-inline" data-change="contact-status" data-id="${c.id}" aria-label="Status">${CONTACT_STATUS.map((st) => `<option value="${st.id}" ${c.status === st.id ? "selected" : ""}>${st.label}</option>`).join("")}</select></td>
+      <td><select class="select select-inline" data-change="contact-status" data-id="${esc(c.id)}" aria-label="Status">${CONTACT_STATUS.map((st) => `<option value="${esc(st.id)}" ${c.status === st.id ? "selected" : ""}>${st.label}</option>`).join("")}</select></td>
       <td class="hide-sm muted">${c.last ? relDay(c.last) : "–"}</td>
-      <td class="hide-md"><input class="input" style="height:26px;border-color:transparent;background:none;padding:0 4px" value="${esc(c.note)}" placeholder="Add a note" data-contact-note="${c.id}" aria-label="Note"></td>
-      <td><button class="btn-icon" data-act="contact-del" data-id="${c.id}" aria-label="Remove ${esc(c.name)}">${ic("trash")}</button></td></tr>`).join("")}</tbody></table></div>`
+      <td class="hide-md"><input class="input" style="height:26px;border-color:transparent;background:none;padding:0 4px" value="${esc(c.note)}" placeholder="Add a note" data-contact-note="${esc(c.id)}" aria-label="Note"></td>
+      <td><button class="btn-icon" data-act="contact-del" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic("trash")}</button></td></tr>`).join("")}</tbody></table></div>`
     : `<div class="card empty"><h3>No one logged yet</h3>Add the mentors and maintainers you talk to, and keep track of who replied.<br><button class="btn btn-primary" data-act="new-contact">Add person</button></div>`)
     + (mentors.length ? `<section class="section"><div class="section-head"><h2>Recent mentors at your organizations</h2></div>
       <p class="small muted" style="margin-bottom:var(--s-3)">Names come from the public GSoC project archive. Start in the organization's public channel, then add people here once you are in touch.</p>
@@ -431,10 +437,14 @@ function ghConnection() {
 function ghDialog() {
   dialog(`<h2>Connect GitHub</h2>
     <p class="small muted">Create a personal access token on GitHub and paste it here. OrgScout only reads public data, so the token needs no scopes or extra permissions.</p>
-    <p class="small"><a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token on GitHub</a> with “Public repositories” access and nothing else.</p>
+    <ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:2px">
+      <li><a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Open GitHub's new token page</a> and sign in.</li>
+      <li>Give it any name. Under “Repository access” choose “Public repositories”. Change nothing else.</li>
+      <li>Press “Generate token”, copy the text that starts with <code>github_pat_</code>, and paste it below.</li></ol>
+    <p class="small muted">This is optional. Without it the GitHub page still works, with a lower hourly limit.</p>
     <div class="field"><label for="g-token">Personal access token</label><input class="input" id="g-token" name="token" type="password" required autocomplete="off" spellcheck="false" autofocus></div>
     <p class="xs faint">Stored in this browser only and sent only to api.github.com. OrgScout checks it with GitHub before saving.</p>
-    <div class="actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Check and connect</button></div>`,
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Check and connect</button></div>`,
   (f) => {
     ui.ghError = ""; toast("Checking with GitHub…");
     connectGithub(f.token).then((u) => { toast(`Connected as @${u.login}`); refresh(); },
@@ -446,7 +456,102 @@ function viewGithub() {
   return `<div class="page-head">${pageIcon("github")}<h1>GitHub</h1><p>Live from GitHub for the organizations you track: issues suited to a first contribution, where the work is happening, and your own pull requests once you connect.</p></div>
     ${ghConnection()}
     ${tr.length ? tr.map(ghBlock).join("") + `<p class="xs faint">Results are kept for 30 minutes. ${u && !u.invalid ? "" : "Without a connection GitHub limits visitors to 60 requests an hour."}</p>`
-      : `<div class="card empty"><h3>Nothing to watch yet</h3>Track an organization to see its good first issues and active repositories here.<br><a class="btn btn-primary" href="#/discover">Find organizations</a></div>`}`;
+      : `<div class="card empty"><h3>Nothing to watch yet</h3>Track an organization to see its good first issues and active repositories here.<br><a class="btn btn-primary" href="/discover">Find organizations</a></div>`}`;
+}
+
+// ------------------------------------------------------------ contributions
+const contribLoading = new Set();
+/** Pull request counts per tracked org from the GitHub cache, plus what was logged by hand. */
+function contributionsHtml(tr) {
+  const u = ghUser(), connected = u && !u.invalid, todayIso = iso(today());
+  const rows = tr.map((slug) => {
+    const src = parseSource(bySlug.get(slug).org.source);
+    const gh = src ? cachedGithub(src)?.mine : null;
+    const manual = S.contribs.filter((c) => c.slug === slug);
+    const dates = [gh?.last?.slice(0, 10), ...manual.map((c) => c.date)].filter(Boolean).sort();
+    const last = dates.at(-1) || null, quiet = last ? daysBetween(fromIso(last), today()) : null;
+    // Load in the background the first time this org is shown while connected.
+    if (connected && src && !cachedGithub(src) && !contribLoading.has(slug)) {
+      contribLoading.add(slug);
+      loadGithub(src).then((d) => { syncPullRequests(slug, d); if (route() === "tracker") refresh(); }, () => {});
+    }
+    return { slug, src, gh, manual, last, quiet };
+  });
+  const cell = (r, k) => (r.gh ? r.gh[k] : r.src && connected ? "…" : "–");
+  const hint = (r) => (r.last === null ? tag("No contribution yet", "gray")
+    : r.quiet > 21 ? tag(`Quiet for ${r.quiet} days`, "orange") : tag("Active", "green"));
+  const recent = [...rows.flatMap((r) => (r.gh?.prs || []).map((p) => ({ slug: r.slug, title: p.title, url: p.url, date: p.updated.slice(0, 10), kind: `pull request, ${p.state}` }))),
+    ...S.contribs.filter((c) => bySlug.has(c.slug)).map((c) => ({ ...c, kind: "logged by hand", manual: true }))].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+  return `${connected ? "" : `<div class="callout note" style="margin-bottom:var(--s-3)">${ic("info")}<span>Connect GitHub to count your pull requests and issues automatically. Until then, log contributions by hand.</span><span class="spacer"></span><a class="btn btn-sm" href="/github">Connect GitHub</a></div>`}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th class="t-num">Merged PRs</th><th class="t-num">Open PRs</th><th class="t-num hide-sm">Issues opened</th><th class="t-num hide-sm">Logged by hand</th><th class="hide-sm">Last contribution</th><th></th></tr></thead>
+    <tbody>${rows.map((r) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(r.slug)}" data-tab="github">
+      <td class="t-main"><span class="row"><span class="dot" style="background:var(--tag-${orgColor(r.slug)})"></span>${esc(orgName(r.slug))}</span></td>
+      <td class="t-num">${cell(r, "merged")}</td><td class="t-num">${cell(r, "open")}</td><td class="t-num hide-sm">${cell(r, "issues")}</td>
+      <td class="t-num hide-sm">${r.manual.length || "–"}</td><td class="hide-sm muted">${r.last ? relDay(r.last) : "–"}</td><td>${hint(r)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="xs faint" style="margin-top:var(--s-2)">Mentors weigh what you contributed before the deadline heavily. Google's FAQ calls prior interaction with the mentor the most critical factor in a proposal. ${tr.some((s) => !parseSource(bySlug.get(s).org.source)) ? "Organizations without a GitHub account can only be logged by hand." : ""}</p>
+    ${recent.length ? `<section class="section"><div class="section-head"><h2>Recent contributions</h2></div><div class="agenda">${recent.map((c) => `<div class="ag-row">
+      <span class="when">${relDay(c.date)}</span><span class="truncate">${safeUrl(c.url) ? `<a class="link" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)} <span class="faint">· ${esc(c.kind)}</span></span>
+      <span class="row hide-sm">${orgTag(c.slug, "github")}${c.manual ? `<button class="btn-icon" data-act="contrib-del" data-id="${esc(c.id)}" aria-label="Remove">${ic("trash")}</button>` : ""}</span></div>`).join("")}</div></section>` : ""}`;
+}
+function contribDialog() {
+  if (!trackedSlugs().length) { toast("Track an organization first"); return; }
+  dialog(`<h2>Log a contribution</h2>
+    <div class="field"><label for="k-title">What did you do?</label><input class="input" id="k-title" name="title" required autofocus placeholder="Fixed the date parser in the importer"></div>
+    <div class="field"><label for="k-org">Organization</label><select class="select" id="k-org" name="slug" required>${orgOptions(trackedSlugs()[0])}</select></div>
+    <div class="field"><label for="k-url">Link</label><input class="input" id="k-url" name="url" type="url" placeholder="https://"></div>
+    <div class="field"><label for="k-date">Date</label><input class="input" id="k-date" name="date" type="date" required value="${iso(today())}"></div>
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Log it</button></div>`,
+  (f) => { addContrib({ title: f.title.trim(), slug: f.slug, url: f.url.trim(), date: f.date }); toast("Contribution logged"); refresh(); });
+}
+
+// ------------------------------------------------------------ proposals
+function viewProposals() {
+  const dl = milestones().find((m) => /Proposal Deadline/i.test(m.label)), opens = milestones().find((m) => /Contributor Proposals Open/i.test(m.label));
+  const list = S.proposals.filter((p) => bySlug.has(p.slug));
+  const head = `<div class="page-head">${pageIcon("proposals")}<h1>Proposals</h1><p>Each proposal you are writing: its sections, its status and what mentors said. GSoC accepts up to ${MAX_PROPOSALS} proposals from one person, and only one can be accepted.</p></div>
+    <div class="page-tools"><span class="small muted">${dl ? `Proposal deadline ${fmt(dl.date, { day: "numeric", month: "long", year: "numeric" })} at ${dl.time}, ${dl.days >= 0 ? inDays(dl.days) : "passed"}. Google gives no extensions.` : ""}${opens && opens.days > 0 ? ` Submissions open ${inDays(opens.days)}.` : ""}</span>
+      <span class="spacer"></span>${list.length < MAX_PROPOSALS ? `<button class="btn btn-sm" data-act="new-proposal">${ic("plus")}New proposal</button>` : ""}</div>`;
+  if (!trackedSlugs().length) return head.replace(/<button class="btn btn-sm" data-act="new-proposal">.*?<\/button>/, "") + `<div class="card empty"><h3>Pick an organization first</h3>A proposal belongs to an organization you track. Find two or three that fit, track them, then come back here.<br>
+    <a class="btn btn-primary" href="/discover">Find organizations</a></div>`;
+  if (!list.length) return head + `<div class="card empty"><h3>No proposals yet</h3>Start one when you have picked a project idea with an organization you track. It gives you the section checklist from Google's contributor guide.<br>
+    <button class="btn btn-primary" data-act="new-proposal">New proposal</button></div>`;
+  return head + `<div class="stack" style="gap:var(--s-4);max-width:920px">${list.map((p) => {
+    const done = PROPOSAL_SECTIONS.filter(([k]) => p.checks[k]).length, st = PROPOSAL_STATUS.find((x) => x.id === p.status) || PROPOSAL_STATUS[0];
+    return `<article class="card" style="border-left:3px solid var(--tag-${orgColor(p.slug)})"><div class="gh-head">${orgTag(p.slug, "overview")}<h3 class="truncate">${esc(p.title)}</h3><span class="spacer"></span>
+        ${safeUrl(p.link) ? `<a class="btn btn-ghost btn-sm" href="${safeUrl(p.link)}" target="_blank" rel="noopener">Open draft${ic("ext")}</a>` : `<button class="btn btn-ghost btn-sm" data-act="proposal-link" data-id="${esc(p.id)}">Add draft link</button>`}
+        <button class="btn-icon" data-act="proposal-del" data-id="${esc(p.id)}" aria-label="Delete proposal">${ic("trash")}</button></div>
+      <div class="gh-cols"><div><h4>Sections · ${done} of ${PROPOSAL_SECTIONS.length}</h4><span class="meter wide ${done === PROPOSAL_SECTIONS.length ? "strong" : "good"}" style="margin-bottom:var(--s-2)"><i style="width:${(done / PROPOSAL_SECTIONS.length) * 100}%"></i></span>
+          <div class="tasks">${PROPOSAL_SECTIONS.map(([k, label]) => `<label class="task ${p.checks[k] ? "done" : ""}" style="grid-template-columns:16px minmax(0,1fr);cursor:pointer"><input type="checkbox" class="check" data-pcheck="${esc(p.id)}" data-k="${k}" ${p.checks[k] ? "checked" : ""}><span class="t-title">${label}</span></label>`).join("")}</div></div>
+        <div><h4>Status</h4><div class="row" style="margin-bottom:var(--s-4)"><select class="select select-inline" data-change="proposal-status" data-id="${esc(p.id)}" aria-label="Status">${PROPOSAL_STATUS.map((x) => `<option value="${esc(x.id)}" ${p.status === x.id ? "selected" : ""}>${x.label}</option>`).join("")}</select>${tag(st.label, st.color)}${p.size ? tag(p.size, "gray") : ""}</div>
+          <div class="section-head" style="margin-bottom:var(--s-1)"><h4 style="margin:0">Mentor feedback · ${p.feedback.length}</h4><button class="btn btn-ghost btn-sm" data-act="new-feedback" data-id="${esc(p.id)}">${ic("plus")}Add</button></div>
+          ${p.feedback.length ? p.feedback.map((f) => `<div class="gh-item" style="grid-template-columns:minmax(0,1fr) auto;display:grid;align-items:start"><span><span>${esc(f.note)}</span><span class="meta" style="display:block">${esc(f.from || "Mentor")} · ${relDay(f.date)}</span></span>
+            <button class="btn-icon" data-act="feedback-del" data-id="${esc(p.id)}" data-fid="${esc(f.id)}" aria-label="Remove">${ic("x")}</button></div>`).join("")
+            : `<p class="small muted">Nothing yet. Share the draft early: mentors can only help with what they have seen.</p>`}</div></div></article>`;
+  }).join("")}</div>
+  <p class="xs faint" style="margin-top:var(--s-4);max-width:920px">Check each organization's AI policy first. Google's FAQ says AI-written proposals may be rejected immediately. The <a class="link" href="/how-gsoc-works">guide</a> covers what mentors look for.</p>`;
+}
+function proposalDialog() {
+  if (!trackedSlugs().length) { toast("Track an organization first"); return; }
+  dialog(`<h2>New proposal</h2>
+    <div class="field"><label for="r-title">Project idea</label><input class="input" id="r-title" name="title" required autofocus placeholder="The idea's title from the organization's ideas page"></div>
+    <div class="field"><label for="r-org">Organization</label><select class="select" id="r-org" name="slug" required>${orgOptions(trackedSlugs()[0])}</select></div>
+    <div class="field"><label for="r-size">Project size</label><select class="select" id="r-size" name="size"><option value="">Not decided</option><option value="small">Small, about 90 hours</option><option value="medium">Medium, about 175 hours</option><option value="large">Large, about 350 hours</option></select></div>
+    <div class="field"><label for="r-link">Draft link</label><input class="input" id="r-link" name="link" type="url" placeholder="https:// (a shared document)"></div>
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Create</button></div>`,
+  (f) => { addProposal({ title: f.title.trim(), slug: f.slug, size: f.size, link: f.link.trim() }); toast("Proposal created"); refresh(); });
+}
+function feedbackDialog(id) {
+  dialog(`<h2>Add mentor feedback</h2>
+    <div class="field"><label for="b-note">What did they say?</label><textarea class="textarea" id="b-note" name="note" required autofocus placeholder="Timeline is too tight in weeks 3 to 5; split the parser work"></textarea></div>
+    <div class="field"><label for="b-from">From</label><input class="input" id="b-from" name="from" placeholder="Mentor's name"></div>
+    <div class="field"><label for="b-date">Date</label><input class="input" id="b-date" name="date" type="date" required value="${iso(today())}"></div>
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Add feedback</button></div>`,
+  (f) => { addFeedback(id, { note: f.note.trim(), from: f.from.trim(), date: f.date }); toast("Feedback added"); refresh(); });
+}
+function linkDialog(id) {
+  dialog(`<h2>Draft link</h2><div class="field"><label for="l-link">Link to your draft</label><input class="input" id="l-link" name="link" type="url" required autofocus placeholder="https://"></div>
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Save</button></div>`,
+  (f) => { updateProposal(id, { link: f.link.trim() }); refresh(); });
 }
 
 // ------------------------------------------------------------ assistant
@@ -500,6 +605,10 @@ function runTool(name, input) {
         return { slug, name: orgName(slug), stage: stageOf(S.tracked[slug].stage).label, fit_score: bySlug.get(slug).total,
           plan_steps_done: p.done, plan_steps_total: p.all, next_step: p.next?.title || null, next_step_due: p.next?.due || null,
           contacts: S.contacts.filter((c) => c.slug === slug).map((c) => ({ name: c.name, role: c.role, status: c.status, last_contact: c.last })), notes: S.notes[slug] || "" }; }),
+      proposals: S.proposals.filter((p) => bySlug.has(p.slug)).map((p) => ({ idea: p.title, organization: orgName(p.slug), status: p.status, size: p.size || null,
+        sections_done: PROPOSAL_SECTIONS.filter(([k]) => p.checks[k]).map(([, l]) => l), sections_missing: PROPOSAL_SECTIONS.filter(([k]) => !p.checks[k]).map(([, l]) => l), feedback: p.feedback.map((f) => ({ from: f.from, date: f.date, note: f.note })) })),
+      contributions: trackedSlugs().map((slug) => { const src = parseSource(bySlug.get(slug).org.source), gh = src ? cachedGithub(src)?.mine : null;
+        return { organization: orgName(slug), github: gh ? { merged_prs: gh.merged, open_prs: gh.open, issues_opened: gh.issues, last_activity: gh.last } : "not loaded or GitHub not connected", logged_by_hand: S.contribs.filter((c) => c.slug === slug).length }; }),
       open_tasks: openTasks().slice(0, 15).map((t) => ({ title: t.title, due: t.due, organization: t.slug ? orgName(t.slug) : null })), today: iso(today()) };
   }
   throw new Error(`Unknown tool "${name}"`);
@@ -542,7 +651,7 @@ function viewAssistant() {
         <li>${ic("info")}<span>Your questions, and the profile, tracker and notes it looks up to answer them, are sent to Anthropic from your browser.</span></li>
         ${ui.aiError ? `<li class="bad">${ic("x")}<span>${esc(ui.aiError)}</span></li>` : ""}</ul></div>`;
   }
-  return head + `<div class="page-tools"><select class="select" data-change="ai-model" aria-label="Model">${MODELS.map((m) => `<option value="${m.id}" ${aiModel() === m.id ? "selected" : ""}>${m.label}: ${m.note}</option>`).join("")}</select>
+  return head + `<div class="page-tools"><select class="select" data-change="ai-model" aria-label="Model">${MODELS.map((m) => `<option value="${esc(m.id)}" ${aiModel() === m.id ? "selected" : ""}>${m.label}: ${m.note}</option>`).join("")}</select>
       <span class="spacer"></span>${chat.items.length ? `<button class="btn btn-sm" data-act="ai-new">${ic("plus")}New chat</button>` : ""}
       <button class="btn btn-ghost btn-sm" data-act="ai-disconnect">Disconnect</button></div>
     <div class="chat" id="chat" aria-live="polite">${chatHtml()}</div>
@@ -556,12 +665,13 @@ async function sendChat(text) {
   if (!text || chat.busy) return;
   const answer = { role: "ai", text: "", tools: [], error: "", note: "" };
   chat.items.push({ role: "user", text }, answer);
-  const mark = chat.messages.length;      // where to rewind to if this question does not complete
-  chat.messages.push({ role: "user", content: text });
+  const messages = chat.messages;         // this question's transcript, even if the chat is reset meanwhile
+  const mark = messages.length;           // where to rewind to if this question does not complete
+  messages.push({ role: "user", content: text });
   chat.busy = true; redrawChat();
   window.scrollTo(0, document.body.scrollHeight);
   try {
-    const r = await ask({ messages: chat.messages, system: systemPrompt(), runTool,
+    const r = await ask({ messages, system: systemPrompt(), runTool,
       onStream: (s) => { chat.stream = s; },
       onTool: (name, input) => { answer.tools.push(toolLabel(name, input)); redrawChat(); },
       onText: (t) => { answer.text = t; const el = $("#ai-live"); if (el) el.innerHTML = renderMarkdown(t); } });
@@ -571,10 +681,10 @@ async function sendChat(text) {
     else if (r.truncated) answer.note = "The answer was cut off at the length limit.";
     else answer.note = `${(r.usage.input + r.usage.output).toLocaleString("en-US")} tokens used`;
     // A refused or stopped turn is incomplete: rewind so the transcript stays a valid, unedited prefix.
-    if (r.refused || r.stopped) chat.messages.length = mark;
+    if (r.refused || r.stopped) messages.length = mark;
   } catch (err) {
     answer.error = err.message || "Something went wrong.";
-    chat.messages.length = mark;
+    messages.length = mark;
   }
   chat.busy = false; chat.stream = null; redrawChat();
   $("#chat-input")?.focus();
@@ -582,10 +692,14 @@ async function sendChat(text) {
 function aiDialog() {
   dialog(`<h2>Connect your Anthropic key</h2>
     <p class="small muted">Create an API key in the Anthropic Console and paste it here. OrgScout checks it with Anthropic before saving, which costs nothing.</p>
-    <p class="small"><a class="link" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Open the Anthropic Console</a> to create a key. New accounts need credit added before a key works.</p>
+    <ol class="small muted" style="margin:0;padding-left:18px;display:grid;gap:2px">
+      <li><a class="link" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Open the Anthropic Console</a> and sign in or create an account.</li>
+      <li>Add a little credit under Billing. A key does not work without it.</li>
+      <li>Create a key, copy the text that starts with <code>sk-ant-</code>, and paste it below.</li></ol>
+    <p class="small muted">This is optional and costs money per question. Everything else in OrgScout is free and works without it.</p>
     <div class="field"><label for="a-key">API key</label><input class="input" id="a-key" name="key" type="password" required autocomplete="off" spellcheck="false" autofocus></div>
     <p class="xs faint">Stored in this browser only and sent only to api.anthropic.com. Disconnect at any time to remove it.</p>
-    <div class="actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Check and connect</button></div>`,
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Check and connect</button></div>`,
   (f) => {
     ui.aiError = ""; toast("Checking with Anthropic…");
     connectAI(f.key).then(() => { toast("Assistant connected"); refresh(); }, (err) => { ui.aiError = err.message; toast("Could not connect"); refresh(); });
@@ -620,17 +734,25 @@ function viewProfile() {
       <div class="field"><span class="label">Project size</span><span class="hint">Adds a note on organizations that mostly run this size. The score stays the same.</span>
         <div><div class="seg">${[["", "Any"], ["small", "Small, 90 h"], ["medium", "Medium, 175 h"], ["large", "Large, 350 h"]].map(([v, l]) => `<button data-act="p-size" data-v="${v}" class="${(draft.project_size || "") === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div>
       <div class="row wrap" style="padding-top:var(--s-4);border-top:1px solid var(--border)">
-        <button class="btn btn-primary" data-act="p-save">Save profile</button><span class="spacer"></span>
+        <button class="btn btn-primary" data-act="p-save">Open my dashboard</button><span class="small muted">Saved automatically</span><span class="spacer"></span>
         <label class="btn btn-ghost btn-sm">Import<input type="file" accept="application/json,.json" id="p-file" hidden></label>
         <button class="btn btn-ghost btn-sm" data-act="p-export">Export</button><button class="btn btn-ghost btn-sm" data-act="p-reset">Clear</button></div>
+      <div class="field" style="padding-top:var(--s-4);border-top:1px solid var(--border)"><span class="label">Your data</span>
+        <span class="hint">Everything you create here is saved in this browser only. Back it up to a file to keep it safe or move it to another device. The file holds your profile, tracker, tasks, contacts, notes and proposals. It never holds API keys or tokens.</span>
+        <div class="row wrap"><button class="btn btn-sm" data-act="backup">${ic("download")}Back up to a file</button>
+          <label class="btn btn-sm">${ic("upload")}Restore from a file<input type="file" accept="application/json,.json" id="restore-file" hidden></label></div></div>
       <datalist id="dl-tech">${topTags("tech").slice(0, 300).map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
     </div>
-    <aside><div class="sticky"><div class="section-head"><h2>Preview</h2><span class="small muted">updates as you edit</span></div><div id="preview"></div>
+    <aside><div class="sticky"><div class="section-head"><h2>Preview</h2><span class="small muted">your ranking, live</span></div><div id="preview"></div>
       <p class="xs faint" style="margin-top:var(--s-3)">Import and export use the same profile.json as the OrgScout command line tool.</p></div></aside></div>`;
 }
 function renderPreview() {
   const el = $("#preview"); if (!el) return;
   el.innerHTML = `<table class="tbl"><tbody>${rank(CTX, draft).slice(0, 7).map((s) => `<tr><td><div class="t-main truncate" style="max-width:230px">${esc(s.org.name)}</div><div class="tags" style="margin-top:3px">${whyTags(s)}</div></td><td>${fit(s.total)}</td></tr>`).join("")}</tbody></table>`;
+}
+/** Profile edits are saved as they are made, so leaving the page never loses them. */
+function commitDraft() {
+  S.profile = structuredClone(draft); save("profile"); recompute(); refresh();
 }
 function addToDraft(list, value) {
   const toks = normalize(value, DATA.aliases);
@@ -654,9 +776,10 @@ function renderPeek() {
         `<span>${cap(k)} <span class="faint">${WEIGHTS[k] * 100}%</span></span><span class="meter wide"><i style="width:${s.parts[k] * 100}%"></i></span><span class="v">${Math.round(s.parts[k] * 100)}%</span>`).join("")}</div>
         <ul class="reasons" style="margin-top:var(--s-3)">${s.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
         ${[...s.ms, ...s.mi].some((t) => t.endsWith("*")) ? `<p class="xs" style="margin-top:6px">* seen only in past projects, so it counts partly.</p>` : ""}</div>
-      ${o.description ? `<div class="pk-sec"><h3>About</h3><p class="clamp" data-act="unclamp">${esc(o.description)}</p></div>` : ""}
+      ${o.description ? `<div class="pk-sec"><h3>About</h3><p class="clamp" data-act="unclamp" tabindex="0" role="button" aria-label="Show the full description">${esc(o.description)}</p></div>` : ""}
       <div class="pk-sec"><h3>Tech</h3><div class="tags">${o.rawTech.map((t) => { const c = normalize(t, DATA.aliases);
-        return tag(t, c.some((y) => (S.profile?.avoid || []).some((k) => matchesTag(k, y))) ? "red" : c.some((y) => mine.some((k) => matchesTag(k, y))) ? "blue" : "gray"); }).join("")}</div></div>
+        if (c.some((y) => (S.profile?.avoid || []).some((k) => matchesTag(k, y)))) return tag("avoid: " + t, "red");
+        return c.some((y) => mine.some((k) => matchesTag(k, y))) ? srTag("your skill", t, "blue") : tag(t); }).join("")}</div></div>
       <div class="pk-sec"><h3>Topics</h3><div class="tags">${[...o.topics, ...o.cats].map((t) => tag(t, s.mi.some((m) => matchesTag(m.replace(/\*$/, ""), t)) ? "purple" : "gray")).join("")}</div></div>
       <div class="pk-sec"><h3>Accepted projects per year</h3><div class="years">${DATA.years.map((y) => { const on = o.years.includes(y), n = o.slots[y] || 0;
         return `<div class="${on ? "" : "off"}"><span>${on ? n : "–"}</span><i style="height:${on ? Math.max(4, (n / smax) * 100) : 3}%"></i><span>${y}</span></div>`; }).join("")}</div></div>
@@ -672,7 +795,7 @@ function renderPeek() {
     const known = new Set(contacts.map((c) => c.name.toLowerCase()));
     const chan = Object.entries(o.contacts).filter(([, u]) => safeUrl(u));
     body = `<div class="pk-sec"><div class="section-head"><h3>Your contacts</h3><button class="btn btn-ghost btn-sm" data-act="new-contact" data-slug="${esc(o.slug)}">${ic("plus")}Add person</button></div>
-        ${contacts.length ? `<div class="plist">${contacts.map((c) => { const st = CONTACT_STATUS.find((x) => x.id === c.status);
+        ${contacts.length ? `<div class="plist">${contacts.map((c) => { const st = CONTACT_STATUS.find((x) => x.id === c.status) || CONTACT_STATUS[0];
           return `<div style="grid-template-columns:minmax(0,1fr) auto auto"><span>${esc(c.name)}${c.role ? ` <span class="muted">· ${esc(c.role)}</span>` : ""}</span>${tag(st.label, st.color)}<span class="muted">${c.last ? relDay(c.last) : ""}</span></div>`; }).join("")}</div>`
           : `<p class="small">No one yet. Add people as you get in touch.</p>`}</div>
       ${chan.length ? `<div class="pk-sec"><h3>Where the community talks</h3><div class="row wrap">${chan.map(([k, u]) => `<a class="btn btn-sm" href="${safeUrl(u)}" target="_blank" rel="noopener">${k === "mailingList" ? "Mailing list" : cap(k)}${ic("ext")}</a>`).join("")}</div></div>` : ""}
@@ -694,11 +817,19 @@ function renderPeek() {
   if (ui.peekTab === "github") fillGh(o.slug);
 }
 function openPeek(slug, tab = "overview") {
-  ui.peek = slug; ui.peekTab = tab; renderPeek();
-  $("#peek").classList.add("on"); $("#scrim").classList.add("on"); $("#peek").setAttribute("aria-hidden", "false");
+  if (!ui.peek) peekOpener = document.activeElement;
+  ui.peek = slug; ui.peekTab = tab; $("#peek").classList.remove("still"); renderPeek();
+  if (!ui.peek) return;
+  const panel = $("#peek");
+  panel.inert = false; panel.classList.add("on"); $("#scrim").classList.add("on"); panel.setAttribute("aria-hidden", "false");
+  $(".pk-bar .btn-icon", panel)?.focus({ preventScroll: true });
 }
+let peekOpener = null;
 function closePeek() {
-  ui.peek = null; $("#peek").classList.remove("on"); $("#scrim").classList.remove("on"); $("#peek").setAttribute("aria-hidden", "true");
+  const was = ui.peek;
+  ui.peek = null; $("#peek").classList.remove("on"); $("#scrim").classList.remove("on"); $("#peek").setAttribute("aria-hidden", "true"); $("#peek").inert = true;
+  if (was && peekOpener?.isConnected) peekOpener.focus({ preventScroll: true });
+  peekOpener = null;
 }
 
 // ------------------------------------------------------------ dialogs
@@ -717,7 +848,7 @@ function taskDialog({ date = "", slug = "" } = {}) {
     <div class="field"><label for="f-title">What needs doing?</label><input class="input" id="f-title" name="title" required autofocus placeholder="Review the proposal template"></div>
     <div class="field"><label for="f-due">Due date</label><input class="input" id="f-due" type="date" name="due" value="${esc(date)}"></div>
     <div class="field"><label for="f-org">Organization</label><select class="select" id="f-org" name="slug">${orgOptions(slug, "None")}</select></div>
-    <div class="actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Add task</button></div>`,
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Add task</button></div>`,
   (f) => { addTask({ title: f.title.trim(), due: f.due || null, slug: f.slug || null }); toast("Task added"); refresh(); });
 }
 function contactDialog({ slug = "", name = "" } = {}) {
@@ -727,17 +858,67 @@ function contactDialog({ slug = "", name = "" } = {}) {
     <div class="field"><label for="c-org">Organization</label><select class="select" id="c-org" name="slug" required>${orgOptions(slug || trackedSlugs()[0])}</select></div>
     <div class="field"><label for="c-role">Role</label><input class="input" id="c-role" name="role" placeholder="Mentor, maintainer, org admin" value="${name ? "Mentor" : ""}"></div>
     <div class="field"><label for="c-where">Where you talk</label><input class="input" id="c-where" name="where" placeholder="Zulip, Slack, mailing list, GitHub"></div>
-    <div class="actions"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn btn-primary" value="ok">Add person</button></div>`,
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Add person</button></div>`,
   (f) => { addContact({ name: f.name.trim(), slug: f.slug, role: f.role.trim(), where: f.where.trim() }); toast("Person added"); refresh(); });
 }
 
 // ------------------------------------------------------------ router
-const VIEWS = { home: viewHome, discover: viewDiscover, tracker: viewTracker, calendar: viewCalendar, outreach: viewOutreach, github: viewGithub, assistant: viewAssistant, profile: viewProfile };
-const route = () => location.hash.replace(/^#\/?/, "").split("?")[0];
+const VIEWS = { home: viewHome, discover: viewDiscover, tracker: viewTracker, calendar: viewCalendar, outreach: viewOutreach, github: viewGithub, assistant: viewAssistant, proposals: viewProposals, profile: viewProfile };
+/** The current page, from the address: "/tracker" -> "tracker", "/" -> "". */
+const route = () => location.pathname.replace(/^\/+|\/+$/g, "").replace(/^index\.html$/, "");
+/** Move to another page of the app without reloading. */
+function go(path) { history.pushState(null, "", path); closePeek(); arrive(); }
+/** Draw the page for the current address, cross-fading from the old one where the browser can. */
+function arrive() {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (document.startViewTransition && !calm && $("#view")) document.startViewTransition(() => render());
+  else render();
+}
+
+// ------------------------------------------------------------ quick jump (Cmd/Ctrl+K)
+const pal = { items: [], index: 0 };
+function paletteItems(q) {
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (text) => words.every((w) => text.toLowerCase().includes(w));
+  const pages = [...NAV.map(([k, label, icon]) => ({ kind: "page", label, icon, path: "/" + k, color: SECTION[k] })),
+    { kind: "page", label: "Profile", icon: "user", path: "/profile", color: SECTION.profile },
+    { kind: "page", label: "How GSoC works", icon: "book", path: "/how-gsoc-works", color: "gray", full: true },
+    { kind: "page", label: "All organizations (public list)", icon: "list", path: "/orgs", color: "gray", full: true }].filter((p) => hit(p.label));
+  const pool = words.length ? scores.filter((s) => hit(`${s.org.name} ${s.org.slug} ${s.org.tech.join(" ")}`)) : trackedSlugs().map((s) => bySlug.get(s));
+  const orgs = pool.slice(0, 7).map((s) => ({ kind: "org", label: s.org.name, slug: s.org.slug, sub: `fit ${Math.round(s.total)}`, color: S.tracked[s.org.slug] ? orgColor(s.org.slug) : "gray" }));
+  return [...pages, ...orgs];
+}
+function renderPalette() {
+  const q = $("#pal-q").value;
+  pal.items = paletteItems(q); pal.index = Math.min(pal.index, Math.max(0, pal.items.length - 1));
+  const row = (it, i) => `<button class="pal-item ${i === pal.index ? "on" : ""}" role="option" aria-selected="${i === pal.index}" data-act="pal-go" data-i="${i}">
+    ${it.kind === "page" ? `<span style="color:var(--tag-${it.color});display:flex">${ic(it.icon)}</span>` : `<span class="dot" style="background:var(--tag-${it.color})"></span>`}
+    <span class="truncate">${esc(it.label)}</span>${it.sub ? `<span class="sub">${esc(it.sub)}</span>` : ""}</button>`;
+  const pages = pal.items.filter((x) => x.kind === "page"), orgs = pal.items.filter((x) => x.kind === "org");
+  $("#pal-list").innerHTML = pal.items.length
+    ? (pages.length ? `<div class="pal-group">Pages</div>${pages.map((it) => row(it, pal.items.indexOf(it))).join("")}` : "")
+      + (orgs.length ? `<div class="pal-group">${q.trim() ? "Organizations" : "Tracking"}</div>${orgs.map((it) => row(it, pal.items.indexOf(it))).join("")}` : "")
+    : `<div class="pal-empty">Nothing matches “${esc(q)}”.</div>`;
+  $(".pal-item.on")?.scrollIntoView({ block: "nearest" });
+}
+function openPalette() {
+  const d = $("#pal"); if (d.open || !DATA) return;
+  d.innerHTML = `<div class="pal-input">${ic("discover")}<input id="pal-q" placeholder="Jump to a page or an organization" autocomplete="off" aria-label="Quick jump" aria-controls="pal-list"><span class="kbd">esc</span></div>
+    <div class="pal-list" id="pal-list" role="listbox"></div>`;
+  pal.index = 0; d.showModal(); renderPalette(); $("#pal-q").focus();
+}
+function paletteGo(i) {
+  const it = pal.items[i]; if (!it) return;
+  $("#pal").close();
+  if (it.kind === "org") openPeek(it.slug);
+  else if (it.full) location.href = it.path;
+  else if (it.path !== location.pathname) go(it.path);
+}
 
 function render({ keepScroll = false } = {}) {
   const r = route(), y = window.scrollY;
-  if (r === "" && (hasProfile() || trackedSlugs().length)) return void location.replace("#/home");
+  if (r === "" && (hasProfile() || trackedSlugs().length)) { history.replaceState(null, "", "/home"); return render(); }
+  document.title = VIEWS[r] ? `${PAGE_NAMES[r]} · OrgScout` : "OrgScout: find your GSoC organization and follow a plan to get in";
   if (!VIEWS[r]) {
     $("#app").innerHTML = viewLanding();
     window.scrollTo(0, 0);
@@ -748,6 +929,7 @@ function render({ keepScroll = false } = {}) {
   renderSidebar(r);
   $("#crumb").textContent = PAGE_NAMES[r];
   if ($("#q").value !== ui.q) $("#q").value = ui.q;
+  $("#view").classList.toggle("still", keepScroll);     // a redraw in place skips entrance motion
   $("#view").innerHTML = VIEWS[r]();
   if (r === "discover") renderDiscoverBody();
   if (r === "profile") renderPreview();
@@ -757,7 +939,7 @@ function render({ keepScroll = false } = {}) {
 /** Redraw the current page and the open side panel after a change. */
 function refresh() {
   render({ keepScroll: true });
-  if (ui.peek) { const top = $(".pk-body")?.scrollTop || 0; renderPeek(); const b = $(".pk-body"); if (b) b.scrollTop = top; }
+  if (ui.peek) { const top = $(".pk-body")?.scrollTop || 0; $("#peek").classList.add("still"); renderPeek(); const b = $(".pk-body"); if (b) b.scrollTop = top; }
 }
 
 // ------------------------------------------------------------ events
@@ -769,10 +951,19 @@ document.addEventListener("click", (e) => {
   switch (act) {
     case "open": if (slug) openPeek(slug, t.dataset.tab || "overview"); break;
     case "close": closePeek(); break;
+    case "dlg-close": t.closest("dialog").close(); break;
     case "unclamp": t.classList.remove("clamp"); break;
-    case "peek-tab": ui.peekTab = v; renderPeek(); break;
+    case "peek-tab": ui.peekTab = v; $("#peek").classList.remove("still"); renderPeek(); break;
+    case "palette": openPalette(); break;
+    case "pal-go": paletteGo(Number(t.dataset.i)); break;
     case "track": track(slug, milestones()); toast(`Tracking ${orgName(slug)}. Plan added to your calendar.`); refresh(); break;
-    case "untrack": untrack(slug); toast("Stopped tracking"); refresh(); break;
+    case "untrack": {
+      const p = progress(slug), stop = () => { untrack(slug); toast("Stopped tracking"); refresh(); };
+      if (!p.done) { stop(); break; }
+      dialog(`<h2>Stop tracking ${esc(orgName(slug))}?</h2><p class="muted">Its plan is removed, including the ${p.done} step${p.done === 1 ? "" : "s"} you ticked. Contacts, notes, proposals and tasks you added yourself are kept.</p>
+        <div class="actions"><button class="btn" type="button" data-act="dlg-close">Keep tracking</button><button class="btn btn-primary" value="ok">Stop tracking</button></div>`, stop);
+      break;
+    }
     case "view": ui[t.dataset.key] = v; refresh(); break;
     case "more": ui.limit += 50; renderDiscoverBody(); break;
     case "clear": ui.q = ""; ui.cat = ""; ui.minYears = 0; $("#q").value = ""; refresh(); break;
@@ -783,10 +974,19 @@ document.addEventListener("click", (e) => {
     case "task-del": removeTask(id); refresh(); break;
     case "ics": download(`gsoc-${DATA.targetYear}.ics`, toIcs(events().filter((x) => !x.task?.done).map((x) => ({ date: x.date,
       title: x.kind === "ms" ? `GSoC: ${x.title}` : x.title + (x.task.slug ? ` (${orgName(x.task.slug)})` : "") }))), "text/calendar"); toast("Calendar file downloaded"); break;
-    case "new-contact": contactDialog({ slug: slug || "" }); break;
+    case "new-contact": if (slug && !S.tracked[slug]) { track(slug, milestones()); refresh(); } contactDialog({ slug: slug || "" }); break;
     case "add-mentor": if (!S.tracked[slug]) track(slug, milestones()); contactDialog({ slug, name: t.dataset.name }); break;
     case "contact-del": removeContact(id); refresh(); break;
     case "copy": navigator.clipboard?.writeText($(`#tpl-${t.dataset.i}`).textContent).then(() => toast("Copied"), () => toast("Could not copy")); break;
+    case "new-contrib": contribDialog(); break;
+    case "contrib-del": removeContrib(id); refresh(); break;
+    case "new-proposal": proposalDialog(); break;
+    case "proposal-del": dialog(`<h2>Delete this proposal?</h2><p class="muted">Its checklist and feedback notes are removed. Your draft document is not touched.</p>
+      <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Delete</button></div>`, () => { removeProposal(id); toast("Proposal deleted"); refresh(); }); break;
+    case "proposal-link": linkDialog(id); break;
+    case "new-feedback": feedbackDialog(id); break;
+    case "feedback-del": removeFeedback(id, t.dataset.fid); refresh(); break;
+    case "backup": download(`orgscout-backup-${iso(today())}.json`, JSON.stringify(exportWorkspace(), null, 2) + "\n", "application/json"); toast("Backup downloaded"); break;
     case "ai-connect": aiDialog(); break;
     case "ai-disconnect": chat.stream?.abort(); disconnectAI(); Object.assign(chat, { items: [], messages: [], busy: false, stream: null }); ui.aiError = ""; toast("Assistant disconnected. Key removed."); refresh(); break;
     case "ai-new": if (!chat.busy) { chat.items = []; chat.messages = []; refresh(); } break;
@@ -796,18 +996,33 @@ document.addEventListener("click", (e) => {
     case "gh-check": ui.ghError = ""; checkGithub().then(() => { toast("Connection checked"); refresh(); }, (err) => { ui.ghError = err.message; refresh(); }); break;
     case "gh-disconnect": disconnectGithub(); ui.ghError = ""; toast("GitHub disconnected. Token removed."); refresh(); break;
     case "gh-refresh": $(`[data-gh="${CSS.escape(slug)}"] [data-gh-time]`).textContent = "Refreshing…"; fillGh(slug, true); break;
-    case "p-add": addToDraft(list, k); refresh(); break;
-    case "p-del": if (list === "skills") delete draft.skills[k]; else draft[list] = draft[list].filter((z) => z !== k); refresh(); break;
-    case "p-level": draft.skills[k] = (draft.skills[k] % 3) + 1; refresh(); break;
-    case "p-size": draft.project_size = v || null; refresh(); break;
-    case "p-reset": draft = emptyProfile(); refresh(); break;
-    case "p-save": S.profile = structuredClone(draft); save("profile"); recompute(); draft = null; toast("Profile saved"); location.hash = "#/home"; break;
+    case "p-add": addToDraft(list, k); commitDraft(); break;
+    case "p-del": if (list === "skills") delete draft.skills[k]; else draft[list] = draft[list].filter((z) => z !== k); commitDraft(); break;
+    case "p-level": draft.skills[k] = (draft.skills[k] % 3) + 1; commitDraft(); break;
+    case "p-size": draft.project_size = v || null; commitDraft(); break;
+    case "p-reset": draft = emptyProfile(); commitDraft(); break;
+    case "p-save": go("/home"); break;
     case "p-export": download("profile.json", JSON.stringify({ name: draft.name, skills: draft.skills, interests: draft.interests, avoid: draft.avoid, project_size: draft.project_size }, null, 2) + "\n", "application/json"); break;
   }
 });
 document.addEventListener("change", (e) => {
   const t = e.target, c = t.dataset.change;
   if (t.dataset.task) { toggleTask(t.dataset.task); refresh(); }
+  else if (t.dataset.pcheck) { toggleProposalCheck(t.dataset.pcheck, t.dataset.k); refresh(); }
+  else if (c === "proposal-status") { updateProposal(t.dataset.id, { status: t.value }); refresh(); }
+  else if (t.id === "restore-file" && t.files[0]) {
+    const file = t.files[0];
+    file.text().then((txt) => {
+      let parsed; try { parsed = JSON.parse(txt); } catch { throw new Error("This file is not an OrgScout backup."); }
+      if (!parsed || parsed.app !== "orgscout") throw new Error("This file is not an OrgScout backup.");
+      dialog(`<h2>Restore this backup?</h2><p class="muted">It replaces everything in this browser with the backup from ${esc(String(parsed.exportedAt || "").slice(0, 10) || "an unknown date")}. This cannot be undone, so back up first if you want to keep what is here now.</p>
+        <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Replace and restore</button></div>`, () => {
+        try { const n = importWorkspace(parsed); recompute(); draft = null; toast(`Restored: ${n.tracked} organizations, ${n.tasks} tasks`); refresh(); }
+        catch (err) { toast(err.message); }
+      });
+    }).catch((err) => toast(err.message || "Could not read that file"));
+    t.value = "";
+  }
   else if (c === "cat" || c === "sort") { ui[c] = t.value; ui.limit = 50; renderDiscoverBody(); }
   else if (c === "minYears") { ui.minYears = Number(t.value); ui.limit = 50; renderDiscoverBody(); }
   else if (c === "stage") { setStage(t.dataset.slug, t.value); refresh(); }
@@ -816,24 +1031,32 @@ document.addEventListener("change", (e) => {
   else if (c === "contact-status") { updateContact(t.dataset.id, { status: t.value, ...(t.value !== "todo" ? { last: iso(today()) } : {}) }); refresh(); }
   else if (t.dataset.contactNote) updateContact(t.dataset.contactNote, { note: t.value });
   else if (t.id === "p-file" && t.files[0]) {
-    t.files[0].text().then((txt) => { draft = profileFromJSON(JSON.parse(txt), DATA.aliases); refresh(); toast("Profile imported"); })
+    t.files[0].text().then((txt) => { draft = profileFromJSON(JSON.parse(txt), DATA.aliases); commitDraft(); toast("Profile imported"); })
       .catch(() => toast("That file is not a valid profile.json"));
   }
 });
 document.addEventListener("input", (e) => {
-  if (e.target.id === "p-name") draft.name = e.target.value;
+  if (e.target.id === "pal-q") { pal.index = 0; renderPalette(); return; }
+  if (e.target.id === "p-name") { draft.name = e.target.value; S.profile = structuredClone(draft); save("profile"); }
   const slug = e.target.dataset.note;
   if (slug !== undefined) { if (e.target.value.trim()) S.notes[slug] = e.target.value; else delete S.notes[slug]; save("notes"); }
 });
 document.addEventListener("keydown", (e) => {
   const el = e.target;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
+  if ($("#pal").open) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = pal.items.length; if (n) { pal.index = (pal.index + (e.key === "ArrowDown" ? 1 : n - 1)) % n; renderPalette(); } }
+    else if (e.key === "Enter") { e.preventDefault(); paletteGo(pal.index); }
+    return;
+  }
   if (e.key === "Escape" && ui.peek && !$("#dlg").open) closePeek();
   if (e.key === "Enter" && el.dataset.add) {
     e.preventDefault(); const list = el.dataset.add;
-    if (addToDraft(list, el.value)) { refresh(); $(`[data-add="${list}"]`)?.focus(); }
+    if (addToDraft(list, el.value)) { commitDraft(); $(`[data-add="${list}"]`)?.focus(); }
   }
   if (e.key === "Enter" && !e.shiftKey && el.id === "chat-input") { e.preventDefault(); $("#chat-form").requestSubmit(); }
-  if ((e.key === "Enter" || e.key === " ") && el.matches("article[data-act='open']")) { e.preventDefault(); openPeek(el.dataset.slug, el.dataset.tab); }
+  // Rows, cards and calendar days are not buttons, so give them the keyboard behaviour of one.
+  if ((e.key === "Enter" || e.key === " ") && el.matches("[data-act][tabindex]:not(button):not(a)")) { e.preventDefault(); el.click(); }
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(el.tagName) && $("#q")) { e.preventDefault(); $("#q").focus(); }
 });
 // Board drag and drop
@@ -848,20 +1071,47 @@ document.addEventListener("submit", (e) => {
   const box = $("#chat-input"), text = box.value;
   box.value = ""; sendChat(text);
 });
-window.addEventListener("hashchange", () => { closePeek(); render(); });
+// In-app links change the address and redraw, without a page load. Other links behave normally.
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank") return;
+  const url = new URL(a.href, location.href);
+  const page = url.pathname.replace(/^\/+|\/+$/g, "");
+  if (url.origin !== location.origin || !(page in VIEWS || page === "welcome")) return;
+  e.preventDefault();
+  if (url.pathname !== location.pathname) go(url.pathname);
+});
+window.addEventListener("popstate", () => { closePeek(); arrive(); });
 
 // ------------------------------------------------------------ boot
 (async function boot() {
   try {
-    const res = await fetch("data/orgscout.json");
+    const res = await fetch("/data/orgscout.json");
     if (!res.ok) throw new Error(res.status);
     DATA = await res.json();
   } catch {
     $("#app").innerHTML = '<div class="boot" style="display:grid">Could not load the organization data. Refresh to try again.</div>';
     return;
   }
+  for (const o of DATA.orgs) { o.recent = []; o.mentors = []; o.contacts = {}; }   // filled in by the details file
   CTX = prepare(DATA);
   recompute();
   save("tracked");
-  render();
+  // Old links used "#/page"; send them to the real address.
+  const old = /^#\/([a-z]+)$/.exec(location.hash)?.[1];
+  if (old && (old in VIEWS || old === "welcome")) history.replaceState(null, "", "/" + old);
+  try { render(); }
+  catch (err) {
+    console.error(err);
+    $("#app").innerHTML = `<div class="boot" style="display:grid;gap:12px;text-align:center"><div><b>This page could not be drawn.</b><br>Try the home page. If it keeps happening, back up your data from Profile, then reload.</div>
+      <a class="btn" href="/home" style="justify-self:center">Go to Home</a></div>`;
+    return;
+  }
+  // Recent projects, mentors and community links are only shown when an org is opened, so they load after first paint.
+  fetch("/data/orgscout-details.json").then((r) => (r.ok ? r.json() : null)).then((details) => {
+    if (!details) return;
+    for (const o of DATA.orgs) Object.assign(o, details[o.slug]);
+    DATA.detailsReady = true;
+    if (ui.peek || route() === "outreach") refresh();
+  }).catch(() => {});
 })();

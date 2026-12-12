@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Project Mesa</nav>
 <h1>Project Mesa in Google Summer of Code</h1>
 <p class="doc-lede">Project Mesa is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2024, 2025 and 2026). It had 10 accepted projects in that time, about 3 a year. Its listing names LLMs, gis, network topology, object oriented programming and python as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Project Mesa fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Project Mesa fits your skills</a></p>
 <h2>About Project Mesa</h2><p>Mesa: Agent-based modeling in Python 3+</p><p>Mesa is an Apache2 licensed agent-based modeling (or ABM) framework in Python.
 
 It allows users to quickly create agent-based models using built-in core components (such as spatial grids and agent schedulers) or customized implementations; visualize them using a browser-based interface; and analyze their results using Python’s data analysis tools. 
@@ -39,7 +40,7 @@ Its goal is to provide an ecosystem to support generative science approaches, im
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>3</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: LLMs, gis, network topology, object oriented programming, python.</p>
-<p>Most used in its past projects: python (10), pandas (3), numpy (3), mesa (3), polars (2), llms (2), solara (2), cython (1).</p>
+<p>Most used in its past projects: python (10), pandas (3), numpy (3), mesa (3), polars (2), llms (2), solara (2), rust (1).</p>
 <h2>Topics</h2><p>agent based models, artificial intelligence, generative science, science and medicine, simulation.</p>
 <h2>Recent projects</h2><ul><li>2026: Continuous-Time Agent State and Event-Driven Actions for Mesa <span class="muted">(large)</span></li><li>2026: Hypergraph-Based Meta-Agents for Mesa <span class="muted">(medium)</span></li><li>2026: Modernizing Mesa-Geo: PropertyLayer Refactor, Cell/Agent Decoupling &amp; Visualization Overhaul <span class="muted">(medium)</span></li><li>2025: Mesa-Frames: Stats &amp; Event-Driven Data Collection with Streamed Storage <span class="muted">(large)</span></li><li>2025: Mesa-LLM <span class="muted">(large)</span></li><li>2025: Mesa_LLM <span class="muted">(medium)</span></li><li>2025: Project MESA: Front-End Upgrade <span class="muted">(large)</span></li><li>2024: Cacheable Mesa <span class="muted">(medium)</span></li><li>2024: Mesa RL <span class="muted">(medium)</span></li><li>2024: mesa-frames: Vectorized Operations for Performance and Scalability <span class="muted">(medium)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://github.com/mesa/mesa/wiki/GSoC-2026-Project-Ideas" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/projectmesa/mesa/wiki/Google-Summer-of-Code-2026" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/projectmesa/mesa" rel="noopener">Source code</a></li><li><a class="link" href="https://mesa.readthedocs.io/latest/" rel="noopener">Website</a></li></ul>

@@ -15,3 +15,4 @@ echo 'export { default } from "@anthropic-ai/sdk";' > entry.mjs
 npx esbuild entry.mjs --bundle --format=esm --platform=browser --minify --legal-comments=none --outfile=out.js
 { echo "// @anthropic-ai/sdk $RESOLVED, bundled for the browser with esbuild. Rebuild with tools/vendor-sdk.sh."; cat out.js; } > "$OUT"
 echo "Wrote $OUT (SDK $RESOLVED)"
+echo "Now set the ?v= value in web/js/assistant.js to $RESOLVED, so browsers fetch the new file."

@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Organic Maps</nav>
 <h1>Organic Maps in Google Summer of Code</h1>
 <p class="doc-lede">Organic Maps is an open source organization that took part in Google Summer of Code in 4 of the 5 programs from 2022 to 2026 (2022, 2023, 2024 and 2025). It had 9 accepted projects in that time, about 2 a year. Its listing names OpenStreetMap, android, c++, ios and java as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Organic Maps fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Organic Maps fits your skills</a></p>
 <h2>About Organic Maps</h2><p>Offline maps app for tourists, cyclers, hikers and drivers</p><p>Organic Maps is the ultimate companion app for travelers, tourists, hikers, cyclists and drivers:
 
 - Detailed offline maps with places that don&#x27;t exist on other maps, thanks to OpenStreetMap
@@ -51,7 +52,7 @@ Organic Maps is pure and organic, made with love:
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>–</td><td>Did not take part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: OpenStreetMap, android, c++, ios, java.</p>
-<p>Most used in its past projects: cpp (7), java (7), python (3), android (3), xml (2), osm (1), gtfs (1), gzip&#x27;d json (1).</p>
+<p>Most used in its past projects: cpp (7), java (7), python (3), android (3), xml (2), osm (1), gtfs (1), rust (1).</p>
 <h2>Topics</h2><p>end user applications, maps, mobile, navigation, offline, privacy.</p>
 <h2>Recent projects</h2><ul><li>2025: Bookmarks Backup and Sync on Android <span class="muted">(medium)</span></li><li>2025: OpenStreetMap Editor Improvements <span class="muted">(medium)</span></li><li>2024: Public Transport Support - Subway Preprocessor and Validator <span class="muted">(large)</span></li><li>2024: The Track Recorder for Android <span class="muted">(medium)</span></li><li>2023: Android Auto <span class="muted">(large)</span></li><li>2023: Improve Styling System <span class="muted">(large)</span></li><li>2023: Wikipedia Dump Extractor <span class="muted">(medium)</span></li><li>2022: Developing Support For Android Auto <span class="muted">(large)</span></li><li>2022: More choices, More happiness: Alternative Routes for Organic Maps <span class="muted">(large)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://github.com/organicmaps/organicmaps/wiki/GSoC-2026-ideas" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/organicmaps/organicmaps/blob/master/docs/CONTRIBUTING.md" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/organicmaps/organicmaps/" rel="noopener">Source code</a></li><li><a class="link" href="https://organicmaps.app" rel="noopener">Website</a></li></ul>

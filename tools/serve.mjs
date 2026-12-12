@@ -12,6 +12,8 @@ const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 
 createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
+  // App pages are all served by index.html, as vercel.json does in production.
+  if (/^\/(home|discover|tracker|proposals|calendar|outreach|github|assistant|profile|welcome)\/?$/.test(path)) path = "/index.html";
   if (path.endsWith("/")) path += "index.html";
   try {
     // Clean URLs, as on Vercel: /orgs -> orgs/index.html, /orgs/x -> orgs/x.html

@@ -14,6 +14,12 @@
   /* Space: 4px steps */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
 
+  /* Motion: short, and only where it explains a change */
+  --dur-fast: 120ms;   /* hover, press */
+  --dur: 200ms;        /* things appearing: dialogs, ticks, tabs */
+  --dur-slow: 360ms;   /* meters filling, a page arriving */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
   /* Shape */
   --r-sm: 4px; --r-md: 6px; --r-lg: 10px;
   --sidebar: 244px;

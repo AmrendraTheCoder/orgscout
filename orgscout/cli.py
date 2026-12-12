@@ -140,7 +140,8 @@ def cmd_search(args):
 def cmd_export(args):
     ds = _ds(args)
     size = X.write(ds, Path(args.output))
-    print(f"Wrote {args.output} ({len(ds.orgs)} orgs, {size / 1024:.0f} KB).")
+    extra = X.details_path(Path(args.output))
+    print(f"Wrote {args.output} ({len(ds.orgs)} orgs, {size / 1024:.0f} KB) and {extra.name} ({extra.stat().st_size / 1024:.0f} KB).")
 
 
 def cmd_site(args):

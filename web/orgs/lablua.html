@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / LabLua</nav>
 <h1>LabLua in Google Summer of Code</h1>
 <p class="doc-lede">LabLua is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2024, 2025 and 2026). It had 11 accepted projects in that time, about 4 a year. Its listing names kernel, lua, luarocks, lunatik and pallene as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how LabLua fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how LabLua fits your skills</a></p>
 <h2>About LabLua</h2><p>Programming Language Research with emphasis on Lua</p><p>LabLua is a research lab at the Catholic University of Rio de Janeiro (PUC-Rio), affiliated with its Computer Science Department. It is dedicated to research on programming languages, with emphasis on the Lua language and reactive programming. It was founded on May 2004 by Prof. Roberto Ierusalimschy, the chief architect of the Lua language.
 
 
@@ -55,7 +56,7 @@ Pallene is a statically-typed programming language, intended to serve as a more 
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>4</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: kernel, lua, luarocks, lunatik, pallene.</p>
-<p>Most used in its past projects: lua (11), c (7), teal (3), luarocks (3), linux kernel (2), lua c api (2), linux (2), pallene (2).</p>
+<p>Most used in its past projects: lua (11), c (7), teal (3), luarocks (3), linux kernel (2), lua c api (2), pallene (2), linux (2).</p>
 <h2>Topics</h2><p>compilers, kernel scripting, operating systems, programming languages, scripting languages, statically-typed languages.</p>
 <h2>Recent projects</h2><ul><li>2026: Add Support for Prepared Statements in LuaSQL <span class="muted">(large)</span></li><li>2026: Evaluating Structured Reactive Patterns in Atmos <span class="muted">(medium)</span></li><li>2026: Improve the Pallene Installer <span class="muted">(medium)</span></li><li>2026: Lunatik eBPF Abstraction Layer: TC, Scheduler binding and eBPF Maps <span class="muted">(large)</span></li><li>2025: Documentation generator tool for Teal language <span class="muted">(large)</span></li><li>2025: GSoC’25 Proposal: Lunatik HID Framework Implementation <span class="muted">(medium)</span></li><li>2025: Ghost in the Macro: Dual-Parser Bicameral Macro System for Teal <span class="muted">(large)</span></li><li>2024: Adapt LuaSQL drivers to Lua 5.4 <span class="muted">(large)</span></li><li>2024: Improved debugging support for Pallene <span class="muted">(large)</span></li><li>2024: Lunatik binding for Netfilter <span class="muted">(large)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://github.com/labluapucrio/gsoc" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/labluapucrio/gsoc/blob/main/apply.md" rel="noopener">Contributor guide</a></li><li><a class="link" href="http://www.lua.inf.puc-rio.br/projects.html" rel="noopener">Source code</a></li><li><a class="link" href="http://www.lua.inf.puc-rio.br" rel="noopener">Website</a></li></ul>

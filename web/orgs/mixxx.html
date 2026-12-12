@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,21 +24,21 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / Mixxx</nav>
 <h1>Mixxx in Google Summer of Code</h1>
 <p class="doc-lede">Mixxx is an open source organization that took part in Google Summer of Code in 4 of the 5 programs from 2022 to 2026 (2022, 2024, 2025 and 2026). It had 10 accepted projects in that time, about 2 a year. Its listing names c++, javascript, onnx, pytorch and qt as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how Mixxx fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how Mixxx fits your skills</a></p>
 <h2>About Mixxx</h2><p>DJ Mixing App With Powerful Features For All DJs</p><p>Mixxx is a feature rich DJ mixing  application. It supports many MIDI and HID DJ controllers, runs on Win Linux and MacOs. It supports effects, harmonic mixing and beatmatching.
 
 Mixxx has an unusually broad community for an open-source project, encompassing performing musicians, C++ addicts, amateur DJs, Internet radio broadcasters, and casual users.</p>
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>3</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: c++, javascript, onnx, pytorch, qt.</p>
-<p>Most used in its past projects: cpp (10), qt (3), sqlite (2), json (1), discogs api (1), musicbrainz api (1), qml (1), xml (1).</p>
+<p>Most used in its past projects: cpp (10), qt (3), sqlite (2), json (1), discogs api (1), musicbrainz api (1), qml (1), ui (1).</p>
 <h2>Topics</h2><p>dj, end user applications, music, streaming.</p>
 <h2>Recent projects</h2><ul><li>2026: Canonical Master Release Track (CMRT) based on the Complete Chromaprint Fingerprint <span class="muted">(medium)</span></li><li>2026: Pipewire support for Mixxx <span class="muted">(large)</span></li><li>2026: Rebuild the LateNight theme in QML <span class="muted">(large)</span></li><li>2025: Auto Completion for the Genre track metadata <span class="muted">(small)</span></li><li>2025: Converting Demucs v4 (Hybrid Transformer) AI model to ONNX format <span class="muted">(medium)</span></li><li>2025: Resample options for Mixxx <span class="muted">(small)</span></li><li>2024: Harmonic Mixing Enhancements <span class="muted">(small)</span></li><li>2024: Multi channel mixing support (STEMS) <span class="muted">(medium)</span></li><li>2022: Pitch Shift effect and Group Delay handling <span class="muted">(medium)</span></li><li>2022: Track Suggestion Feature <span class="muted">(large)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://github.com/mixxxdj/mixxx/wiki/GSOC-2026-Ideas" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/mixxxdj/mixxx/wiki/Gsocadvice" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/mixxxdj/mixxx" rel="noopener">Source code</a></li><li><a class="link" href="https://mixxx.org" rel="noopener">Website</a></li></ul>

@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / TARDIS RT Collaboration</nav>
 <h1>TARDIS RT Collaboration in Google Summer of Code</h1>
 <p class="doc-lede">TARDIS RT Collaboration is an open source organization that took part in Google Summer of Code in 5 of the 5 programs from 2022 to 2026. It had 17 accepted projects in that time, about 3 a year. Its listing names jupyter, numba, numpy, pandas and python as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how TARDIS RT Collaboration fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how TARDIS RT Collaboration fits your skills</a></p>
 <h2>About TARDIS RT Collaboration</h2><p>Exploring supernovae made easy</p><p>TARDIS is a tool that creates synthetic observations (spectra) for exploding stars (supernovae). 
 
 A supernova marks the brilliant death throes of a star, during which it outshines its entire galaxy. Through their explosive stellar death, supernovae enrich the Universe with new elements necessary for the formation of planets and life as we know it. From the iron in your blood to the silicon in your laptop, supernovae are responsible for producing many important elements from the primordial hydrogen and helium left over from the Big Bang.
@@ -40,7 +41,7 @@ We, the community around TARDIS, are interested in combining astronomy, computer
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>6</td><td>Took part</td></tr><tr><td>2024</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>2</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>2</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: jupyter, numba, numpy, pandas, python.</p>
-<p>Most used in its past projects: python (17), pandas (6), numba (5), numpy (4), jupyter (4), matplotlib (3), pytest (3), github actions (3).</p>
+<p>Most used in its past projects: python (17), pandas (6), numba (5), numpy (4), jupyter (4), matplotlib (3), github actions (3), pytest (3).</p>
 <h2>Topics</h2><p>astrophysics, big data, science and medicine, simulation, visualization.</p>
 <h2>Recent projects</h2><ul><li>2026: Improving Test Coverage for the TARDIS Plasma Module <span class="muted">(medium)</span></li><li>2026: Migrating Visualization Module to Panel. <span class="muted">(large)</span></li><li>2025: Line Identification Plotting Functionality <span class="muted">(large)</span></li><li>2025: Regression Data Dashboard and HDF Writing Capabilities of TARDIS Modules <span class="muted">(large)</span></li><li>2024: Enhancing Packet Trackers <span class="muted">(medium)</span></li><li>2024: TARDIS Benchmarking and Performance Improvement <span class="muted">(large)</span></li><li>2024: Velocity Packet Tracker Visualization <span class="muted">(medium)</span></li><li>2023: Grotrian Diagram Visualisation <span class="muted">(large)</span></li><li>2023: Having Versioned Atomic Data Repositories <span class="muted">(medium)</span></li><li>2023: Import and Store NNDC Deposition Data <span class="muted">(medium)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://tardis-sn.github.io/summer_of_code/ideas/" rel="noopener">Ideas page</a></li><li><a class="link" href="https://tardis-sn.github.io/summer_of_code/gsoc_home/" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/tardis-sn" rel="noopener">Source code</a></li><li><a class="link" href="https://tardis-sn.github.io" rel="noopener">Website</a></li></ul>

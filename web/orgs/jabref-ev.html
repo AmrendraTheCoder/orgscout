@@ -14,7 +14,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"></noscript>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/site.css">
@@ -23,14 +24,14 @@
 <body>
 <header class="doc-nav">
   <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a></nav>
-  <a class="btn btn-primary btn-sm" href="/#/profile">Rank them for me</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / JabRef e.V.</nav>
 <h1>JabRef e.V. in Google Summer of Code</h1>
 <p class="doc-lede">JabRef e.V. is an open source organization that took part in Google Summer of Code in 4 of the 5 programs from 2022 to 2026 (2022, 2024, 2025 and 2026). It had 10 accepted projects in that time, about 2 a year. Its listing names ai, bibtex, java and javafx as its main technologies.</p>
-<p><a class="btn btn-primary" href="/#/discover">See how JabRef e.V. fits your skills</a></p>
+<p><a class="btn btn-primary" href="/discover">See how JabRef e.V. fits your skills</a></p>
 <h2>About JabRef e.V.</h2><p>Stay on top of your Literature</p><p>JabRef is one of the most widely used citation and reference management tools. It helps students and researchers to stay on top of their literature by assisting at every step of a research project: collecting and organizing literature sources, discovering the latest research, citing references in LaTeX and other text editors, and sharing interesting papers with collaborators.
 
 JabRef is open-source and cross-platform. It is written in Java using JavaFX as the user interface technology. It is licensed under the MIT license.
@@ -39,7 +40,7 @@ Since 2020 JabRef is maintained by the non-profit organization JabRef e.V.</p>
 <h2>GSoC history</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>1</td><td>Took part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>3</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>3</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: ai, bibtex, java, javafx.</p>
-<p>Most used in its past projects: java (10), javafx (6), junit (2), gradle (2), lucene (1), lsp4j (1), typescript (1), ollama (1).</p>
+<p>Most used in its past projects: java (10), javafx (6), junit (2), gradle (2), lucene (1), lsp4j (1), typescript (1), langchain4j (1).</p>
 <h2>Topics</h2><p>artificial intelligence, bibliography, latex, library, literature, science, science and medicine.</p>
 <h2>Recent projects</h2><ul><li>2026: Improve handling of older documents by OCR and AI <span class="muted">(small)</span></li><li>2026: Improved LibreOffice-JabRef integration <span class="muted">(large)</span></li><li>2026: JabRef Native Image Support <span class="muted">(medium)</span></li><li>2025: Git Support for JabRef <span class="muted">(small)</span></li><li>2025: Integrating Walkthrough Feature in JabRef <span class="muted">(medium)</span></li><li>2025: JabRef for Visual Studio Code (JabRef4VSCode) <span class="muted">(large)</span></li><li>2024: AI-Powered Summarization and “Interaction” with Academic Papers <span class="muted">(large)</span></li><li>2024: Improved CSL Support (and more LibreOffice-JabRef integration enhancements) <span class="muted">(small)</span></li><li>2024: Lucene Search Backend Integration <span class="muted">(medium)</span></li><li>2022: Implement a Three Way Merge UI for merging BibTeX entries <span class="muted">(medium)</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://jabref.github.io/GSoC/projects/" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/JabRef/jabref/wiki/GSOC-Application" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/JabRef/jabref" rel="noopener">Source code</a></li><li><a class="link" href="https://www.jabref.org/" rel="noopener">Website</a></li></ul>

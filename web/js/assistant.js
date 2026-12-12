@@ -27,7 +27,7 @@ export const setAiModel = (id) => store.set(MODEL, id);
 export function disconnectAI() { store.del(KEY); }
 
 let sdkPromise;
-const loadSdk = () => (sdkPromise ??= import("../vendor/anthropic-sdk.js").then((m) => m.default));
+const loadSdk = () => (sdkPromise ??= import("../vendor/anthropic-sdk.js?v=1.20.0").then((m) => m.default));
 // Calling the API from a browser exposes the key to this page, which is the
 // point here: the visitor supplies their own key and it never touches a server.
 const clientFor = (Anthropic, key) => new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
