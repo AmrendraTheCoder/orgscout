@@ -254,6 +254,21 @@ def test_cli_end_to_end(data_dir, tmp_path, capsys, monkeypatch):
     assert Path("r.html").read_text().count('class="org"') == 4
 
 
+def test_export_for_web(data_dir, tmp_path):
+    from orgscout import export as X
+    out = tmp_path / "web.json"
+    X.write(D.load(data_dir), out)
+    d = json.loads(out.read_text())
+    assert d["targetYear"] == 2027 and d["targetAnnounced"] is False
+    assert d["years"] == [2024, 2025, 2026]
+    assert len(d["milestones"]) == 3 and d["aliases"]["js"] == "javascript"
+    py = next(o for o in d["orgs"] if o["slug"] == "pyorg")
+    assert py["slots"] == {"2024": 5, "2025": 5, "2026": 5}
+    assert py["pt"] == ["python"] and len(py["pj"]) == 15 and py["pj"][0] == [[0], []]
+    assert py["sizes"] == {"medium": 15} and len(py["recent"]) == 8
+    assert py["contacts"] == {"chat": "https://chat"}
+
+
 def test_cli_without_profile_exits(data_dir, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):

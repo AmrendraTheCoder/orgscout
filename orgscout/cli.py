@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import HISTORY_YEARS, TARGET_YEAR, __version__
 from . import data as D
+from . import export as X
 from .profile import EXAMPLE, Profile
 from .report import render
 from .scoring import rank, score_org, search
@@ -135,6 +136,12 @@ def cmd_search(args):
     print(f"\n{len(hits)} match(es).")
 
 
+def cmd_export(args):
+    ds = _ds(args)
+    size = X.write(ds, Path(args.output))
+    print(f"Wrote {args.output} ({len(ds.orgs)} orgs, {size / 1024:.0f} KB).")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="orgscout",
                                 description="Find the GSoC organizations that fit you.")
@@ -195,6 +202,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("query", nargs="+")
     sp.add_argument("--top", type=int, default=30)
     sp.set_defaults(fn=cmd_search)
+    sp = sub.add_parser("export", help="write the web app's data file")
+    sp.add_argument("-o", "--output", default="web/data/orgscout.json")
+    sp.set_defaults(fn=cmd_export)
     return p
 
 

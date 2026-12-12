@@ -9,6 +9,27 @@ explains each score. Once the GSoC 2027 org list is published (18 Feb 2027), one
 
 Plain Python 3.9+, standard library only.
 
+## Web dashboard
+
+`web/` is a static site with the same ranking, built for the browser: a landing
+page, a profile editor with a live preview, a personal dashboard (best match, match
+radar, skill demand, score spread, timeline), a searchable org explorer with a
+detail panel, a shortlist with notes, and the full timeline. Your profile, stars
+and notes stay in your browser's local storage. Profiles import and export as the
+same `profile.json` the CLI uses.
+
+```bash
+orgscout fetch && orgscout export     # refresh web/data/orgscout.json
+node tools/serve.mjs                  # preview on http://localhost:4173
+vercel deploy --prod                  # deploy (vercel.json serves web/)
+```
+
+The scoring in `web/js/scoring.js` is a port of `orgscout/scoring.py`.
+`tools/parity.mjs` checks that both give the same scores and reasons.
+
+After the 2027 orgs are announced on 18 Feb 2027, run `fetch`, `export` and deploy
+again. The site then ranks only the accepted orgs.
+
 ## Quick start
 
 ```bash
@@ -36,6 +57,7 @@ orgscout rank --skills "python,django,react" --interests "machine learning,web"
 | `report [-o FILE] ...` | Self-contained HTML shortlist with score bars, links, recent projects and a filter box. |
 | `org SLUG` | One org: years, projects per year, tech, contacts, recent projects, and your fit score. |
 | `search WORDS...` | Find orgs by name, tech or topic. |
+| `export [-o FILE]` | Write the data file the web dashboard reads. |
 
 Global options: `--data-dir DIR` (or `$ORGSCOUT_DATA`) and `--year YYYY` (default 2027).
 
