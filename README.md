@@ -62,6 +62,35 @@ visit only.
 The official Anthropic SDK is bundled into `web/vendor/anthropic-sdk.js`, loaded
 only when the assistant is used. Rebuild it with `tools/vendor-sdk.sh`.
 
+### Environment variables
+
+The site works with no configuration. Environment variables are only needed for
+Supabase (accounts and sync, see [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+| Variable | What it is |
+|---|---|
+| `SUPABASE_URL` | Your project address, like `https://abc123.supabase.co` |
+| `SUPABASE_ANON_KEY` | The anon (publishable) key. Safe to publish. Never the `service_role` key. |
+
+Locally, copy the example file and fill it in. `.env` is ignored by git.
+
+```bash
+cp .env.example .env
+node tools/serve.mjs          # serves /config.js straight from .env
+```
+
+On Vercel, add the same two variables, then deploy:
+
+```bash
+vercel env add SUPABASE_URL production
+vercel env add SUPABASE_ANON_KEY production
+vercel deploy --prod
+```
+
+On each deploy, `tools/write-config.mjs` writes them into `web/config.js`, which
+the browser loads. Everything in that file is public, so the script refuses a
+Supabase secret key and stops the deploy.
+
 ### Search engines and AI assistants
 
 The app draws itself with JavaScript, which most crawlers do not run. `orgscout

@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readEnv, renderConfig } from "./write-config.mjs";
 
 const root = fileURLToPath(new URL("../web/", import.meta.url));
 const port = Number(process.argv[2]) || 4173;
@@ -15,6 +16,12 @@ createServer(async (req, res) => {
   // App pages are all served by index.html, as vercel.json does in production.
   if (/^\/(home|discover|tracker|proposals|calendar|outreach|github|assistant|profile|welcome)\/?$/.test(path)) path = "/index.html";
   if (path.endsWith("/")) path += "index.html";
+  // Locally, config.js comes straight from .env, so the committed file is never touched.
+  if (path === "/config.js") {
+    try { res.writeHead(200, { "Content-Type": types[".js"], "Cache-Control": "no-store" }); res.end(renderConfig(readEnv())); }
+    catch (err) { res.writeHead(500, { "Content-Type": "text/plain" }); res.end("Config error: " + err.message); }
+    return;
+  }
   try {
     // Clean URLs, as on Vercel: /orgs -> orgs/index.html, /orgs/x -> orgs/x.html
     let body;

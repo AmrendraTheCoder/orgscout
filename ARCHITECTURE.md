@@ -131,7 +131,9 @@ passwords. Email magic links are a reasonable second option.
 3. Under Authentication, turn on the GitHub provider. This needs a GitHub OAuth app,
    with the callback address Supabase shows you.
 4. Add `https://orgscout.vercel.app` to the allowed redirect addresses.
-5. Give me the project URL and the anon key. Both are safe to publish.
+5. Put the project URL and the anon key in `.env` (copy `.env.example`) and add
+   the same two to Vercel with `vercel env add`. Both are safe to publish. The
+   README's "Environment variables" section has the commands.
 
 After that I can write and test the sync against your real project. I have not
 written the sync code yet, because untested sync code is how people lose data.
