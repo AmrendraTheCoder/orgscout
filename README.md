@@ -1,0 +1,101 @@
+# OrgScout
+
+Find the Google Summer of Code organizations that fit you, before GSoC 2027 opens.
+
+OrgScout downloads the public GSoC data: every accepted org for 2022–2026 and all
+5,000+ accepted projects. It ranks the orgs against your skills and interests and
+explains each score. Once the GSoC 2027 org list is published (18 Feb 2027), one
+`fetch` switches the ranking to only the orgs accepted for 2027.
+
+Plain Python 3.9+, standard library only.
+
+## Quick start
+
+```bash
+pip install -e .            # or run as: python3 -m orgscout ...
+orgscout fetch              # download data into ./data (~3 MB gzipped)
+orgscout init               # write profile.json, then edit it
+orgscout rank               # top 20 orgs for your profile
+orgscout report             # orgscout-report.html, a shareable shortlist
+```
+
+No profile yet? Pass one inline:
+
+```bash
+orgscout rank --skills "python,django,react" --interests "machine learning,web"
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `fetch [--years ...] [--no-projects]` | Refresh the cache. Re-run after 18 Feb 2027 to pick up the 2027 orgs. |
+| `init [-o FILE] [--force]` | Write an example `profile.json`. |
+| `timeline [--full]` | GSoC 2027 deadlines with days remaining. |
+| `rank [--top N] [--json] [--min-years N] [--confirmed \| --all]` | Ranked orgs, each with the reasons for its score. |
+| `report [-o FILE] ...` | Self-contained HTML shortlist with score bars, links, recent projects and a filter box. |
+| `org SLUG` | One org: years, projects per year, tech, contacts, recent projects, and your fit score. |
+| `search WORDS...` | Find orgs by name, tech or topic. |
+
+Global options: `--data-dir DIR` (or `$ORGSCOUT_DATA`) and `--year YYYY` (default 2027).
+
+## Profile
+
+```json
+{
+  "name": "Your Name",
+  "skills": {"python": 3, "django": 2, "javascript": 2, "react": 1, "git": 2},
+  "interests": ["machine learning", "web", "education"],
+  "avoid": ["java"],
+  "project_size": "medium"
+}
+```
+
+Skills are weighted 1 (familiar) to 3 (strong). A plain list is also accepted
+(every skill gets weight 2). Common aliases are normalized: `C++`, `c/c++`, `cpp`;
+`js`, `javascript`; `ML`, `machine learning`.
+
+## How the score works
+
+```
+score = 100 × (0.45 skill + 0.20 interest + 0.20 reliability + 0.15 capacity)
+        × 0.5 if the org's stack includes something in "avoid"
+```
+
+- **skill**: weighted share of your skills the org uses. A skill in the org's own
+  tags counts fully. A skill seen only in its past projects' tags counts 70% and is
+  marked `*`.
+- **interest**: share of your interests found in its topics, categories, past
+  project topics or description.
+- **reliability**: years accepted out of 2022–2026, with recent years weighted
+  more. This is the best available signal for whether the org returns in 2027.
+- **capacity**: average accepted projects per year on a log scale, with 20 or more
+  getting full marks. More slots mean better odds.
+
+Before the 2027 list is out, every org from past years is ranked. Afterwards only
+the 2027 orgs are ranked, marked ✓. Use `--all` to keep the old behaviour, or
+`--confirmed` to force the new one.
+
+## Suggested workflow for GSoC 2027
+
+1. **Now to January:** `rank` and `report` to get a shortlist of 5–10 orgs. Use
+   `org SLUG` to read each one's past projects and join their chat.
+2. **18 Feb 2027:** `fetch` again. The ranking drops orgs that weren't accepted.
+3. **15–30 Mar 2027:** proposals open. `timeline` keeps the deadlines in view.
+
+## Development
+
+```bash
+pip install -e '.[dev]'
+pytest
+```
+
+Tests use small fixture data and never touch the network.
+
+## Data source
+
+The public, unauthenticated JSON endpoints behind
+[summerofcode.withgoogle.com](https://summerofcode.withgoogle.com):
+`/api/program/`, `/api/program/<year>/organizations/` and `/api/projects/`.
+The project list only includes projects that passed, so OrgScout doesn't report a
+completion rate. OrgScout is not affiliated with Google.
