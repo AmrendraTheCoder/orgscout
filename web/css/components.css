@@ -31,7 +31,7 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 
 /* Button */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px;
-  border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--bg); font-size: var(--t-md);
+  border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--surface); font-size: var(--t-md);
   font-weight: 500; white-space: nowrap; transition: background var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast); }
 .btn:active:not([disabled]), .btn-icon:active { transform: scale(.96); }
 .btn:hover { background: var(--bg-hover); }
@@ -61,7 +61,7 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 
 /* Form controls */
 .input, .select, .textarea { width: 100%; height: 34px; padding: 0 10px; border-radius: var(--r-md);
-  border: 1px solid var(--border-strong); background: var(--bg); outline: 0; font-size: var(--t-md); }
+  border: 1px solid var(--border-strong); background: var(--surface); outline: 0; font-size: var(--t-md); }
 .textarea { height: auto; min-height: 76px; padding: 8px 10px; resize: vertical; line-height: 1.5; }
 .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input::placeholder, .textarea::placeholder { color: var(--text-3); }
@@ -73,7 +73,7 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 .field > label, .field > .label { font-size: var(--t-sm); font-weight: 500; }
 .field .hint { font-size: var(--t-sm); color: var(--text-2); }
 .check { appearance: none; width: 16px; height: 16px; margin: 0; flex: none; border: 1.5px solid var(--border-strong);
-  border-radius: 3px; cursor: pointer; display: grid; place-content: center; background: var(--bg); }
+  border-radius: 3px; cursor: pointer; display: grid; place-content: center; background: var(--surface); }
 .check:hover { border-color: var(--accent); }
 .check:checked { background: var(--accent); border-color: var(--accent); }
 .check { transition: background var(--dur-fast), border-color var(--dur-fast); }
@@ -102,7 +102,7 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 .tbl .t-sub { font-size: var(--t-sm); color: var(--text-2); font-weight: 400; }
 
 /* Card, callout, empty */
-.card { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg); }
+.card { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-card); }
 .card-pad { padding: var(--s-4); }
 .callout { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md);
   background: var(--bg-subtle); font-size: var(--t-md); }
@@ -123,7 +123,7 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 .meter.wide { width: 100%; height: 6px; border-radius: 3px; }
 
 /* Dialog */
-dialog.dialog { border: 0; padding: 0; border-radius: var(--r-lg); background: var(--bg); color: var(--text);
+dialog.dialog { border: 0; padding: 0; border-radius: var(--r-lg); background: var(--surface); color: var(--text);
   box-shadow: var(--shadow-pop); width: min(440px, calc(100vw - 32px)); }
 dialog.dialog::backdrop { background: rgba(15, 15, 15, .4); animation: fade var(--dur) ease-out; }
 dialog.dialog[open] { animation: pop var(--dur) var(--ease); }

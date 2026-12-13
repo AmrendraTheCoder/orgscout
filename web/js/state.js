@@ -58,6 +58,7 @@ const PROPOSAL_SECTION_KEYS = ["contact", "title", "synopsis", "benefits", "deli
  * checked against strict formats, so nothing read back can break out of the HTML
  * it is later written into or make a view throw.
  */
+const DECISIONS = ["target", "backup", "skip"];
 function cleanWorkspace(d) {
   const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -85,10 +86,12 @@ function cleanWorkspace(d) {
     tracked[k] = { stage: oneOf(t.stage, stages, "research"), addedAt: Number(t.addedAt) || Date.now(),
                    ...(ORG_COLORS.includes(t.color) ? { color: t.color } : {}), ...(t.prSynced ? { prSynced: true } : {}) };
   }
+  const decisions = {};
+  if (isObj(d.decisions)) for (const [k, v] of Object.entries(d.decisions)) if (slug(k) && DECISIONS.includes(v)) decisions[k] = v;
   const notes = {};
   if (isObj(d.notes)) for (const [k, v] of Object.entries(d.notes)) if (slug(k) && typeof v === "string" && v.trim()) notes[k] = v.slice(0, 5000);
   return {
-    profile, tracked, notes,
+    profile, tracked, notes, decisions,
     tasks: arr(d.tasks).filter((t) => str(t.title).trim()).map((t) => ({ id: id(t.id), slug: slug(t.slug), title: str(t.title), due: date(t.due), done: !!t.done,
       kind: oneOf(t.kind, ["plan", "custom"], "custom"), ...(stages.includes(t.stage) ? { stage: t.stage } : {}) })),
     contacts: arr(d.contacts).filter((c) => slug(c.slug) && str(c.name).trim()).map((c) => ({ id: id(c.id), slug: c.slug, name: str(c.name, 120), role: str(c.role, 120),
@@ -104,8 +107,8 @@ function cleanWorkspace(d) {
 }
 
 /** Everything a person creates. Backup, restore and (later) account sync cover exactly these keys. */
-export const DATA_KEYS = ["profile", "tracked", "tasks", "contacts", "notes", "proposals", "contribs"];
-// profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand)
+export const DATA_KEYS = ["profile", "tracked", "tasks", "contacts", "notes", "proposals", "contribs", "decisions"];
+// decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand)
 export const S = cleanWorkspace(Object.fromEntries(DATA_KEYS.map((k) => [k, store.get(k, undefined)])));
 // Carry over stars from the first version of the site.
 for (const slug of store.get("stars", [])) S.tracked[slug] ??= { stage: "research", addedAt: Date.now() };
@@ -120,7 +123,12 @@ export const orgColor = (slug) => S.tracked[slug]?.color || "gray";
 const listeners = [];
 /** Subscribe to saves. This is the one seam a sync layer (for example Supabase) plugs into. */
 export const onSave = (fn) => { listeners.push(fn); };
-export const save = (...keys) => keys.forEach((k) => { store.set(k, S[k]); listeners.forEach((fn) => fn(k, S[k])); });
+export const save = (...keys) => {
+  keys.forEach((k) => { store.set(k, S[k]); listeners.forEach((fn) => fn(k, S[k])); });
+  // When this browser last changed the workspace. A sync layer compares it with the server's copy to decide which is newer.
+  if (keys.length) store.set("meta", { updatedAt: new Date().toISOString() });
+};
+export const lastChange = () => store.get("meta", null)?.updatedAt || null;
 // ---------------------------------------------------------------- plan
 /**
  * A dated plan for one org, worked backward from the GSoC timeline.
@@ -163,8 +171,15 @@ export function track(slug, ms) {
 export function untrack(slug) {
   delete S.tracked[slug];
   S.tasks = S.tasks.filter((t) => !(t.slug === slug && t.kind === "plan"));
-  save("tracked", "tasks");
+  if (S.decisions[slug] && S.decisions[slug] !== "skip") delete S.decisions[slug];   // a target or backup is always tracked
+  save("tracked", "tasks", "decisions");
 }
+/** Mark an org as a target, a backup or one to skip. Pass null to clear the decision. */
+export function setDecision(slug, decision) {
+  if (DECISIONS.includes(decision)) S.decisions[slug] = decision; else delete S.decisions[slug];
+  save("decisions");
+}
+export const decided = (kind) => Object.keys(S.decisions).filter((s) => S.decisions[s] === kind);
 export function setStage(slug, stage) {
   if (!S.tracked[slug]) return;
   S.tracked[slug].stage = stage;
@@ -234,7 +249,7 @@ export function importWorkspace(obj) {
   if (!obj || obj.app !== "orgscout" || typeof obj.data !== "object" || obj.data === null) throw new Error("This file is not an OrgScout backup.");
   if (obj.version > BACKUP_VERSION) throw new Error("This backup was made by a newer version of OrgScout.");
   if (typeof obj.data !== "object" || obj.data === null || Array.isArray(obj.data)) throw new Error("This file is not an OrgScout backup.");
-  const expect = { profile: "object", tracked: "object", notes: "object", tasks: "array", contacts: "array", proposals: "array", contribs: "array" };
+  const expect = { profile: "object", tracked: "object", notes: "object", decisions: "object", tasks: "array", contacts: "array", proposals: "array", contribs: "array" };
   for (const k of DATA_KEYS) if (k in obj.data && obj.data[k] !== null) {
     const got = Array.isArray(obj.data[k]) ? "array" : typeof obj.data[k];
     if (got !== expect[k]) throw new Error(`The backup's "${k}" section is damaged.`);

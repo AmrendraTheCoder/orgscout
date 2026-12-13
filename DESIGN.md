@@ -47,8 +47,9 @@ and follow the system setting.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#ffffff` | `#191919` | Page |
-| `--bg-subtle` | `#f7f7f5` | `#202020` | Sidebar, board columns, callouts |
+| `--bg` | `#fafaf8` | `#161616` | Page |
+| `--surface` | `#ffffff` | `#1f1f1e` | Anything raised off the page: cards, buttons, inputs, panels, dialogs |
+| `--bg-subtle` | `#f2f2ef` | `#101010` | Anything set into the page: sidebar, board columns, callouts |
 | `--bg-hover` / `--bg-active` | 6% / 10% ink | 5.5% / 9% white | Hover and selected rows |
 | `--text` | `#2b2a27` | `#e8e7e3` | Primary text |
 | `--text-2` | `#6f6e69` | `#a3a29d` | Secondary text |
@@ -63,7 +64,7 @@ so each tint has one job per context:
 
 | What | Colours |
 |---|---|
-| Sections (sidebar icon and page icon) | Home orange, Discover blue, Tracker purple, Calendar red, Outreach green, GitHub brown, Assistant pink, Profile yellow |
+| Sections (sidebar icon and page icon) | Home gray, Game plan orange, Discover blue, Tracker purple, Calendar red, Outreach green, GitHub brown, Assistant pink, Profile yellow |
 | Tracker stages, in order | gray, blue, purple, orange, yellow, green. Board columns are tinted to match. |
 | Tracked organizations | Each gets its own colour from blue, green, orange, purple, pink, yellow, brown, in the order tracked. It marks that org's sidebar dot, task tags, calendar entries and board card. |
 | Fit score meter | green 70+ (strong), blue 50–69 (good), orange 35–49 (partial), gray below 35 (weak) |

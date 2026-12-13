@@ -40,7 +40,7 @@
   ],
   "rewrites": [
     {
-      "source": "/:page(home|discover|tracker|proposals|calendar|outreach|github|assistant|profile|welcome)",
+      "source": "/:page(home|plan|discover|tracker|proposals|calendar|outreach|github|assistant|profile|welcome)",
       "destination": "/"
     }
   ]

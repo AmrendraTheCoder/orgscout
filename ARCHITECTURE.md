@@ -77,7 +77,7 @@ key. Both limits are per person, so one heavy user cannot slow anyone else down.
 
 | Goes into Supabase | Stays out |
 |---|---|
-| Each person's workspace: the seven keys in `DATA_KEYS` (profile, tracked, tasks, contacts, notes, proposals, contribs) | The GSoC dataset. It is the same for everyone and faster from the CDN. |
+| Each person's workspace: the eight keys in `DATA_KEYS` (profile, tracked, tasks, contacts, notes, proposals, contribs, decisions) | The GSoC dataset. It is the same for everyone and faster from the CDN. |
 | Sign-in | GitHub tokens and Claude keys. These stay in the browser and are never synced. |
 | | Caches and the assistant's chat. |
 
@@ -118,6 +118,12 @@ row. Never put the `service_role` key in the site.
 The code already has the seam for this: `onSave` in `web/js/state.js` is called on
 every change, and `exportWorkspace` / `importWorkspace` produce and accept the exact
 document the table stores.
+
+Every save also stamps the time of the last local change (`lastChange()` in
+`state.js`). On sign-in the sync layer compares that stamp with the row's
+`updated_at` to tell which copy is newer before it asks. Anything added to
+`DATA_KEYS`, such as the target, backup and skip decisions from the Game plan page,
+is backed up and synced with no further work.
 
 ### Sign-in method
 

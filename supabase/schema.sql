@@ -2,7 +2,7 @@
 -- Run this once in the Supabase SQL editor. See ARCHITECTURE.md for the reasoning.
 --
 -- The row stores exactly what exportWorkspace() in web/js/state.js produces under
--- "data": profile, tracked, tasks, contacts, notes, proposals, contribs.
+-- "data": profile, tracked, tasks, contacts, notes, proposals, contribs, decisions.
 -- It never stores GitHub tokens or Claude API keys.
 
 create table if not exists public.workspaces (

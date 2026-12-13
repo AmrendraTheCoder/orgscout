@@ -24,9 +24,13 @@
   --r-sm: 4px; --r-md: 6px; --r-lg: 10px;
   --sidebar: 244px;
 
-  /* Colour: warm neutrals, one accent */
-  --bg: #ffffff;
-  --bg-subtle: #f7f7f5;
+  /* Colour: warm neutrals in three depths, one accent.
+     --bg is the page, --surface is anything raised off it (cards, buttons, inputs, panels),
+     --bg-subtle is anything set into it (sidebar, callouts). */
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --bg-subtle: #f2f2ef;
+  --shadow-card: 0 1px 2px rgba(15, 15, 15, .05);
   --bg-hover: rgba(55, 53, 47, .06);
   --bg-active: rgba(55, 53, 47, .1);
   --text: #2b2a27;
@@ -55,8 +59,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #191919;
-    --bg-subtle: #202020;
+    --bg: #161616;
+    --surface: #1f1f1e;
+    --bg-subtle: #101010;
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .04);
     --bg-hover: rgba(255, 255, 255, .055);
     --bg-active: rgba(255, 255, 255, .09);
     --text: #e8e7e3;

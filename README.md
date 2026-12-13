@@ -18,6 +18,7 @@ your browser's local storage.
 |---|---|
 | Home | Next steps across your organizations, pipeline counts, best matches, GSoC dates. |
 | Discover | Every organization ranked for you. Table or gallery, search and filters. |
+| Game plan | The season in six phases with where you stand, a Targets view to mark each organization as target, backup or skip, and a Map that shows how prepared you are at each target. |
 | Tracker | Organizations you track, as a board or a table, across six stages. A Contributions view counts your merged and open pull requests per organization. |
 | Proposals | Up to two proposals: the section checklist from Google's guide, status, draft link and mentor feedback. |
 | Calendar | GSoC dates and your plan steps. Month or agenda, with `.ics` export. |

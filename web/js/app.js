@@ -1,19 +1,19 @@
-import { prepare, rank, normalize, matchesTag, profileFromJSON, emptyProfile, WEIGHTS } from "./scoring.js";
+import { prepare, rank, normalize, matchesTag, profileFromJSON, emptyProfile, WEIGHTS, roundEven } from "./scoring.js";
 import { S, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, addDays, daysBetween, relDay,
          track, untrack, setStage, addTask, toggleTask, removeTask, addContact, updateContact, removeContact,
          openTasks, tasksFor, toIcs, orgColor, MAX_PROPOSALS, PROPOSAL_STATUS, PROPOSAL_SECTIONS, addProposal, updateProposal,
-         removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace } from "./state.js";
+         removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace, setDecision, decided } from "./state.js";
 import { parseSource, loadGithub, cachedGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
-import { $, $$, esc, safeUrl, cap, ic, tag, fit, toast, download } from "./ui.js";
+import { $, $$, esc, safeUrl, cap, ic, tag, fit, fitBand, toast, download } from "./ui.js";
 import { MODELS, TOOLS, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
 
 // ------------------------------------------------------------ data
 let DATA, CTX, scores = [], bySlug = new Map(), draft = null;
 const ui = { q: "", cat: "", minYears: 0, sort: "fit", limit: 50, discover: "table", tracker: "board",
-             cal: "month", month: null, outreach: "people", tplOrg: "", peek: null, peekTab: "overview", ghError: "", aiError: "" };
+             plan: "season", cal: "month", month: null, outreach: "people", tplOrg: "", peek: null, peekTab: "overview", ghError: "", aiError: "" };
 // One colour per section, used for its sidebar icon and page icon.
-const SECTION = { home: "orange", discover: "blue", tracker: "purple", calendar: "red", outreach: "green", github: "brown", assistant: "pink", proposals: "yellow", profile: "gray" };
-const ICON = { home: "home", discover: "discover", tracker: "tracker", calendar: "calendar", outreach: "people", github: "github", assistant: "chat", proposals: "doc", profile: "user" };
+const SECTION = { home: "gray", plan: "orange", discover: "blue", tracker: "purple", calendar: "red", outreach: "green", github: "brown", assistant: "pink", proposals: "yellow", profile: "gray" };
+const ICON = { home: "home", plan: "plan", discover: "discover", tracker: "tracker", calendar: "calendar", outreach: "people", github: "github", assistant: "chat", proposals: "doc", profile: "user" };
 const pageIcon = (r) => `<div class="page-icon" style="background:var(--tag-${SECTION[r]}-bg);color:var(--tag-${SECTION[r]})">${ic(ICON[r])}</div>`;
 const orgTag = (slug, tab = "plan") => `<button class="tag tag-${orgColor(slug)}" data-act="open" data-slug="${esc(slug)}" data-tab="${tab}">${esc(orgName(slug))}</button>`;
 const hasProfile = () => !!S.profile && (Object.keys(S.profile.skills).length > 0 || S.profile.interests.length > 0);
@@ -102,9 +102,12 @@ function viewLanding() {
 }
 
 // ------------------------------------------------------------ shell
-const NAV = [["home", "Home", "home"], ["discover", "Discover", "discover"], ["tracker", "Tracker", "tracker"], ["proposals", "Proposals", "doc"],
+const NAV = [["home", "Home", "home"], ["plan", "Game plan", "plan"], ["discover", "Discover", "discover"], ["tracker", "Tracker", "tracker"], ["proposals", "Proposals", "doc"],
              ["calendar", "Calendar", "calendar"], ["outreach", "Outreach", "people"], ["github", "GitHub", "github"], ["assistant", "Assistant", "chat"]];
-const PAGE_NAMES = { home: "Home", discover: "Discover", tracker: "Tracker", calendar: "Calendar", outreach: "Outreach", github: "GitHub", assistant: "Assistant", proposals: "Proposals", profile: "Profile" };
+// On a phone the tab bar holds four pages; the rest sit behind "More".
+const PRIMARY = NAV.filter(([k]) => ["home", "plan", "discover", "tracker"].includes(k));
+const MORE = NAV.filter(([k]) => !PRIMARY.some(([p]) => p === k));
+const PAGE_NAMES = { home: "Home", plan: "Game plan", discover: "Discover", tracker: "Tracker", calendar: "Calendar", outreach: "Outreach", github: "GitHub", assistant: "Assistant", proposals: "Proposals", profile: "Profile" };
 
 function ensureShell() {
   if ($(".app")) return;
@@ -118,7 +121,8 @@ function ensureShell() {
         <button class="btn btn-sm" data-act="new-task">${ic("plus")}<span class="hide-sm">New task</span></button>
       </header>
       <div class="page" id="view"></div>
-    </main></div>`;
+    </main>
+    <nav class="tabbar" id="tabbar" aria-label="Main"></nav></div>`;
   $("#q").addEventListener("input", (e) => {
     ui.q = e.target.value; ui.limit = 50;
     if (route() !== "discover") go("/discover"); else renderDiscoverBody();
@@ -144,6 +148,13 @@ function renderSidebar(r) {
 }
 
 // ------------------------------------------------------------ home
+function phaseStrip() {
+  const p = currentPhase(); if (!p) return "";
+  const t = picks("target").length;
+  return `<a class="phase-strip" href="/plan"><span class="ps-ic">${ic("plan")}</span>
+    <span><b>${p.name}</b> <span class="muted">${p.state === "now" ? `· ${p.left} day${p.left === 1 ? "" : "s"} left` : `· starts ${inDays(p.starts)}`} · ${t ? `${t} target${t === 1 ? "" : "s"} chosen` : "no targets chosen yet"}</span></span>
+    <span class="spacer"></span><span class="muted ps-go">Game plan ${ic("right")}</span></a>`;
+}
 function viewHome() {
   const h = new Date().getHours();
   const hello = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
@@ -156,6 +167,7 @@ function viewHome() {
   return `<div class="page-head">${pageIcon("home")}<h1>${hello}${name ? ", " + esc(name) : ""}</h1>
       <p>${fmt(new Date(), { weekday: "long", day: "numeric", month: "long" })}${next ? ` · ${esc(next.label)} ${inDays(next.days)}` : ""}</p></div>
     ${hasProfile() ? "" : `<div class="callout note">${ic("info")}<span>The ranking is generic until you add your skills and interests.</span><span class="spacer"></span><a class="btn btn-primary btn-sm" href="/profile">Set up profile</a></div>`}
+    ${phaseStrip()}
     <section class="section"><div class="section-head"><h2>Next steps</h2>${todo.length ? `<a href="/calendar">Open calendar</a>` : ""}</div>
       ${todo.length ? `<div class="tasks">${todo.slice(0, 6).map((t) => taskRow(t)).join("")}</div>`
         : `<div class="card empty"><h3>Nothing planned yet</h3>Track an organization and OrgScout builds a dated plan for it, from first read to submitted proposal.<br><a class="btn btn-primary" href="/discover">Find organizations</a></div>`}
@@ -602,14 +614,14 @@ function runTool(name, input) {
   if (name === "get_my_workspace") {
     return { profile: S.profile ? { name: S.profile.name, skills: S.profile.skills, interests: S.profile.interests, avoid: S.profile.avoid, project_size: S.profile.project_size } : null,
       tracked: trackedSlugs().map((slug) => { const p = progress(slug);
-        return { slug, name: orgName(slug), stage: stageOf(S.tracked[slug].stage).label, fit_score: bySlug.get(slug).total,
+        return { slug, name: orgName(slug), decision: S.decisions[slug] || "undecided", stage: stageOf(S.tracked[slug].stage).label, fit_score: bySlug.get(slug).total,
           plan_steps_done: p.done, plan_steps_total: p.all, next_step: p.next?.title || null, next_step_due: p.next?.due || null,
           contacts: S.contacts.filter((c) => c.slug === slug).map((c) => ({ name: c.name, role: c.role, status: c.status, last_contact: c.last })), notes: S.notes[slug] || "" }; }),
       proposals: S.proposals.filter((p) => bySlug.has(p.slug)).map((p) => ({ idea: p.title, organization: orgName(p.slug), status: p.status, size: p.size || null,
         sections_done: PROPOSAL_SECTIONS.filter(([k]) => p.checks[k]).map(([, l]) => l), sections_missing: PROPOSAL_SECTIONS.filter(([k]) => !p.checks[k]).map(([, l]) => l), feedback: p.feedback.map((f) => ({ from: f.from, date: f.date, note: f.note })) })),
       contributions: trackedSlugs().map((slug) => { const src = parseSource(bySlug.get(slug).org.source), gh = src ? cachedGithub(src)?.mine : null;
         return { organization: orgName(slug), github: gh ? { merged_prs: gh.merged, open_prs: gh.open, issues_opened: gh.issues, last_activity: gh.last } : "not loaded or GitHub not connected", logged_by_hand: S.contribs.filter((c) => c.slug === slug).length }; }),
-      open_tasks: openTasks().slice(0, 15).map((t) => ({ title: t.title, due: t.due, organization: t.slug ? orgName(t.slug) : null })), today: iso(today()) };
+      skipped_organizations: picks("skip").map(orgName), season_phase: currentPhase()?.name || null, open_tasks: openTasks().slice(0, 15).map((t) => ({ title: t.title, due: t.due, organization: t.slug ? orgName(t.slug) : null })), today: iso(today()) };
   }
   throw new Error(`Unknown tool "${name}"`);
 }
@@ -862,16 +874,192 @@ function contactDialog({ slug = "", name = "" } = {}) {
   (f) => { addContact({ name: f.name.trim(), slug: f.slug, role: f.role.trim(), where: f.where.trim() }); toast("Person added"); refresh(); });
 }
 
+// ------------------------------------------------------------ game plan
+// The season in six phases. Each runs from one published milestone to the next.
+const PHASES = [
+  ["prepare", "Prepare", /Program Announce/i, /Accepted Orgs Announced/i, "This year's org list is not out yet, so work from history: orgs that came back most years are the safest bets.",
+    ["Shortlist three to five orgs and mark two as targets", "Build one target's project on your machine and run its tests", "Get a first small pull request merged"]],
+  ["explore", "Explore and contribute", /Accepted Orgs Announced/i, /Contributor Proposals Open/i, "Accepted orgs and their idea lists are public. This is when mentors notice who shows up.",
+    ["Check your targets were accepted and replace any that were not", "Pick one or two ideas from each target's ideas list", "Discuss your idea in the org's public channel before writing it up"]],
+  ["apply", "Apply", /Contributor Proposals Open/i, /Proposal Deadline/i, "The proposal window. Mentors can only give feedback on drafts they see early.",
+    ["Share a draft with mentors in the first week", "Follow the org's own template exactly", "Submit a day early: the deadline is not extended"]],
+  ["wait", "Review period", /Proposal Deadline/i, /Accepted Projects Announced/i, "Orgs rank proposals. Staying active is the only thing that still helps.",
+    ["Keep contributing at the same pace", "Answer mentors' questions quickly", "Do not ask where your proposal ranks"]],
+  ["bonding", "Community bonding", /Accepted Projects Announced/i, /Project Work Period Start/i, "If you are accepted, get to know your mentors and settle how you will work together.",
+    ["Agree on a weekly check-in and where updates go", "Tighten the timeline with your mentor", "Finish your environment setup before coding starts"]],
+  ["coding", "Coding", /Project Work Period Start/i, /Program End/i, "The project itself, with a midterm and a final evaluation.",
+    ["Post a short progress update every week", "Raise blockers early and in public", "Submit both evaluations before their deadlines"]],
+];
+function phases() {
+  const ms = milestones(), at = (re) => ms.find((m) => re.test(m.label))?.date, now = today();
+  return PHASES.map(([id, name, a, b, focus, moves]) => ({ id, name, focus, moves, from: at(a), to: at(b) }))
+    .filter((p) => p.from && p.to && p.to > p.from)
+    .map((p) => ({ ...p, len: daysBetween(p.from, p.to), left: daysBetween(now, p.to), starts: daysBetween(now, p.from),
+                   state: now >= p.to ? "done" : now >= p.from ? "now" : "next" }));
+}
+const currentPhase = () => { const ps = phases(); return ps.find((p) => p.state === "now") || ps.find((p) => p.state === "next") || null; };
+
+const picks = (kind) => decided(kind).filter((s) => bySlug.has(s) && (kind === "skip" || S.tracked[s]));
+/** Your own pull request counts at an org, from the GitHub cache. Loads them in the background the first time. */
+function mineFor(slug, { load = false } = {}) {
+  const u = ghUser(), src = parseSource(bySlug.get(slug).org.source);
+  if (!src) return null;
+  const hit = cachedGithub(src);
+  if (load && !hit && u && !u.invalid && !contribLoading.has(slug)) {
+    contribLoading.add(slug);
+    loadGithub(src).then((d) => { syncPullRequests(slug, d); if (route() === "plan") refresh(); }, () => {});
+  }
+  return hit?.mine || null;
+}
+/** A suggestion for one org, with its reason. The person's own decision always wins over it. */
+function advise(s) {
+  const o = s.org, yrs = o._past.length, all = CTX.history.length, avg = roundEven(o._avg || 0), gh = mineFor(o.slug);
+  const back = `in GSoC ${yrs} of the last ${all} years`;
+  if (s.avoided.length) return ["Skip", "gray", `Built on ${s.avoided.join(", ")}, which you avoid`];
+  if (gh?.merged) return ["Strong target", "green", `You already have ${gh.merged} merged pull request${gh.merged === 1 ? "" : "s"} here`];
+  if (yrs <= 1) return ["Risky", "orange", `Only ${back}, so it may not return`];
+  if (!hasProfile()) return yrs >= all - 1 ? ["Reliable", "blue", `${cap(back)}. Add your skills to see if it fits you`] : ["Unknown fit", "gray", "Add your skills to see if it fits you"];
+  if (s.total < 35) return ["Skip", "gray", "Little overlap with your skills and interests"];
+  if (s.total >= 65 && yrs >= all - 1) return ["Strong target", "green", `Strong fit and ${back}`];
+  if (s.total >= 50 && o._n && avg <= 2) return ["Backup", "yellow", `Good fit, but it takes about ${Math.max(1, avg)} project${avg > 1 ? "s" : ""} a year`];
+  if (s.total >= 50) return ["Good target", "blue", `Good fit and ${back}`];
+  return ["Backup", "yellow", `Partial fit, ${back}`];
+}
+/** How prepared you are at one org, from what the workspace and GitHub already know. Not a chance of selection. */
+function readiness(slug) {
+  const p = progress(slug), gh = mineFor(slug, { load: true }), logged = S.contribs.filter((c) => c.slug === slug).length;
+  const people = S.contacts.filter((c) => c.slug === slug), replied = people.filter((c) => c.status === "replied").length,
+        reached = people.filter((c) => c.status !== "todo").length;
+  const idx = (x) => PROPOSAL_STATUS.findIndex((st) => st.id === x.status);
+  const prop = S.proposals.filter((x) => x.slug === slug).sort((a, b) => idx(b) - idx(a))[0];
+  const u = ghUser(), connected = !!u && !u.invalid;
+  const leaves = [
+    { k: "plan", name: "Plan", w: 0.25, v: p.all ? p.done / p.all : 0, tab: "plan",
+      text: p.all ? `${p.done} of ${p.all} steps done${p.next ? ` · next: ${p.next.title}${p.next.due ? ` (${relDay(p.next.due)})` : ""}` : ""}` : "No plan steps" },
+    { k: "code", name: "Code", w: 0.35, v: gh?.merged ? 1 : gh?.open || logged ? 0.5 : 0, tab: "github",
+      text: gh ? `${gh.merged} merged, ${gh.open} open pull request${gh.open === 1 ? "" : "s"}${logged ? ` · ${logged} logged by hand` : ""}`
+        : logged ? `${logged} contribution${logged === 1 ? "" : "s"} logged by hand` : connected ? "No pull requests found yet" : "Connect GitHub to count your pull requests" },
+    { k: "people", name: "People", w: 0.15, v: replied ? 1 : reached ? 0.5 : 0, tab: "people",
+      text: people.length ? `${reached} contacted, ${replied} replied` : "Nobody added yet" },
+    { k: "proposal", name: "Proposal", w: 0.25, v: prop ? (idx(prop) + 1) / PROPOSAL_STATUS.length : 0, href: "/proposals",
+      text: prop ? `${PROPOSAL_STATUS[idx(prop)].label}: ${prop.title}` : "Not started" },
+  ];
+  return { leaves, score: Math.round(100 * leaves.reduce((a, l) => a + l.w * l.v, 0)) };
+}
+
+function planSeason() {
+  const ps = phases(), cur = currentPhase();
+  const targets = picks("target"), chosen = [...targets, ...picks("backup")];
+  const u = ghUser(), connected = !!u && !u.invalid;
+  const toTargets = (text) => `<button class="btn btn-sm" data-act="view" data-key="plan" data-v="targets">${text}</button>`;
+  const link = (href, text) => `<a class="btn btn-sm" href="${href}">${text}</a>`;
+  const signals = [
+    [hasProfile(), "Skills and interests added", link("/profile", "Add them")],
+    [targets.length > 0, targets.length ? `${targets.length} target${targets.length === 1 ? "" : "s"} chosen` : "Targets chosen", toTargets("Choose")],
+    [connected, "GitHub connected", link("/github", "Connect")],
+    [chosen.some((s) => (mineFor(s, { load: true })?.total || 0) > 0 || S.contribs.some((c) => c.slug === s)), "A contribution at a target or backup", link("/github", "Find an issue")],
+    [S.contacts.some((c) => chosen.includes(c.slug) && c.status !== "todo"), "A mentor or maintainer contacted", link("/outreach", "Open outreach")],
+    [S.proposals.some((p) => chosen.includes(p.slug)), "A proposal started", link("/proposals", "Start one")],
+  ];
+  const done = signals.filter(([ok]) => ok).length;
+  const when = (p) => (p.state === "done" ? "Finished" : p.state === "now" ? `${p.left} day${p.left === 1 ? "" : "s"} left` : `Starts ${inDays(p.starts)}`);
+  return `<div class="season" role="img" aria-label="${esc(ps.map((p) => `${p.name}: ${when(p)}`).join(". "))}" style="grid-template-columns:${ps.map((p) => `minmax(18px, ${p.len}fr)`).join(" ")}">
+      ${ps.map((p) => `<div class="seg ${p.state}" title="${esc(p.name)}"><i style="width:${p.state === "done" ? 100 : p.state === "now" ? Math.round(100 * (p.len - p.left) / p.len) : 0}%"></i></div>`).join("")}</div>
+    <div class="grid-2 plan-grid">
+      <section class="section"><div class="section-head"><h2>The season</h2><a href="/calendar">Every date</a></div>
+        <ol class="phases">${ps.map((p) => `<li class="phase ${p.state}">
+          <span class="ph-dot">${p.state === "done" ? ic("check") : ""}</span>
+          <div class="ph-head"><b>${p.name}</b>${p.state === "now" ? tag("Now", "blue") : ""}<span class="ph-when">${fmt(p.from)} to ${fmt(p.to)} · ${when(p)}</span></div>
+          ${p.state === "done" ? "" : `<p class="muted">${p.focus}</p>`}
+          ${p.id === cur?.id ? `<ul class="moves">${p.moves.map((m) => `<li>${m}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol></section>
+      <section class="section"><div class="section-head"><h2>Where you stand</h2><span class="xs faint">${done} of ${signals.length}</span></div>
+        <div class="card signals">${signals.map(([ok, text, action]) => `<div class="signal ${ok ? "ok" : ""}"><span class="sg-dot">${ok ? ic("check") : ""}</span><span>${text}</span>${ok ? "" : action}</div>`).join("")}</div>
+        <p class="xs faint" style="margin-top:var(--s-2)">Worked out from your workspace${connected ? " and your GitHub account" : ""}. Nothing here is ticked by hand.</p></section>
+    </div>`;
+}
+
+function pickRow(s) {
+  const slug = s.org.slug, d = S.decisions[slug], [label, color, why] = advise(s);
+  const b = (v, text) => `<button class="seg-btn ${d === v ? "on" : ""}" aria-pressed="${d === v}" data-act="decide" data-slug="${esc(slug)}" data-v="${v}">${text}</button>`;
+  return `<div class="pick">
+    <button class="pick-name" data-act="open" data-slug="${esc(slug)}"><span class="t-main truncate">${esc(s.org.name)}</span><span class="t-sub">${esc(why)}</span></button>
+    ${fit(s.total)}<span class="pick-advice">${tag(label, color)}</span>
+    <div class="segs" role="group" aria-label="Decision for ${esc(s.org.name)}">${b("target", "Target")}${b("backup", "Backup")}${b("skip", "Skip")}</div></div>`;
+}
+function planTargets() {
+  const of = (kind) => picks(kind).map((s) => bySlug.get(s));
+  const targets = of("target"), backups = of("backup"), skipped = of("skip");
+  const open = trackedSlugs().filter((s) => !S.decisions[s]).map((s) => bySlug.get(s));
+  const ideas = scores.filter((s) => !S.decisions[s.org.slug] && !S.tracked[s.org.slug]).slice(0, Math.max(0, 6 - open.length));
+  const group = (title, note, rows, empty) => `<section class="section"><div class="section-head"><h2>${title}</h2><span class="xs faint">${note}</span></div>
+    ${rows.length ? `<div class="card picks">${rows.map(pickRow).join("")}</div>` : `<p class="muted">${empty}</p>`}</section>`;
+  return `${hasProfile() ? "" : `<div class="callout note">${ic("info")}<span>The suggestions only use each org's history until you add your skills and interests.</span><span class="spacer"></span><a class="btn btn-primary btn-sm" href="/profile">Set up profile</a></div>`}
+    <p class="muted plan-lead">GSoC accepts ${MAX_PROPOSALS} proposals from each contributor. Pick up to ${MAX_PROPOSALS} targets to put real time into, keep one or two backups warm, and skip the rest so they stop taking attention.</p>
+    ${group("Targets", `${targets.length} of ${MAX_PROPOSALS}`, targets, "No targets yet. Choose from the suggestions below.")}
+    ${backups.length ? group("Backups", "", backups, "") : ""}
+    ${group("To decide", open.length ? "Tracked orgs first, then your best matches" : "Your best matches", [...open, ...ideas], "Nothing left to decide.")}
+    ${skipped.length ? group("Skipped", "Press Skip again to bring one back", skipped, "") : ""}
+    <p class="xs faint" style="margin-top:var(--s-4)">Suggestions weigh your fit score, how many of the last ${CTX.history.length} years the org was in GSoC, how many projects it takes, and your merged pull requests there. They are advice, not a chance of selection.</p>`;
+}
+
+function planMap() {
+  const rows = [...picks("target"), ...picks("backup")];
+  const u = ghUser(), connected = !!u && !u.invalid, deadline = milestones().find((m) => /Proposal Deadline/i.test(m.label));
+  if (!rows.length) return `<div class="card empty"><h3>No targets yet</h3>The map grows one branch for each org you mark as a target or a backup.<br><button class="btn btn-primary" data-act="view" data-key="plan" data-v="targets">Choose targets</button></div>`;
+  const state = (v) => (v >= 1 ? "full" : v > 0 ? "some" : "none");
+  return `${connected ? "" : `<div class="callout">${ic("github")}<span>Connect GitHub and the Code branch fills itself in from your pull requests.</span><span class="spacer"></span><a class="btn btn-sm" href="/github">Connect</a></div>`}
+    <div class="tree-root"><span class="mark">${ic("plan")}</span><b>GSoC ${DATA.targetYear}</b>${deadline && deadline.days >= 0 ? `<span class="muted">proposal deadline ${inDays(deadline.days)}</span>` : ""}</div>
+    <ul class="tree">${rows.map((slug) => { const r = readiness(slug), kind = S.decisions[slug];
+      return `<li><div class="node">
+          <button class="node-name" data-act="open" data-slug="${esc(slug)}"><span class="dot" style="background:var(--tag-${orgColor(slug)})"></span><span class="truncate">${esc(orgName(slug))}</span></button>
+          ${tag(kind === "target" ? "Target" : "Backup", kind === "target" ? "green" : "yellow")}${stageTag(slug)}
+          <span class="node-ready" title="Readiness ${r.score} of 100"><span class="meter ${fitBand(r.score)}"><i style="width:${r.score}%"></i></span><span class="num">${r.score}</span><span class="sr-only"> of 100 ready</span></span></div>
+        <ul>${r.leaves.map((l) => { const inner = `<span class="lf-dot ${state(l.v)}"></span><b>${l.name}</b><span class="lf-text truncate">${esc(l.text)}</span>`;
+          return `<li>${l.href ? `<a class="leaf" href="${l.href}">${inner}</a>` : `<button class="leaf" data-act="open" data-slug="${esc(slug)}" data-tab="${l.tab}">${inner}</button>`}</li>`; }).join("")}</ul></li>`; }).join("")}</ul>
+    <p class="xs faint" style="margin-top:var(--s-4)">The number is how prepared you are at that org: code counts for 35, plan and proposal 25 each, people 15. It is not a chance of selection.</p>`;
+}
+
+function viewPlan() {
+  const cur = currentPhase();
+  return `<div class="page-head">${pageIcon("plan")}<h1>Game plan</h1>
+      <p>${cur ? `You are in the ${esc(cur.name.toLowerCase())} phase${cur.state === "now" ? `, with ${cur.left} day${cur.left === 1 ? "" : "s"} left` : ""}. ` : ""}See the season, decide where to aim, and watch each target grow.</p></div>
+    <div class="row wrap" style="margin-bottom:var(--s-4)">${tabs("plan", [["season", "Season", "calendar"], ["targets", "Targets", "bookmark"], ["map", "Map", "plan"]])}</div>
+    ${ui.plan === "targets" ? planTargets() : ui.plan === "map" ? planMap() : planSeason()}`;
+}
+
+/** The phone's "More" sheet: every page that is not on the tab bar. */
+function openMore() {
+  const d = $("#dlg"), next = nextMilestone(), r = route();
+  d.classList.add("sheet");
+  d.innerHTML = `<div class="sheet-body"><div class="sheet-grip"></div>
+    ${next ? `<div class="sheet-next"><span class="muted">${esc(next.label)}</span><b>${inDays(next.days)}</b></div>` : ""}
+    <nav class="sheet-list" aria-label="More pages">${MORE.map(([k, label, icon]) =>
+      `<a class="sheet-item ${r === k ? "on" : ""}" href="/${k}"><span class="si-ic" style="background:var(--tag-${SECTION[k]}-bg);color:var(--tag-${SECTION[k]})">${ic(icon)}</span>${label}</a>`).join("")}
+      <a class="sheet-item ${r === "profile" ? "on" : ""}" href="/profile"><span class="si-ic" style="background:var(--tag-gray-bg);color:var(--tag-gray)">${ic("user")}</span>Profile</a>
+      <a class="sheet-item" href="/how-gsoc-works"><span class="si-ic" style="background:var(--tag-gray-bg);color:var(--tag-gray)">${ic("book")}</span>How GSoC works</a></nav></div>`;
+  d.showModal();
+}
+function renderTabbar(r) {
+  const inMore = MORE.some(([k]) => k === r) || r === "profile";
+  $("#tabbar").innerHTML = PRIMARY.map(([k, label, icon]) =>
+    `<a class="tb-item ${r === k ? "on" : ""}" href="/${k}" ${r === k ? 'aria-current="page"' : ""}>${ic(icon)}<span>${label === "Game plan" ? "Plan" : label}</span></a>`).join("")
+    + `<button class="tb-item ${inMore ? "on" : ""}" data-act="more-sheet" aria-haspopup="dialog">${ic("more")}<span>More</span></button>`;
+}
+
 // ------------------------------------------------------------ router
-const VIEWS = { home: viewHome, discover: viewDiscover, tracker: viewTracker, calendar: viewCalendar, outreach: viewOutreach, github: viewGithub, assistant: viewAssistant, proposals: viewProposals, profile: viewProfile };
+const VIEWS = { home: viewHome, plan: viewPlan, discover: viewDiscover, tracker: viewTracker, calendar: viewCalendar, outreach: viewOutreach, github: viewGithub, assistant: viewAssistant, proposals: viewProposals, profile: viewProfile };
 /** The current page, from the address: "/tracker" -> "tracker", "/" -> "". */
 const route = () => location.pathname.replace(/^\/+|\/+$/g, "").replace(/^index\.html$/, "");
 /** Move to another page of the app without reloading. */
-function go(path) { history.pushState(null, "", path); closePeek(); arrive(); }
+function go(path) { history.pushState(null, "", path); closePeek(); if ($("#dlg").open) $("#dlg").close(); arrive(); }
 /** Draw the page for the current address, cross-fading from the old one where the browser can. */
 function arrive() {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (document.startViewTransition && !calm && $("#view")) document.startViewTransition(() => render());
+  if (document.startViewTransition && !calm && $("#view")) {
+    // A transition that is cut short (a resize, a second click) rejects its promises; that is not an error.
+    const vt = document.startViewTransition(() => render());
+    vt.ready.catch(() => {}); vt.finished.catch(() => {});
+  }
   else render();
 }
 
@@ -927,6 +1115,7 @@ function render({ keepScroll = false } = {}) {
   ensureShell();
   if (r !== "profile") draft = null;
   renderSidebar(r);
+  renderTabbar(r);
   $("#crumb").textContent = PAGE_NAMES[r];
   if ($("#q").value !== ui.q) $("#q").value = ui.q;
   $("#view").classList.toggle("still", keepScroll);     // a redraw in place skips entrance motion
@@ -944,6 +1133,7 @@ function refresh() {
 
 // ------------------------------------------------------------ events
 document.addEventListener("click", (e) => {
+  if (e.target.matches?.("dialog.sheet")) { e.target.close(); return; }
   const t = e.target.closest("[data-act]"); if (!t) return;
   // A form control inside a clickable row or card acts on its own.
   if (e.target.closest("select, input, textarea") && !t.matches("select, input, textarea")) return;
@@ -965,6 +1155,15 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "view": ui[t.dataset.key] = v; refresh(); break;
+    case "more-sheet": openMore(); break;
+    case "decide": {
+      if (S.decisions[slug] === v) { setDecision(slug, null); refresh(); break; }   // pressing the chosen one again clears it
+      if (v === "target" && decided("target").filter((x) => x !== slug).length >= MAX_PROPOSALS) {
+        toast(`GSoC takes ${MAX_PROPOSALS} proposals, so ${MAX_PROPOSALS} targets is the limit. Move one to backup first.`); break; }
+      if (v !== "skip" && !S.tracked[slug]) track(slug, milestones());
+      setDecision(slug, v);
+      toast(v === "skip" ? `Skipping ${orgName(slug)}` : `${orgName(slug)} is a ${v}`); refresh(); break;
+    }
     case "more": ui.limit += 50; renderDiscoverBody(); break;
     case "clear": ui.q = ""; ui.cat = ""; ui.minYears = 0; $("#q").value = ""; refresh(); break;
     case "month": ui.month = v === "0" ? new Date(today().getFullYear(), today().getMonth(), 1) : new Date(ui.month.getFullYear(), ui.month.getMonth() + Number(v), 1); refresh(); break;
@@ -1096,6 +1295,7 @@ window.addEventListener("popstate", () => { closePeek(); arrive(); });
   for (const o of DATA.orgs) { o.recent = []; o.mentors = []; o.contacts = {}; }   // filled in by the details file
   CTX = prepare(DATA);
   recompute();
+  $("#dlg").addEventListener("close", () => $("#dlg").classList.remove("sheet"));
   save("tracked");
   // Old links used "#/page"; send them to the real address.
   const old = /^#\/([a-z]+)$/.exec(location.hash)?.[1];

@@ -14,7 +14,7 @@ const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
   // App pages are all served by index.html, as vercel.json does in production.
-  if (/^\/(home|discover|tracker|proposals|calendar|outreach|github|assistant|profile|welcome)\/?$/.test(path)) path = "/index.html";
+  if (/^\/(home|plan|discover|tracker|proposals|calendar|outreach|github|assistant|profile|welcome)\/?$/.test(path)) path = "/index.html";
   if (path.endsWith("/")) path += "index.html";
   // Locally, config.js comes straight from .env, so the committed file is never touched.
   if (path === "/config.js") {
