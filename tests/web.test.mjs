@@ -27,4 +27,17 @@ const url = "https://a.supabase.co";
 assert.equal(C.buildConfig({ SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" }).supabaseAnonKey, "sb_publishable_x");
 assert.throws(() => C.buildConfig({ SUPABASE_URL: url, SUPABASE_ANON_KEY: "sb_secret_x" }), /secret/);
 assert.throws(() => C.buildConfig({ SUPABASE_URL: url }), /both/);
+// Every file the app loads is preloaded, and nothing else is.
+const { readFileSync, readdirSync, existsSync } = await import("node:fs");
+const js = new URL("../web/js/", import.meta.url), wanted = new Set();
+(function follow(file) {
+  if (wanted.has(file)) return;
+  wanted.add(file);
+  const code = readFileSync(new URL(file, js), "utf8");
+  for (const m of code.matchAll(/(?:from|^import) "(\.{1,2}\/[^"]+)"/gm)) { const to = new URL(m[1], new URL(file, js)); if (to.href.startsWith(js.href)) { assert.ok(existsSync(to), `${file} imports a missing file: ${m[1]}`); follow(to.href.slice(js.href.length)); } }
+})("app.js");
+const preloaded = [...readFileSync(new URL("../web/index.html", import.meta.url), "utf8").matchAll(/modulepreload" href="\/js\/([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual([...preloaded].sort(), [...wanted].sort());
+const onDisk = readdirSync(js, { recursive: true }).filter((f) => f.endsWith(".js") && f !== "early.js").sort();
+assert.deepEqual(onDisk, [...wanted].sort(), "a file in web/js is not used");
 console.log("web ok");

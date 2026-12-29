@@ -3,6 +3,42 @@
 How OrgScout is put together, why it is fast, how it holds up with many users, and
 how Supabase fits in. Written to be read by someone new to this.
 
+## Finding your way around the code
+
+Start with `web/js/app.js`: it loads the data, draws the page and switches on syncing.
+Each file begins with a line saying what it is for.
+
+| Folder or file | What is in it |
+|---|---|
+| `web/js/pages/` | One file per page, with the same name as the page. Profile's resume and account cards, and the Ideas and Contributions tabs, have their own files |
+| `web/js/events/` | What happens on a click, a key press, typing or dragging |
+| `web/js/router.js` | Picks the page from the address, and draws it |
+| `web/js/shell.js` | The sidebar, top bar and phone tab bar |
+| `web/js/data.js` | The loaded organizations, their scores, and what the person is looking at |
+| `web/js/parts.js` | Small pieces of HTML used on several pages |
+| `web/js/season.js`, `advice.js` | The six phases of the year, and advice about one organization |
+| `web/js/peek.js`, `dialogs.js`, `palette.js` | The side panel, pop-ups, and quick jump |
+| `web/js/state.js` | Everything a person creates, and saving it in the browser |
+| `web/js/sync.js`, `github.js`, `assistant.js`, `resume.js`, `scoring.js` | Talking to Supabase, GitHub and Claude, reading resumes, and the fit score. None of these draw anything |
+| `orgscout/` | Python: fetches the GSoC archive, scores, and writes the public pages |
+
+**How a click works.** The Track button is `<button data-act="track" data-slug="zulip">`.
+`events/clicks.js` hears the click, finds `case "track"`, calls `track()` in `state.js`,
+which saves it, and then calls `refresh()`, which draws the page again.
+
+**To add a button:** give it a `data-act` name in the page's file, and add a case with that
+name in `events/clicks.js`.
+
+**To add a page:** make `web/js/pages/yours.js` with a function that returns HTML, then add it
+to `VIEWS` in `router.js`, `NAV` and `PAGE_NAMES` in `shell.js`, `SECTION` and `ICON` in
+`parts.js`, the preload list in `web/index.html`, and the page list in `vercel.json` and
+`tools/serve.mjs`.
+
+**Two rules.** Put `esc()` around any text that came from a person or an organization before
+it goes into HTML. And change shared values through their setter in `data.js`.
+
+Code style is Prettier with `.prettierrc`. Run `npm test` before you commit.
+
 ## The short version
 
 OrgScout has three parts, and only one of them ever needs a server.

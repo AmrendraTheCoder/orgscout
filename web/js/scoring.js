@@ -32,7 +32,14 @@ export function normalize(tag, aliases) {
   const raw = String(tag).trim().toLowerCase();
   if (!raw) return [];
   if (aliases[raw]) return [aliases[raw]];
-  return [...new Set(raw.split(SPLIT).filter(Boolean).map((p) => aliases[p] || p))];
+  return [
+    ...new Set(
+      raw
+        .split(SPLIT)
+        .filter(Boolean)
+        .map((p) => aliases[p] || p),
+    ),
+  ];
 }
 
 /** Exact tag, or a whole word inside a multi-word tag. */
@@ -51,8 +58,16 @@ export function profileFromJSON(d, aliases) {
     const w = Math.max(1, Math.min(3, parseInt(w0, 10) || 1));
     for (const tok of normalize(k, aliases)) skills[tok] = Math.max(w, skills[tok] || 0);
   }
-  const canon = (xs) => [...new Set((Array.isArray(xs) ? xs : []).filter((x) => typeof x === "string").flatMap((x) => normalize(x, aliases)))].sort();
-  const size = String(d.project_size || "").trim().toLowerCase() || null;
+  const canon = (xs) =>
+    [
+      ...new Set(
+        (Array.isArray(xs) ? xs : []).filter((x) => typeof x === "string").flatMap((x) => normalize(x, aliases)),
+      ),
+    ].sort();
+  const size =
+    String(d.project_size || "")
+      .trim()
+      .toLowerCase() || null;
   return {
     name: typeof d.name === "string" ? d.name : "",
     skills,
@@ -76,8 +91,7 @@ export function prepare(data) {
     const slots = Object.values(o.slots);
     o._avg = slots.length ? slots.reduce((a, b) => a + b, 0) / slots.length : 0;
     o._capacity = slots.length ? Math.min(1, Math.log1p(o._avg) / Math.log1p(20)) : 0;
-    o._reliability = weightSum
-      ? o.years.reduce((a, y) => a + (yearWeight.get(y) || 0), 0) / weightSum : 0;
+    o._reliability = weightSum ? o.years.reduce((a, y) => a + (yearWeight.get(y) || 0), 0) / weightSum : 0;
     o._past = o.years.filter((y) => y !== data.targetYear);
     o._confirmed = o.years.includes(data.targetYear);
     o._credit = new Map();
@@ -93,7 +107,9 @@ function projectCredit(org, term, field) {
   if (org._n) {
     const vocab = field === 0 ? org.pt : org.pp;
     const hit = new Set();
-    vocab.forEach((t, i) => { if (matchesTag(term, t)) hit.add(i); });
+    vocab.forEach((t, i) => {
+      if (matchesTag(term, t)) hit.add(i);
+    });
     if (hit.size) {
       let n = 0;
       for (const p of org.pj) if (p[field].some((i) => hit.has(i))) n++;
@@ -109,11 +125,14 @@ export function scoreOrg(org, profile, ctx) {
   let skill = 0;
   const ms = [];
   if (skillEntries.length) {
-    let got = 0, total = 0;
+    let got = 0,
+      total = 0;
     for (const [s, w] of skillEntries) {
       total += w;
-      if (matchesAny(s, org.tech)) { got += w; ms.push(s); }
-      else {
+      if (matchesAny(s, org.tech)) {
+        got += w;
+        ms.push(s);
+      } else {
         const c = projectCredit(org, s, 0);
         got += w * c;
         if (c >= MIN_SHOWN_CREDIT) ms.push(s + "*");
@@ -128,7 +147,8 @@ export function scoreOrg(org, profile, ctx) {
     let got = 0;
     for (const i of profile.interests) {
       if (matchesAny(i, org._own) || new RegExp("\\b" + reEscape(i) + "\\b").test(org._text)) {
-        got += 1; mi.push(i);
+        got += 1;
+        mi.push(i);
       } else {
         const c = projectCredit(org, i, 1);
         got += c;
@@ -156,8 +176,7 @@ export function scoreOrg(org, profile, ctx) {
   }
   if (avoided.length) reasons.push("Stack includes " + avoided.join(", ") + " (avoided)");
 
-  return { org, total: Math.round(total * 10) / 10, parts, ms, mi, avoided,
-           confirmed: org._confirmed, reasons };
+  return { org, total: Math.round(total * 10) / 10, parts, ms, mi, avoided, confirmed: org._confirmed, reasons };
 }
 
 /** Every org scored and sorted. Once the target year is announced, only its orgs. */
@@ -168,7 +187,6 @@ export function rank(ctx, profile, { onlyConfirmed = null } = {}) {
     if (only && !org._confirmed) continue;
     out.push(scoreOrg(org, profile, ctx));
   }
-  out.sort((a, b) => b.total - a.total
-    || a.org.name.toLowerCase().localeCompare(b.org.name.toLowerCase()));
+  out.sort((a, b) => b.total - a.total || a.org.name.toLowerCase().localeCompare(b.org.name.toLowerCase()));
   return out;
 }

@@ -12,11 +12,14 @@ npm test --silent
 BEFORE="$(vercel inspect "$SITE" 2>&1 | grep -oE 'https://orgscout-[a-z0-9]+-[a-z0-9-]+\.vercel\.app' | head -1)"
 echo "Live now: ${BEFORE:-unknown}"
 vercel deploy --prod --yes >/dev/null
-for try in 1 2 3 4 5; do
-  sleep 5
-  if curl -fsS -m 15 "$SITE/js/app.js" | cmp -s - web/js/app.js; then break; fi
-done
-if curl -fsS -m 15 "$SITE/js/app.js" | cmp -s - web/js/app.js && node tools/health.mjs "$SITE"; then
+# Live means every script and stylesheet on the site is the one in this commit.
+live() {
+  for f in $(git ls-files web/js web/css); do
+    curl -fsS -m 15 "$SITE/${f#web/}" | cmp -s - "$f" || return 1
+  done
+}
+for try in 1 2 3 4 5; do sleep 5; if live; then break; fi; done
+if live && node tools/health.mjs "$SITE"; then
   echo "Released $(git rev-parse --short HEAD)."
 else
   echo "The new version failed its check."
