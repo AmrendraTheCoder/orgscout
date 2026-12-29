@@ -7,5 +7,6 @@ const key = readdirSync(web).map((f) => /^([a-f0-9]{32})\.txt$/.exec(f)?.[1]).fi
 const urlList = [...readFileSync(new URL("sitemap.xml", web), "utf8").matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
 const res = await fetch("https://api.indexnow.org/indexnow", { method: "POST", signal: AbortSignal.timeout(20000), headers: { "Content-Type": "application/json; charset=utf-8" },
   body: JSON.stringify({ host, key, keyLocation: `https://${host}/${key}.txt`, urlList }) });
-console.log(`${urlList.length} pages sent, answer ${res.status}`);
+const said = (await res.text()).slice(0, 300);
+console.log(res.ok ? `${urlList.length} pages accepted (${res.status})` : `Not accepted (${res.status}): ${said}`);
 process.exit(res.ok ? 0 : 1);
