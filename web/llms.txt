@@ -6,13 +6,17 @@
 
 - [Organizations](https://orgscout.vercel.app/orgs): every GSoC organization with years taken part, projects per year and technologies
 - [GSoC 2027 timeline](https://orgscout.vercel.app/gsoc-timeline): all key dates, including the proposal deadline
+- [GSoC statistics](https://orgscout.vercel.app/gsoc-statistics): projects per year, most used technologies, project sizes, largest organizations and return rates, with a CSV
+- [Organizations by technology and topic](https://orgscout.vercel.app/gsoc): [Python](https://orgscout.vercel.app/gsoc/python), [C++](https://orgscout.vercel.app/gsoc/c-plus-plus), [JavaScript](https://orgscout.vercel.app/gsoc/javascript), [C](https://orgscout.vercel.app/gsoc/c), [Java](https://orgscout.vercel.app/gsoc/java), [Go](https://orgscout.vercel.app/gsoc/go), [Rust](https://orgscout.vercel.app/gsoc/rust), [TypeScript](https://orgscout.vercel.app/gsoc/typescript), [React](https://orgscout.vercel.app/gsoc/react), [Node.js](https://orgscout.vercel.app/gsoc/nodejs), [Django](https://orgscout.vercel.app/gsoc/django), [PyTorch](https://orgscout.vercel.app/gsoc/pytorch), [Docker](https://orgscout.vercel.app/gsoc/docker), [Kubernetes](https://orgscout.vercel.app/gsoc/kubernetes), [Android](https://orgscout.vercel.app/gsoc/android), [Flutter](https://orgscout.vercel.app/gsoc/flutter), [Kotlin](https://orgscout.vercel.app/gsoc/kotlin), [PHP](https://orgscout.vercel.app/gsoc/php), [Ruby](https://orgscout.vercel.app/gsoc/ruby), [Machine learning and AI](https://orgscout.vercel.app/gsoc/machine-learning), [Web development](https://orgscout.vercel.app/gsoc/web-development), [Security](https://orgscout.vercel.app/gsoc/security), [Cloud and DevOps](https://orgscout.vercel.app/gsoc/cloud), [Data science](https://orgscout.vercel.app/gsoc/data-science), [Robotics](https://orgscout.vercel.app/gsoc/robotics), [Graphics](https://orgscout.vercel.app/gsoc/graphics), [Compilers and languages](https://orgscout.vercel.app/gsoc/compilers), [Operating systems](https://orgscout.vercel.app/gsoc/operating-systems), [Bioinformatics](https://orgscout.vercel.app/gsoc/bioinformatics), [Education](https://orgscout.vercel.app/gsoc/education)
+- [Organizations for beginners](https://orgscout.vercel.app/gsoc-organizations-for-beginners): steady organizations chosen by four stated checks
 - [How GSoC works](https://orgscout.vercel.app/how-gsoc-works): eligibility, the two-proposal limit, who selects, stipends, why proposals are rejected, and year-by-year numbers from the archive
 - [Organization pages](https://orgscout.vercel.app/orgs/python-software-foundation): one page per organization at https://orgscout.vercel.app/orgs/<slug>, with history, technologies, recent projects and common questions
+- [About](https://orgscout.vercel.app/about): who makes OrgScout, data sources, method and privacy
 - [The app](https://orgscout.vercel.app/): personal ranking, tracker, calendar, outreach and GitHub
 
 ## Data
 
-- [Dataset (JSON)](https://orgscout.vercel.app/data/orgscout.json): all organizations with years, accepted projects per year, technologies, topics, links and the GSoC 2027 milestones
+- [Dataset (JSON)](https://orgscout.vercel.app/data/orgscout.json): all organizations with years, completed projects per year, technologies, topics, links and the GSoC 2027 milestones
 - [Per-organization details (JSON)](https://orgscout.vercel.app/data/orgscout-details.json): recent projects, recent mentors and community links, keyed by slug
 - Source: the public Google Summer of Code API at https://summerofcode.withgoogle.com
 
@@ -21,7 +25,7 @@
 - Score = 45% skill match + 20% interest match + 20% reliability + 15% capacity, out of 100
 - Skill match: weighted share of the person's skills the organization uses. A skill found only in past projects counts up to 70%, scaled by the share of projects using it
 - Reliability: years accepted in recent programs, with recent years weighted more
-- Capacity: average accepted projects per year on a log scale; 20 or more a year scores full marks
+- Capacity: average completed projects per year on a log scale; 20 or more a year scores full marks
 - Technologies the person wants to avoid halve the score
 
 ## For agents

@@ -4,7 +4,7 @@ import { S, store, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, a
          openTasks, tasksFor, toIcs, orgColor, MAX_PROPOSALS, PROPOSAL_STATUS, PROPOSAL_SECTIONS, addProposal, updateProposal,
          removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace, setDecision, decided, IDEA_CHECKS, addIdea, updateIdea, removeIdea, cycleIdeaCheck } from "./state.js";
 import { parseSource, loadGithub, cachedGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
-import { $, $$, esc, safeUrl, cap, ic, tag, fit, fitBand, toast, download } from "./ui.js";
+import { LOGO, $, $$, esc, safeUrl, cap, ic, tag, fit, fitBand, toast, download } from "./ui.js";
 import { account, syncEnabled, initSync, syncNow, choose, loadHistory, restoreVersion, signInWithGithub, signInWithEmail, signOut, deleteSynced, loadMethods, summary, localSummary } from "./sync.js";
 import { readResume, findTerms, structure, toDetails, githubUser } from "./resume.js";
 import { MODELS, TOOLS, readResumeWithClaude, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
@@ -80,7 +80,7 @@ function viewLanding() {
   ];
   return `<div class="lp">
     <header class="lp-nav">
-      <a class="sb-ws" href="/welcome" style="padding:0"><span class="mark">O</span>OrgScout</a>
+      <a class="sb-ws" href="/welcome" style="padding:0">${LOGO}OrgScout</a>
       <nav aria-label="Main"><a href="/discover">Organizations</a><a href="/calendar">Timeline</a><a href="/outreach">Outreach guide</a></nav>
       <span class="spacer"></span>
       <a class="btn btn-primary" href="${cta[0]}">${cta[1]}</a>
@@ -100,8 +100,13 @@ function viewLanding() {
         <td class="hide-sm muted num">${s.org._past.length} of ${CTX.history.length} years</td></tr>`).join("")}</tbody></table></div>
     </div>
     <section class="lp-feats">${feats.map(([i, h, p]) => `<div class="lp-feat"><div class="ic">${ic(i)}</div><div><h3>${h}</h3><p>${p}</p></div></div>`).join("")}</section>
+    <section class="lp-more">
+      <div><h2>Find organizations by technology</h2><p>${[["python", "Python"], ["javascript", "JavaScript"], ["c-plus-plus", "C++"], ["java", "Java"], ["go", "Go"], ["rust", "Rust"], ["typescript", "TypeScript"], ["machine-learning", "machine learning and AI"], ["web-development", "web development"], ["security", "security"]].map(([u, t]) => `<a href="/gsoc/${u}">${t}</a>`).join(", ")} and <a href="/gsoc">more</a>.</p></div>
+      <div><h2>New to open source?</h2><p>Start with <a href="/gsoc-organizations-for-beginners">steady GSoC organizations for beginners</a>, read <a href="/how-gsoc-works">how GSoC selection works</a>, and check <a href="/gsoc-timeline">every GSoC ${DATA.targetYear} date</a>. You can submit two proposals, and contributing before you apply matters most.</p></div>
+      <div><h2>Based on real data</h2><p>Rankings use ${total.toLocaleString("en-US")} completed projects. See the <a href="/gsoc-statistics">GSoC statistics</a>: projects per year, the most used languages, and how many organizations return. <a href="/about">About OrgScout</a> explains the method and what happens to your data.</p></div>
+    </section>
     <footer class="lp-foot"><span>OrgScout is an independent tool, not affiliated with Google. Your data stays in your browser${syncEnabled ? " unless you sign in to sync it" : ""}.</span>
-      <span><a class="link" href="/orgs">All organizations</a> · <a class="link" href="/gsoc-timeline">GSoC ${DATA.targetYear} timeline</a></span>
+      <span><a class="link" href="/orgs">All organizations</a> · <a class="link" href="/gsoc-statistics">Statistics</a> · <a class="link" href="/about">About and privacy</a></span>
       <span>Data from summerofcode.withgoogle.com, updated ${fmt(new Date(DATA.generatedAt * 1000), { day: "numeric", month: "short", year: "numeric" })}</span></footer>
   </div>`;
 }
@@ -143,7 +148,7 @@ function renderSidebar(r) {
   const name = (S.profile?.name || "").trim();
   const tr = trackedSlugs();
   $("#sidebar").innerHTML = `
-    <a class="sb-ws" href="/welcome"><span class="mark">O</span>OrgScout<small>GSoC ${DATA.targetYear}</small></a>
+    <a class="sb-ws" href="/welcome">${LOGO}OrgScout<small>GSoC ${DATA.targetYear}</small></a>
     <button class="sb-item sb-jump" data-act="palette">${ic("discover")}<span>Quick jump</span><span class="count kbd">${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span></button>
     <nav class="sb-nav" aria-label="Main">${NAV.map(([k, label, icon]) =>
       `${NAV_GROUP[k] ? `<div class="sb-group">${NAV_GROUP[k]}</div>` : ""}<a class="sb-item ${r === k ? "on" : ""}" href="/${k}"><span style="color:var(--tag-${SECTION[k]});display:flex">${ic(icon)}</span><span>${label}</span>${k === "tracker" && tr.length ? `<span class="count">${tr.length}</span>` : ""}${k === "proposals" && S.proposals.length ? `<span class="count">${S.proposals.length}</span>` : ""}</a>`).join("")}
@@ -242,7 +247,7 @@ function renderDiscoverBody() {
       <div class="row small muted"><span class="truncate">${s.org._past.length} yr · ~${Math.round(s.org._avg)} projects/yr</span><span class="spacer"></span>${trackBtn(s.org.slug)}</div></article>`).join("")}</div>` + more;
     return;
   }
-  el.innerHTML = count + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="t-num hide-sm">#</th><th>Organization</th><th>Fit</th><th class="hide-md">Why</th><th class="t-num hide-sm">Years</th><th class="t-num hide-sm">Projects/yr</th><th></th></tr></thead>
+  el.innerHTML = count + `<div class="tbl-wrap panel"><table class="tbl"><thead><tr><th class="t-num hide-sm">#</th><th>Organization</th><th>Fit</th><th class="hide-md">Why</th><th class="t-num hide-sm">Years</th><th class="t-num hide-sm">Projects/yr</th><th></th></tr></thead>
     <tbody>${shown.map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
       <td class="t-num faint hide-sm">${bySlug.get(s.org.slug).rank}</td>
       <td><div class="t-main truncate" style="max-width:560px">${esc(s.org.name)}${s.confirmed ? " " + tag(String(DATA.targetYear), "green") : ""}</div><div class="t-sub truncate" style="max-width:560px">${esc(s.org.tagline)}</div></td>
@@ -260,7 +265,7 @@ function viewTracker() {
     ${ui.tracker === "contributions" ? `<button class="btn btn-sm" data-act="new-contrib">${ic("plus")}Log a contribution</button>` : `<a class="btn btn-sm" href="/discover">${ic("plus")}Add organization</a>`}</div>`;
   if (ui.tracker === "contributions") return head + tools + contributionsHtml(tr);
   if (ui.tracker === "table") {
-    return head + tools + `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th>Stage</th><th>Fit</th><th>Progress</th><th class="hide-sm">Next step</th><th class="hide-sm">Due</th><th class="t-num hide-md">People</th></tr></thead><tbody>${tr.map((slug) => {
+    return head + tools + `<div class="tbl-wrap panel"><table class="tbl"><thead><tr><th>Organization</th><th>Stage</th><th>Fit</th><th>Progress</th><th class="hide-sm">Next step</th><th class="hide-sm">Due</th><th class="t-num hide-md">People</th></tr></thead><tbody>${tr.map((slug) => {
       const s = bySlug.get(slug), p = progress(slug);
       return `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(slug)}" data-tab="plan"><td class="t-main"><span class="row"><span class="dot" style="background:var(--tag-${orgColor(slug)})"></span>${esc(s.org.name)}</span></td><td>${stageSelect(slug)}</td><td>${fit(s.total)}</td>
         <td><span class="meter"><i style="width:${p.all ? (p.done / p.all) * 100 : 0}%"></i></span> <span class="small muted num">${p.done}/${p.all}</span></td>
@@ -273,7 +278,7 @@ function viewTracker() {
     return `<div class="col" data-stage="${esc(st.id)}" data-color="${st.color}" style="--c-bg:var(--tag-${st.color}-bg)"><div class="col-head">${tag(st.label, st.color)}<span class="n num">${list.length}</span></div>
       ${list.map((slug) => { const s = bySlug.get(slug), p = progress(slug);
         return `<article class="card kcard" style="--c:var(--tag-${orgColor(slug)})" draggable="true" data-act="open" data-slug="${esc(slug)}" data-tab="plan" tabindex="0">
-          <div class="row"><h3 class="truncate">${esc(s.org.name)}</h3></div>
+          <div class="row"><span class="dot"></span><h3 class="truncate">${esc(s.org.name)}</h3></div>
           <div class="row">${fit(s.total)}<span class="spacer"></span><span class="xs muted num">${p.done}/${p.all} steps</span></div>
           ${p.next ? `<div class="k-next truncate">${esc(p.next.title)}${p.next.due ? ` · ${relDay(p.next.due)}` : ""}</div>` : ""}</article>`; }).join("")
         || `<div class="col-empty">No organizations</div>`}</div>`;
@@ -373,7 +378,7 @@ function viewOutreach() {
   const people = S.contacts.filter((c) => bySlug.has(c.slug));
   const known = new Set(people.map((c) => c.slug + "|" + c.name.toLowerCase()));
   const mentors = tr.flatMap((slug) => bySlug.get(slug).org.mentors.slice(0, 6).filter((m) => !known.has(slug + "|" + m.n.toLowerCase())).map((m) => ({ slug, ...m })));
-  return head + (people.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Organization</th><th class="hide-sm">Where</th><th>Status</th><th class="hide-sm">Last contact</th><th class="hide-md">Notes</th><th></th></tr></thead><tbody>${people.map((c) => `<tr>
+  return head + (people.length ? `<div class="tbl-wrap panel"><table class="tbl"><thead><tr><th>Name</th><th>Organization</th><th class="hide-sm">Where</th><th>Status</th><th class="hide-sm">Last contact</th><th class="hide-md">Notes</th><th></th></tr></thead><tbody>${people.map((c) => `<tr>
       <td><div class="t-main">${esc(c.name)}</div>${c.role ? `<div class="t-sub">${esc(c.role)}</div>` : ""}</td>
       <td>${orgTag(c.slug, "people")}</td>
       <td class="hide-sm muted">${esc(c.where || "–")}</td>
@@ -384,7 +389,7 @@ function viewOutreach() {
     : `<div class="card empty"><h3>No one logged yet</h3>Add the mentors and maintainers you talk to, and keep track of who replied.<br><button class="btn btn-primary" data-act="new-contact">Add person</button></div>`)
     + (mentors.length ? `<section class="section"><div class="section-head"><h2>Recent mentors at your organizations</h2></div>
       <p class="small muted" style="margin-bottom:var(--s-3)">Names come from the public GSoC project archive. Start in the organization's public channel, then add people here once you are in touch.</p>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mentor</th><th>Organization</th><th class="t-num">Projects</th><th class="t-num hide-sm">Last year</th><th></th></tr></thead><tbody>${mentors.map((m) => `<tr>
+      <div class="tbl-wrap panel"><table class="tbl"><thead><tr><th>Mentor</th><th>Organization</th><th class="t-num">Projects</th><th class="t-num hide-sm">Last year</th><th></th></tr></thead><tbody>${mentors.map((m) => `<tr>
         <td class="t-main">${esc(m.n)}</td><td class="muted">${esc(orgName(m.slug))}</td><td class="t-num muted">${m.c}</td><td class="t-num muted hide-sm">${m.y}</td>
         <td style="text-align:right"><button class="btn btn-sm" data-act="add-mentor" data-slug="${esc(m.slug)}" data-name="${esc(m.n)}">${ic("plus")}Add</button></td></tr>`).join("")}</tbody></table></div></section>`
     : tr.length ? "" : `<p class="small muted" style="margin-top:var(--s-4)">Track an organization to see who mentored its recent projects.</p>`);
@@ -412,7 +417,7 @@ async function fillGh(slug, force = false) {
           <a href="${safeUrl(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a><span class="meta">${esc(i.repo)} · updated ${ago(i.updated)} · ${i.comments} comment${i.comments === 1 ? "" : "s"}</span></div>`).join("")
           || `<p class="small muted">No open issues labelled “good first issue”. Ask in the community chat where newcomers should start.</p>`}</div>
         <div><h4>${src.repo ? "Repository" : "Recently active repositories"}</h4>${d.repos.map((r) => `<div class="gh-item">
-          <a href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="meta">${[r.lang, `pushed ${ago(r.pushed)}`, `${r.stars.toLocaleString("en-US")} stars`, `${r.issues} open issues`].filter(Boolean).map(esc).join(" · ")}</span></div>`).join("")
+          <a href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="meta">${[r.lang, `pushed ${ago(r.pushed)}`, `${r.stars.toLocaleString("en-US")} star${r.stars === 1 ? "" : "s"}`, `${r.issues} open issue${r.issues === 1 ? "" : "s"}`].filter(Boolean).map(esc).join(" · ")}</span></div>`).join("")
           || `<p class="small muted">No public repositories found.</p>`}</div>
         ${d.mine ? `<div><h4>Your pull requests${d.mine.total ? ` · ${d.mine.total}` : ""}</h4>${d.mine.prs.map((pr) => `<div class="gh-item">
           <a href="${safeUrl(pr.url)}" target="_blank" rel="noopener">${esc(pr.title)}</a><span class="meta">${tag(pr.state, { merged: "purple", open: "green" }[pr.state] || "red")} ${esc(pr.repo)} · updated ${ago(pr.updated)}</span></div>`).join("")
@@ -508,7 +513,7 @@ function contributionsHtml(tr) {
   const recent = [...rows.flatMap((r) => (r.gh?.prs || []).map((p) => ({ slug: r.slug, title: p.title, url: p.url, date: p.updated.slice(0, 10), kind: `pull request, ${p.state}` }))),
     ...S.contribs.filter((c) => bySlug.has(c.slug)).map((c) => ({ ...c, kind: "logged by hand", manual: true }))].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
   return `${connected ? "" : `<div class="callout note" style="margin-bottom:var(--s-3)">${ic("info")}<span>Connect GitHub to count your pull requests and issues automatically. Until then, log contributions by hand.</span><span class="spacer"></span><a class="btn btn-sm" href="/github">Connect GitHub</a></div>`}
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th class="t-num">Merged PRs</th><th class="t-num">Open PRs</th><th class="t-num hide-sm">Issues opened</th><th class="t-num hide-sm">Logged by hand</th><th class="hide-sm">Last contribution</th><th></th></tr></thead>
+    <div class="tbl-wrap panel"><table class="tbl"><thead><tr><th>Organization</th><th class="t-num">Merged PRs</th><th class="t-num">Open PRs</th><th class="t-num hide-sm">Issues opened</th><th class="t-num hide-sm">Logged by hand</th><th class="hide-sm">Last contribution</th><th></th></tr></thead>
     <tbody>${rows.map((r) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(r.slug)}" data-tab="github">
       <td class="t-main"><span class="row"><span class="dot" style="background:var(--tag-${orgColor(r.slug)})"></span>${esc(orgName(r.slug))}</span></td>
       <td class="t-num">${cell(r, "merged")}</td><td class="t-num">${cell(r, "open")}</td><td class="t-num hide-sm">${cell(r, "issues")}</td>
@@ -541,13 +546,13 @@ function viewProposals() {
   if (!list.length) return head + `<div class="card empty"><h3>No proposals yet</h3>Start one when you have picked a project idea with an organization you track. It gives you the section checklist from Google's contributor guide.<br>
     <button class="btn btn-primary" data-act="new-proposal">New proposal</button></div>`;
   return head + `<div class="stack" style="gap:var(--s-4);max-width:920px">${list.map((p) => {
-    const done = PROPOSAL_SECTIONS.filter(([k]) => p.checks[k]).length, st = PROPOSAL_STATUS.find((x) => x.id === p.status) || PROPOSAL_STATUS[0];
-    return `<article class="card" style="border-left:3px solid var(--tag-${orgColor(p.slug)})"><div class="gh-head">${orgTag(p.slug, "overview")}<h3 class="truncate">${esc(p.title)}</h3><span class="spacer"></span>
+    const done = PROPOSAL_SECTIONS.filter(([k]) => p.checks[k]).length;
+    return `<article class="card"><div class="gh-head">${orgTag(p.slug, "overview")}<h3 class="truncate">${esc(p.title)}</h3><span class="spacer"></span>
         ${safeUrl(p.link) ? `<a class="btn btn-ghost btn-sm" href="${safeUrl(p.link)}" target="_blank" rel="noopener">Open draft${ic("ext")}</a>` : `<button class="btn btn-ghost btn-sm" data-act="proposal-link" data-id="${esc(p.id)}">Add draft link</button>`}
         <button class="btn-icon" data-act="proposal-del" data-id="${esc(p.id)}" aria-label="Delete proposal">${ic("trash")}</button></div>
       <div class="gh-cols"><div><h4>Sections · ${done} of ${PROPOSAL_SECTIONS.length}</h4><span class="meter wide ${done === PROPOSAL_SECTIONS.length ? "strong" : "good"}" style="margin-bottom:var(--s-2)"><i style="width:${(done / PROPOSAL_SECTIONS.length) * 100}%"></i></span>
           <div class="tasks">${PROPOSAL_SECTIONS.map(([k, label]) => `<label class="task ${p.checks[k] ? "done" : ""}" style="grid-template-columns:16px minmax(0,1fr);cursor:pointer"><input type="checkbox" class="check" data-pcheck="${esc(p.id)}" data-k="${k}" ${p.checks[k] ? "checked" : ""}><span class="t-title">${label}</span></label>`).join("")}</div></div>
-        <div><h4>Status</h4><div class="row" style="margin-bottom:var(--s-4)"><select class="select select-inline" data-change="proposal-status" data-id="${esc(p.id)}" aria-label="Status">${PROPOSAL_STATUS.map((x) => `<option value="${esc(x.id)}" ${p.status === x.id ? "selected" : ""}>${x.label}</option>`).join("")}</select>${tag(st.label, st.color)}${p.size ? tag(p.size, "gray") : ""}</div>
+        <div><h4>Status</h4><div class="row" style="margin-bottom:var(--s-4)"><select class="select select-inline" data-change="proposal-status" data-id="${esc(p.id)}" aria-label="Status">${PROPOSAL_STATUS.map((x) => `<option value="${esc(x.id)}" ${p.status === x.id ? "selected" : ""}>${x.label}</option>`).join("")}</select>${p.size ? tag(`${cap(p.size)} project`, "gray") : ""}</div>
           <div class="section-head" style="margin-bottom:var(--s-1)"><h4 style="margin:0">Mentor feedback · ${p.feedback.length}</h4><button class="btn btn-ghost btn-sm" data-act="new-feedback" data-id="${esc(p.id)}">${ic("plus")}Add</button></div>
           ${p.feedback.length ? p.feedback.map((f) => `<div class="gh-item" style="grid-template-columns:minmax(0,1fr) auto;display:grid;align-items:start"><span><span>${esc(f.note)}</span><span class="meta" style="display:block">${esc(f.from || "Mentor")} · ${relDay(f.date)}</span></span>
             <button class="btn-icon" data-act="feedback-del" data-id="${esc(p.id)}" data-fid="${esc(f.id)}" aria-label="Remove">${ic("x")}</button></div>`).join("")
@@ -675,7 +680,9 @@ function viewAssistant() {
       <ul class="checks" style="margin-top:var(--s-3)">
         <li>${ic("info")}<span>The key is stored in this browser only and sent only to api.anthropic.com. OrgScout has no server and never sees it.</span></li>
         <li>${ic("info")}<span>Your questions, and the profile, tracker and notes it looks up to answer them, are sent to Anthropic from your browser.</span></li>
-        ${ui.aiError ? `<li class="bad">${ic("x")}<span>${esc(ui.aiError)}</span></li>` : ""}</ul></div>`;
+        ${ui.aiError ? `<li class="bad">${ic("x")}<span>${esc(ui.aiError)}</span></li>` : ""}</ul></div>
+      <section class="section" style="max-width:820px"><div class="section-head"><h2>What you can ask</h2></div>
+        <div class="asks">${PROMPTS.map((p) => `<button class="card" data-act="ai-connect">${ic("chat")}<span>${esc(p)}</span></button>`).join("")}</div></section>`;
   }
   return head + `<div class="page-tools"><select class="select" data-change="ai-model" aria-label="Model">${MODELS.map((m) => `<option value="${esc(m.id)}" ${aiModel() === m.id ? "selected" : ""}>${m.label}: ${m.note}</option>`).join("")}</select>
       <span class="spacer"></span>${chat.items.length ? `<button class="btn btn-sm" data-act="ai-new">${ic("plus")}New chat</button>` : ""}
@@ -917,7 +924,7 @@ function renderPeek() {
         if (c.some((y) => (S.profile?.avoid || []).some((k) => matchesTag(k, y)))) return tag("avoid: " + t, "red");
         return c.some((y) => mine.some((k) => matchesTag(k, y))) ? srTag("your skill", t, "blue") : tag(t); }).join("")}</div></div>
       <div class="pk-sec"><h3>Topics</h3><div class="tags">${[...o.topics, ...o.cats].map((t) => tag(t, s.mi.some((m) => matchesTag(m.replace(/\*$/, ""), t)) ? "purple" : "gray")).join("")}</div></div>
-      <div class="pk-sec"><h3>Accepted projects per year</h3><div class="years">${DATA.years.map((y) => { const on = o.years.includes(y), n = o.slots[y] || 0;
+      <div class="pk-sec"><h3>Completed projects per year</h3><div class="years">${DATA.years.map((y) => { const on = o.years.includes(y), n = o.slots[y] || 0;
         return `<div class="${on ? "" : "off"}"><span>${on ? n : "–"}</span><i style="height:${on ? Math.max(4, (n / smax) * 100) : 3}%"></i><span>${y}</span></div>`; }).join("")}</div></div>
       ${o.recent.length ? `<div class="pk-sec"><h3>Recent projects</h3><div class="plist">${o.recent.map((p) => `<div><span class="muted num">${p.y}</span>
         <span>${safeUrl(p.u) ? `<a class="link" href="${safeUrl(p.u)}" target="_blank" rel="noopener">${esc(p.t)}</a>` : esc(p.t)}</span><span class="muted">${esc(p.s || "")}</span></div>`).join("")}</div></div>` : ""}`;
@@ -1285,7 +1292,7 @@ function paletteGo(i) {
 function render({ keepScroll = false } = {}) {
   const r = route(), y = window.scrollY;
   if (r === "" && (hasProfile() || trackedSlugs().length)) { history.replaceState(null, "", "/home"); return render(); }
-  document.title = VIEWS[r] ? `${PAGE_NAMES[r]} · OrgScout` : "OrgScout: find your GSoC organization and follow a plan to get in";
+  document.title = VIEWS[r] ? `${PAGE_NAMES[r]} · OrgScout` : `OrgScout: find the right GSoC ${DATA.targetYear} organization for you`;
   if (!VIEWS[r]) {
     $("#app").innerHTML = viewLanding();
     window.scrollTo(0, 0);

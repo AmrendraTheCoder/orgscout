@@ -289,12 +289,12 @@ def test_site_writes_crawlable_pages(data_dir, tmp_path):
     ds = D.load(data_dir)
     ds.orgs["pyorg"].name = "Py <Org> & Co"
     n = W.build(ds, tmp_path, base="https://example.test/", updated=dt.date(2026, 12, 13))
-    assert n == 7
+    assert n == 11
     page = (tmp_path / "orgs" / "pyorg.html").read_text()
     assert "<h1>Py &lt;Org&gt; &amp; Co in Google Summer of Code</h1>" in page
     assert "<Org>" not in page.replace("&lt;Org&gt;", "")
     assert "3 of the 3 programs from 2024 to 2026" in page
-    assert "15 accepted projects in that time, about 5 a year" in page
+    assert "15 completed projects in that time, about 5 a year" in page
     assert '<link rel="canonical" href="https://example.test/orgs/pyorg">' in page
     assert '"@type": "FAQPage"' in page and "Not known yet." in page
     # every JSON-LD block parses
@@ -308,7 +308,7 @@ def test_site_writes_crawlable_pages(data_dir, tmp_path):
     timeline = (tmp_path / "gsoc-timeline.html").read_text()
     assert "30 March 2027" in timeline and "When is the GSoC 2027 proposal deadline?" in timeline
     sm = (tmp_path / "sitemap.xml").read_text()
-    assert sm.count("<url>") == 8 and "https://example.test/orgs/corg" in sm
+    assert sm.count("<url>") == 12 and "https://example.test/orgs/corg" in sm
     assert "Sitemap: https://example.test/sitemap.xml" in (tmp_path / "robots.txt").read_text()
     assert (tmp_path / "llms.txt").read_text().startswith("# OrgScout\n")
 
@@ -342,3 +342,36 @@ def test_cli_without_profile_exits(data_dir, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):
         main(["--data-dir", str(data_dir), "rank"])
+
+
+def test_search_pages(data_dir, tmp_path, monkeypatch):
+    from orgscout import hubs, site as W
+    monkeypatch.setattr(hubs, "MIN_ORGS", 1)
+    ds = D.load(data_dir)
+    W.build(ds, tmp_path)
+    found = hubs.hubs(ds)
+    assert found and all((tmp_path / "gsoc" / f"{s}.html").exists() for s in found)
+    slug, orgs = next(iter(found.items()))
+    page = (tmp_path / "gsoc" / f"{slug}.html").read_text()
+    assert f"/orgs/{orgs[0].slug}" in page and f"All {len(orgs)} organizations" in page
+    stats = (tmp_path / "gsoc-statistics.html").read_text()
+    assert "Contributors completed" in stats and "1,135" in stats          # ours, and Google's own figure for 2026
+    csv = (tmp_path / "data" / "gsoc-statistics.csv").read_text().splitlines()
+    assert csv[0].startswith("organization,slug,") and len(csv) == len(ds.orgs) + 1
+
+
+def test_archive_totals_match_googles_success_rate():
+    """The archive lists projects that passed. If this ever breaks, the wording on the site is wrong."""
+    from orgscout import hubs
+    root = Path(__file__).resolve().parent.parent
+    core = json.loads((root / "web" / "data" / "orgscout.json").read_text())
+    for year, (accepted, passed) in hubs.OFFICIAL.items():
+        ours = sum(o["slots"].get(str(year), 0) for o in core["orgs"])
+        assert abs(ours - accepted * passed / 100) < 6, year
+
+
+def test_titles_stay_unique_and_short():
+    from orgscout import site as W
+    assert W._title("Short") == "Short · OrgScout"
+    assert W._title("x" * 55) == "x" * 55
+    assert W._clip("word " * 60).endswith("…") and len(W._clip("word " * 60)) <= 159

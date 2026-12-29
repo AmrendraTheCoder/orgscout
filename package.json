@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Only for tests: the site itself has no dependencies to install.",
   "scripts": {
-    "test": "node tests/sync.test.mjs && node tests/web.test.mjs"
+    "test": "node tests/sync.test.mjs && node tests/web.test.mjs && node tools/seo-check.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4"

@@ -3,7 +3,7 @@
 Sources (public, no auth):
   /api/program/                          program list with milestone dates
   /api/program/<year>/organizations/     accepted orgs for a year ([] until announced)
-  /api/projects/                         every accepted project, all archived years
+  /api/projects/                         every completed project, all archived years
 """
 
 import gzip

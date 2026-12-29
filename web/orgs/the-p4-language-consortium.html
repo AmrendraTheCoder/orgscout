@@ -3,15 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The P4 Language Consortium in GSoC: history, projects and skills · OrgScout</title>
+<title>The P4 Language Consortium GSoC 2027: past projects</title>
 <meta name="description" content="The P4 Language Consortium in Google Summer of Code: 3 of 5 recent programs, about 4 projects a year. History, technologies, recent projects and how to start.">
 <link rel="canonical" href="https://orgscout.vercel.app/orgs/the-p4-language-consortium">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="OrgScout">
-<meta property="og:title" content="The P4 Language Consortium in GSoC: history, projects and skills · OrgScout">
+<meta property="og:title" content="The P4 Language Consortium GSoC 2027: past projects">
 <meta property="og:description" content="The P4 Language Consortium in Google Summer of Code: 3 of 5 recent programs, about 4 projects a year. History, technologies, recent projects and how to start.">
 <meta property="og:url" content="https://orgscout.vercel.app/orgs/the-p4-language-consortium">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://orgscout.vercel.app/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OrgScout: find your GSoC org, then follow a plan to get in">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
@@ -20,14 +26,14 @@
 </head>
 <body>
 <header class="doc-nav">
-  <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="doc-brand" href="/"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.8" stroke-linecap="round"><path d="M6.33 22.04A11.4 11.4 0 0 1 22.04 6.33"/><path d="M25.67 9.96A11.4 11.4 0 0 1 9.96 25.67" opacity=".38"/></g><circle cx="16" cy="16" r="4.6" fill="#e8833a"/></svg>OrgScout</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc">By technology</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">Guide</a><a href="/gsoc-statistics">Statistics</a></nav>
   <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
 <nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / <a href="/orgs">Organizations</a> / The P4 Language Consortium</nav>
 <h1>The P4 Language Consortium in Google Summer of Code</h1>
-<p class="doc-lede">The P4 Language Consortium is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2024, 2025 and 2026). It had 13 accepted projects in that time, about 4 a year. Its listing names c++, ebpf, linux kernel, llvm and mlir as its main technologies.</p>
+<p class="doc-lede">The P4 Language Consortium is an open source organization that took part in Google Summer of Code in 3 of the 5 programs from 2022 to 2026 (2024, 2025 and 2026). It had 13 completed projects in that time, about 4 a year. Its listing names c++, ebpf, linux kernel, llvm and mlir as its main technologies.</p>
 <p><a class="btn btn-primary" href="/discover">See how The P4 Language Consortium fits your skills</a></p>
 <h2>About The P4 Language Consortium</h2><p>Evolve the programmable data plane ecosystem!</p><p>Programming Protocol-independent Packet Processors (P4) is a domain-specific language for network devices, specifying how data plane devices (switches, NICs, routers, filters, etc.) process packets.
 
@@ -35,15 +41,17 @@ Before P4, vendors had total control over the functionality supported in the net
 
 P4 turns the traditional model on its head. Application developers and network engineers can now use P4 to implement specific behavior in the network, and changes can be made in minutes instead of years.</p>
 <h2>GSoC history</h2>
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>5</td><td>Took part</td></tr></tbody></table></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Completed projects</th><th>Status</th></tr></thead><tbody><tr><td>2022</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2023</td><td class='t-num'>–</td><td>Did not take part</td></tr><tr><td>2024</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2025</td><td class='t-num'>4</td><td>Took part</td></tr><tr><td>2026</td><td class='t-num'>5</td><td>Took part</td></tr></tbody></table></div>
 <h2>Technologies</h2><p>Listed by the organization: c++, ebpf, linux kernel, llvm, mlir.</p>
-<p>Most used in its past projects: p4 (9), cpp (7), git (5), python (4), bmv2 (3), github (2), linux (2), ebpf (2).</p>
+<p>Most used in its past projects: p4 (9), cpp (7), git (5), python (4), bmv2 (3), github (2), ebpf (2), linux (2).</p>
 <h2>Topics</h2><p>artificial intelligence, compiler, infrastructure and cloud, ml networking, networking, networking security, programming language, programming languages.</p>
 <h2>Recent projects</h2><ul><li>2026: BMv2 packet trace support <span class="muted">(medium)</span></li><li>2026: Enhancing P4-SpecTec Usability: A Mechanized Specification for Nano-P4 <span class="muted">(medium)</span></li><li>2026: Improving The Traffic Manager of the P4Sim Switch <span class="muted">(large)</span></li><li>2026: Integrating P4 Based In Network Machine Learning Framework into P4Pi <span class="muted">(medium)</span></li><li>2026: Polyglot P4TC: Python and Rust API Wrappers for P4TC <span class="muted">(medium)</span></li><li>2025: Accelerating OVS with Gigaflow: A Smart Cache for SmartNICs <span class="muted">(large)</span></li><li>2025: BMv2 With All Possible Output Packets <span class="muted">(medium)</span></li><li>2025: P4Sim Control Plane Enhancement <span class="muted">(medium)</span></li><li>2025: SpliDT: Scaling Stateful Decision Tree Algorithms in P4 <span class="muted">(large)</span></li><li>2024: BMv2 PNA Support <span class="muted">(medium)</span></li></ul>
+<h2>Browse similar organizations</h2><p><a class='link' href='/gsoc/c-plus-plus'>C++ organizations</a>, <a class='link' href='/gsoc/machine-learning'>Machine learning and AI organizations</a>, <a class='link' href='/gsoc/compilers'>Compilers and languages organizations</a>, <a class='link' href='/gsoc/operating-systems'>Operating systems organizations</a>.</p><p>Organizations with the most in common with The P4 Language Consortium:</p><ul><li><a class='link' href='/orgs/llvm-compiler-infrastructure'>LLVM Compiler Infrastructure</a> <span class='muted'>LLVM Compiler Infrastructure</span></li><li><a class='link' href='/orgs/eunomia-bpf'>eunomia-bpf</a> <span class='muted'>Unleash eBPF Potential with our tools and runtimes</span></li><li><a class='link' href='/orgs/nixos-foundation'>NixOS Foundation</a> <span class='muted'>Declarative builds and deployments</span></li><li><a class='link' href='/orgs/frrouting'>FRRouting</a> <span class='muted'>Routing suite including BGP, IS-IS, LDP, OSPF, PIM</span></li><li><a class='link' href='/orgs/libcamera'>libcamera</a> <span class='muted'>Provide an open source camera stack for linux</span></li><li><a class='link' href='/orgs/erofs-filesystem'>EROFS filesystem</a> <span class='muted'>Modern image-based kernel filesystem for everyone</span></li></ul>
 <h2>Links</h2><ul><li><a class="link" href="https://github.com/p4lang/gsoc/blob/main/program/2026/ideas_list.md" rel="noopener">Ideas page</a></li><li><a class="link" href="https://github.com/p4lang/gsoc/blob/main/program/2026/application_instructions.md" rel="noopener">Contributor guide</a></li><li><a class="link" href="https://github.com/p4lang" rel="noopener">Source code</a></li><li><a class="link" href="https://p4.org/" rel="noopener">Website</a></li></ul>
 <h2>Common questions</h2><h3>Is The P4 Language Consortium taking part in GSoC 2027?</h3><p>Not known yet. Google announces the accepted organizations on 18 February 2027. The P4 Language Consortium last took part in 2026.</p><h3>How many GSoC projects does The P4 Language Consortium accept?</h3><p>The P4 Language Consortium had 4 in 2024, 4 in 2025 and 5 in 2026, about 4 a year.</p><h3>What skills do The P4 Language Consortium GSoC projects use?</h3><p>Past The P4 Language Consortium projects most often used p4, cpp, git, python, bmv2 and github. Most were medium projects.</p><h3>How do I start contributing to The P4 Language Consortium?</h3><p>Read The P4 Language Consortium&#x27;s contributor guide and ideas page, build the project locally, and fix a small issue before you write to a mentor. Introduce yourself in the organization&#x27;s public chat or mailing list, not in a private message.</p>
 <p class="doc-meta">Source: the public <a class="link" href="https://summerofcode.withgoogle.com">Google Summer of Code</a> archive.
 Last updated <time datetime="2026-12-13">13 December 2026</time>. OrgScout is an independent tool and is not affiliated with Google.</p>
 </main>
+<footer class="doc-foot"><nav aria-label="Footer"><div><h2>Find an organization</h2><a href="/orgs">All organizations</a><a href="/gsoc">By technology</a><a href="/gsoc-organizations-for-beginners">For beginners</a></div><div><h2>Popular</h2><a href="/gsoc/python">Python</a><a href="/gsoc/javascript">JavaScript</a><a href="/gsoc/c-plus-plus">C++</a><a href="/gsoc/rust">Rust</a><a href="/gsoc/machine-learning">Machine learning</a><a href="/gsoc/web-development">Web development</a></div><div><h2>Plan</h2><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a><a href="/gsoc-statistics">Statistics</a></div><div><h2>OrgScout</h2><a href="/home">Open the app</a><a href="/about">About</a><a href="/about#privacy">Privacy</a><a href="https://github.com/AmrendraTheCoder/orgscout">Source code</a></div></nav></footer>
 </body>
 </html>

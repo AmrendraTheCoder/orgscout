@@ -1,0 +1,313 @@
+organization,slug,years_in_gsoc,projects_2022,projects_2023,projects_2024,projects_2025,projects_2026,projects_total
+52°North Spatial Information Research GmbH,52north-spatial-information-research-gmbh,5,5,3,2,2,2,14
+AboutCode,aboutcode,5,5,2,4,5,2,18
+Accord Project,accord-project,3,0,0,3,5,5,13
+AFLplusplus,aflplusplus,4,1,2,2,0,0,5
+Alaska,alaska,3,0,0,4,8,8,20
+AnkiDroid,ankidroid,4,3,0,3,2,2,10
+AOSSIE,aossie,5,8,6,18,19,21,72
+Apache DataFusion,apache-datafusion,1,0,0,0,2,0,2
+Apache Software Foundation,apache-software-foundation,5,33,25,20,25,34,137
+Apertium,apertium,2,0,5,3,0,0,8
+API Dash,api-dash,3,0,0,1,2,3,6
+ArduPilot,ardupilot,5,4,4,4,5,2,19
+AsyncAPI,asyncapi,2,0,0,8,7,0,15
+Audacity,audacity,1,1,0,0,0,0,1
+BeagleBoard.org,beagleboardorg,4,4,4,3,4,0,15
+Blender Foundation,blender-foundation,5,3,5,6,8,8,30
+Boa,boa,1,0,0,0,0,2,2
+BRL-CAD,brl-cad,5,7,5,9,6,7,34
+C2SI,c2si,2,0,0,12,0,14,26
+caMicroscope,camicroscope,2,0,2,3,0,0,5
+Carbon Language,carbon-language,1,0,2,0,0,0,2
+Casbin,casbin,1,10,0,0,0,0,10
+cBioPortal for Cancer Genomics,cbioportal-for-cancer-genomics,5,2,6,9,3,5,25
+CCExtractor Development,ccextractor-development,5,10,7,8,10,6,41
+Center for Translational Data Science,center-for-translational-data-science,2,2,0,0,4,0,6
+Ceph,ceph,5,1,3,3,5,3,15
+CERN-HSF,cern-hsf,5,21,16,17,25,25,104
+CGAL Project,cgal-project,5,6,10,5,5,7,33
+CHAOSS,chaoss,2,5,0,0,3,0,8
+Checker Framework,checker-framework,1,0,0,0,2,0,2
+checkstyle,checkstyle,5,1,2,3,5,6,17
+CHIPS Alliance,chips-alliance,3,3,4,4,0,0,11
+Chromium,chromium-lj,4,14,17,15,15,0,61
+CircuitVerse.org,circuitverseorg,5,4,4,5,6,6,25
+City of Boston,city-of-boston,1,0,0,4,0,0,4
+CloudCV,cloudcv,3,0,2,2,3,0,7
+CNCF,cncf,5,16,14,11,11,5,57
+Cockpit Project,cockpit-project,1,0,2,0,0,0,2
+coreboot,coreboot,2,1,1,0,0,0,2
+Creative Commons,creative-commons,2,0,1,3,0,0,4
+CRIU,criu,5,2,3,3,3,4,15
+Cuneiform Digital Library Initiative (CDLI),cuneiform-digital-library-initiative-cdli,2,7,0,0,0,4,11
+CVAT,cvat,1,0,0,2,0,0,2
+D Language Foundation,d-language-foundation,2,0,0,0,2,3,5
+Dart,dart,5,3,2,4,5,5,19
+Data for the Common Good,data-for-the-common-good,3,0,0,4,4,5,13
+DatenLord,datenlord-6z,1,0,0,1,0,0,1
+DBpedia,dbpedia,5,4,6,5,5,5,25
+Debian,debian,4,2,0,7,8,5,22
+DeepChem,deepchem,3,0,0,8,6,5,19
+"Department of Biomedical Informatics, Emory University",department-of-biomedical-informatics-emory-university,4,8,5,5,3,0,21
+Django Software Foundation,django-software-foundation-8o,5,2,1,4,3,4,14
+dora-rs,dora-rs-tb,2,0,0,0,2,4,6
+Drupal Association,drupal-association,5,3,4,6,7,5,25
+Eclipse Foundation,eclipse-foundation,5,5,6,5,5,6,27
+Electron,electron,3,1,0,1,2,0,4
+EROFS filesystem,erofs-filesystem,1,0,0,0,0,3,3
+eunomia-bpf,eunomia-bpf,1,0,0,2,0,0,2
+Fedora Project,fedora-project,1,0,0,0,1,0,1
+FFmpeg,ffmpeg,5,2,3,7,3,3,18
+FLARE,flare,4,0,4,1,2,4,11
+Flashrom,flashrom,1,1,0,0,0,0,1
+Forschungszentrum Jülich,forschungszentrum-julich,1,4,0,0,0,0,4
+Fortran-lang,fortran-lang,5,5,3,3,4,4,19
+FOSSASIA,fossasia-bg,3,0,0,5,16,18,39
+FOSSology,fossology,5,6,5,7,10,7,35
+Free and Open Source Silicon Foundation,free-and-open-source-silicon-foundation,5,8,5,6,5,5,29
+FreeCAD,freecad,4,0,4,1,3,4,12
+FreeType,freetype,3,2,3,0,0,0,5
+freifunk,freifunk,4,8,6,6,5,0,25
+FRRouting,frrouting,1,1,0,0,0,0,1
+Gambit: The package for computation in game theory,gambit-the-package-for-computation-in-game-theory,1,0,0,0,0,3,3
+GCP Scanner,gcp-scanner,1,0,3,0,0,0,3
+Gemini CLI,gemini-cli,1,0,0,0,0,2,2
+Genome Assembly and Annotation,genome-assembly-and-annotation,3,6,5,0,0,7,18
+Gentoo Foundation,gentoo-foundation,2,4,3,0,0,0,7
+GeomScale,geomscale,5,6,3,7,6,4,26
+German Center for Open Source AI,german-center-for-open-source-ai,1,0,0,0,0,5,5
+Git,git,5,2,2,3,3,4,14
+GitLab,gitlab,3,3,3,0,5,0,11
+Global Alliance for Genomics and Health,global-alliance-for-genomics-and-health,4,8,7,5,0,4,24
+GNOME Foundation,gnome-foundation,5,9,9,8,5,6,37
+GNSS-SDR,gnss-sdr,3,3,0,3,3,0,9
+GNU Compiler Collection (GCC),gnu-compiler-collection-gcc,5,3,6,7,6,5,27
+GNU Image Manipulation Program,gnu-image-manipulation-program,5,1,3,3,3,4,14
+GNU Mailman,gnu-mailman,1,0,0,0,0,3,3
+GNU Octave,gnu-octave,5,3,2,2,2,2,11
+GNU Project,gnu-project,2,0,7,3,0,0,10
+GNU Project,gnu-project-av,1,0,0,0,0,4,4
+GNU Radio,gnu-radio,5,1,1,2,4,3,11
+GnuTLS,gnutls,1,0,2,0,0,0,2
+Godot Engine,godot-engine,1,3,0,0,0,0,3
+Google DeepMind,google-deepmind-sq,1,0,0,0,38,0,38
+gprMax,gprmax,4,0,4,4,4,3,15
+GRAME,grame,5,1,2,4,3,2,12
+Graphite,graphite,3,0,0,3,4,4,11
+Haiku,haiku,4,3,3,5,0,3,14
+Haskell.org,haskellorg,4,10,0,4,3,3,20
+Homebrew,homebrew,1,1,0,0,0,0,1
+HumanAI,humanai,3,0,0,11,14,13,38
+INCF,incf,5,35,22,27,25,22,131
+Inkscape,inkscape,4,3,2,3,4,0,12
+Intel Video and Audio for Linux,intel-video-and-audio-for-linux,1,2,0,0,0,0,2
+International Catrobat Association,international-catrobat-association,5,11,7,8,7,12,45
+Internet Archive,internet-archive,4,0,5,2,5,3,15
+Internet Health Report,internet-health-report,4,3,4,4,4,0,15
+Invesalius,invesalius,4,0,2,5,6,5,18
+IOOS,ioos,4,4,0,6,8,7,25
+Ivy (lets-unify.ai),ivy-lets-unifyai,1,0,3,0,0,0,3
+JabRef e.V.,jabref-ev,4,1,0,3,3,3,10
+JAX and Keras,jax-and-keras,1,0,0,0,4,0,4
+JBoss Community,jboss-community,2,9,0,0,0,8,17
+JdeRobot,jderobot,5,6,4,5,7,5,27
+Jenkins,jenkins-wp,5,4,4,5,5,5,23
+Jenkins X,jenkins-x,1,2,0,0,0,0,2
+Jina AI,jina-ai-sb,1,0,1,0,0,0,1
+Jitsi,jitsi,4,6,0,4,5,5,20
+Joomla!,joomla,3,4,0,0,4,3,11
+Joplin,joplin,3,6,0,4,0,5,15
+JSON Schema,json-schema,3,0,0,8,6,5,19
+Kart Project,kart-project,1,1,0,0,0,0,1
+KDE Community,kde-community,5,6,7,10,12,11,46
+Keploy,keploy,3,0,2,3,5,0,10
+Keptn,keptn,1,3,0,0,0,0,3
+Kiwix,kiwix,4,0,2,3,2,3,10
+Kodi,kodi,1,1,0,0,0,0,1
+KolibriOS Project Team,kolibrios-project-team,2,0,0,2,0,3,5
+Konflux,konflux,1,0,0,0,0,3,3
+Kornia,kornia,2,0,0,0,2,2,4
+Kotlin Foundation,kotlin-foundation,4,0,4,4,7,2,17
+kro | Kube Resource Orchestrator,kro-kube-resource-orchestrator,1,0,0,0,2,0,2
+Kubeflow,kubeflow,3,0,0,8,11,8,27
+KubeVirt,kubevirt,4,0,1,2,0,1,4
+LabLua,lablua,3,0,0,4,3,4,11
+LAPPIS,lappis,1,0,0,4,0,0,4
+LEAP Encryption Access Project,leap-encryption-access-project,1,1,0,0,0,0,1
+Learning Equality,learning-equality,5,3,3,4,5,3,18
+Learning Unlimited,learning-unlimited,1,0,0,0,0,3,3
+libcamera,libcamera,2,3,2,0,0,0,5
+LibreCube Initiative,librecube-initiative,3,1,0,4,0,3,8
+LibreHealth,librehealth,3,4,5,0,0,4,13
+LibreOffice,libreoffice,5,2,5,7,7,3,24
+libssh,libssh,5,1,2,2,1,1,7
+libvirt,libvirt,2,2,0,2,0,0,4
+Liquid Galaxy project,liquid-galaxy-project,5,9,11,11,10,10,51
+LLVM Compiler Infrastructure,llvm-compiler-infrastructure,5,13,20,12,13,11,69
+Machine Learning for Science (ML4SCI),machine-learning-for-science-ml4sci,5,20,23,26,31,30,130
+MalariaGEN,malariagen,1,0,0,0,0,2,2
+Mantis,mantis,1,0,2,0,0,0,2
+MariaDB,mariadb,5,6,5,4,6,8,29
+Mathesar,mathesar,2,3,2,0,0,0,5
+Matrix.org,matrixorg,1,5,0,0,0,0,5
+Mautic,mautic,1,0,0,2,0,0,2
+Mayor's Office of New Urban Mechanics,mayors-office-of-new-urban-mechanics,2,2,4,0,0,0,6
+MBDyn,mbdyn,3,1,0,1,2,0,4
+MDAnalysis,mdanalysis,5,2,2,3,4,3,14
+Meshery,meshery,2,0,0,0,2,5,7
+MetaBrainz Foundation Inc,metabrainz-foundation-inc,5,7,7,8,6,7,35
+MetaCall,metacall,4,5,4,7,0,6,22
+Metaflow,metaflow,1,0,0,0,0,2,2
+Metasploit,metasploit,3,1,1,0,0,3,5
+Micro Electronics Research Lab - UITU,micro-electronics-research-lab-uitu,4,3,1,3,5,0,12
+MIT App Inventor,mit-app-inventor,5,5,6,5,5,3,24
+Mixxx,mixxx,4,2,0,2,3,3,10
+MLLAM,mllam,1,0,0,0,0,2,2
+mlpack,mlpack,3,4,3,6,0,0,13
+MoFA Org,mofa-org,1,0,0,0,0,2,2
+MoganLab,moganlab,1,0,0,0,0,2,2
+moja global,moja-global,1,3,0,0,0,0,3
+Monado,monado,1,2,0,0,0,0,2
+MoveIt,moveit,3,2,2,3,0,0,7
+MuseScore,musescore,3,2,1,2,0,0,5
+MZmine,mzmine,1,1,0,0,0,0,1
+MZmine and MS-DIAL,mzmine-and-ms-dial,1,0,2,0,0,0,2
+National Resource for Network Biology (NRNB),national-resource-for-network-biology-nrnb,5,8,8,11,8,7,42
+Neovim,neovim,2,0,0,0,3,2,5
+Neuroinformatics Unit,neuroinformatics-unit,2,0,0,0,2,3,5
+Neutralinojs,neutralinojs,3,1,0,3,0,3,7
+Nightwatch.js,nightwatchjs,1,0,0,2,0,0,2
+NixOS Foundation,nixos-foundation,2,0,0,3,0,4,7
+NumFOCUS,numfocus,5,37,24,35,31,26,153
+omegaUp,omegaup,5,1,3,2,3,3,12
+Open Bioinformatics Foundation (OBF),open-bioinformatics-foundation-obf,1,5,0,0,0,0,5
+Open Chemistry,open-chemistry,3,9,8,1,0,0,18
+Open Chromosome Collective,open-chromosome-collective,1,0,0,3,0,0,3
+Open Climate Fix,open-climate-fix,2,0,0,4,6,0,10
+Open Food Facts,open-food-facts,3,4,0,0,4,3,11
+Open Genome Informatics,open-genome-informatics,3,2,1,0,0,3,6
+Open HealthCare Network,open-healthcare-network,3,0,0,3,4,1,8
+Open Robotics,open-robotics,5,2,3,5,9,7,26
+Open Science Initiative for Perfusion Imaging,open-science-initiative-for-perfusion-imaging,3,0,0,4,5,5,14
+Open Science Labs,open-science-labs,2,0,0,0,4,7,11
+Open Technologies Alliance - GFOSS,open-technologies-alliance-gfoss,5,9,7,9,8,7,40
+Open Transit Software Foundation,open-transit-software-foundation,3,0,0,5,4,4,13
+Open3D team,open3d-team,1,3,0,0,0,0,3
+OpenAFS,openafs,3,2,0,0,2,3,7
+OpenAstronomy,openastronomy,5,8,6,8,5,4,31
+OpenCV,opencv,4,10,10,5,9,0,34
+OpenELIS Global,openelis-global,3,0,0,5,4,4,13
+OpenMRS,openmrs,5,5,9,6,8,7,35
+OpenMS,openms,1,0,0,0,2,0,2
+OpenMS Inc,openms-inc,1,0,0,0,0,3,3
+OpenRefine,openrefine-j0,1,0,0,1,0,0,1
+OpenStreetMap,openstreetmap,5,4,4,4,5,4,21
+openSUSE Project,opensuse-project,5,4,8,11,7,7,37
+OpenVINO Toolkit,openvino-toolkit,5,3,5,8,14,17,47
+OpenWISP,openwisp,5,2,1,1,5,5,14
+Oppia Foundation,oppia-foundation,5,14,5,7,6,7,39
+Orcasound,orcasound,1,4,0,0,0,0,4
+Organic Maps,organic-maps,4,2,3,2,2,0,9
+OSGeo (Open Source Geospatial Foundation),osgeo-open-source-geospatial-foundation,5,6,7,7,9,6,35
+Our World In Data,our-world-in-data,1,2,0,0,0,0,2
+OWASP Foundation,owasp-foundation,5,15,11,10,12,26,74
+PAL Robotics,pal-robotics,1,0,0,0,2,0,2
+PEcAn Project,pecan-project,5,5,4,4,3,4,20
+Performance Co-Pilot,performance-co-pilot,1,2,0,0,0,0,2
+Pharo Consortium,pharo-consortium,3,0,6,0,7,5,18
+Pitivi,pitivi,1,0,2,0,0,0,2
+Plone Foundation,plone-foundation,4,4,5,3,2,0,14
+Polypheny,polypheny,2,3,0,3,0,0,6
+PostgreSQL,postgresql,5,7,12,5,7,6,37
+Postman,postman,1,0,8,0,0,0,8
+PowerDNS,powerdns,1,1,0,0,0,0,1
+preCICE,precice,1,0,0,0,0,2,2
+Processing Foundation,processing-foundation,4,8,8,0,3,6,25
+Project Mesa,project-mesa,3,0,0,3,4,3,10
+Prometheus-Operator,prometheus-operator,2,0,0,3,2,0,5
+Public Lab,public-lab,1,3,0,0,0,0,3
+Purr Data,purr-data,3,1,2,4,0,0,7
+Python Software Foundation,python-software-foundation,5,28,22,30,16,13,109
+QC-Devs,qc-devs,3,0,0,2,4,3,9
+Qdrant,qdrant,1,0,2,0,0,0,2
+QEMU,qemu,4,4,6,0,5,4,19
+Qubes OS,qubes-os-f3,1,0,0,0,0,3,3
+R project for statistical computing,r-project-for-statistical-computing,5,13,9,16,21,25,84
+RADAR-base,radar-base,1,3,0,0,0,0,3
+ReactOS Foundation,reactos-foundation,1,0,0,0,0,0,0
+Red Hen Lab,red-hen-lab,3,12,5,12,0,0,29
+Responsible AI and Human Centred Technology,responsible-ai-and-human-centred-technology,1,4,0,0,0,0,4
+Rizin,rizin,5,2,1,1,2,4,10
+RoboComp,robocomp,1,5,0,0,0,0,5
+Robolectric,robolectric,2,2,0,3,0,0,5
+rocket.chat,rocketchat,5,12,10,17,19,10,68
+Rspamd,rspamd,1,0,0,0,1,0,1
+RTEMS Project,rtems-project,5,4,3,5,8,8,28
+Ruby,ruby,3,3,4,0,0,4,11
+SageMath,sagemath,5,5,6,6,6,3,26
+Scala Center,scala-center,4,4,6,10,14,0,34
+Scalable Parallel Computing Laboratory,scalable-parallel-computing-laboratory,2,0,2,4,0,0,6
+SCoRe Lab,score-lab,2,21,12,0,0,0,33
+ScummVM,scummvm,5,3,4,2,5,4,18
+SeaQL,seaql,1,0,0,0,0,0,0
+sktime,sktime,2,3,0,5,0,0,8
+Society for Arts and Technology (SAT),society-for-arts-and-technology-sat,3,3,5,0,4,0,12
+Software and Computational Systems Lab at LMU Munich,software-and-computational-systems-lab-at-lmu-munich,3,0,4,3,2,0,9
+Software Heritage,software-heritage,1,1,0,0,0,0,1
+SPDX,spdx,2,2,3,0,0,0,5
+SQLancer,sqlancer,2,0,2,0,4,0,6
+St. Jude Children's Research Hospital,st-jude-childrens-research-hospital-ai,2,0,0,0,2,1,3
+stdlib,stdlib,3,0,0,4,5,5,14
+Ste||ar group,stear-group,5,4,5,4,6,4,23
+Stichting SU2,stichting-su2,3,0,0,3,3,3,9
+strace,strace,1,1,0,0,0,0,1
+"Stratosphere Laboratory, Czech Technical University in Prague",stratosphere-laboratory-czech-technical-university-in-prague,2,0,1,1,0,0,2
+Submitty,submitty,4,3,3,4,0,3,13
+Sugar Labs,sugar-labs,5,9,8,11,11,10,49
+SW360,sw360,2,0,0,0,2,3,5
+Swift,swift,5,5,3,4,4,3,19
+SymPy,sympy,5,3,5,5,6,5,24
+Synfig,synfig,5,2,2,2,2,2,10
+syslog-ng,syslog-ng,1,2,0,0,0,0,2
+TARDIS RT Collaboration,tardis-rt-collaboration,5,4,6,3,2,2,17
+TensorFlow,tensorflow,1,22,0,0,0,0,22
+TensorFlow,tensorflow-d1,1,0,6,0,0,0,6
+The ENIGMA Team,the-enigma-team,3,3,2,2,0,0,7
+The FreeBSD Project,the-freebsd-project,5,7,6,9,12,10,44
+The Honeynet Project,the-honeynet-project,5,6,6,9,9,8,38
+The JPF team,the-jpf-team,2,2,2,0,0,0,4
+The JPF team,the-jpf-team-hg,3,0,0,3,3,2,8
+The Julia Language,the-julia-language,5,19,14,19,13,12,77
+The Libreswan Project,the-libreswan-project,1,0,0,0,0,3,3
+The Linux Foundation,the-linux-foundation,5,14,10,19,21,18,82
+The Mifos Initiative,the-mifos-initiative,5,9,10,11,13,13,56
+The NetBSD Foundation,the-netbsd-foundation,5,5,2,4,3,4,18
+The ns-3 Network Simulator Project,the-ns-3-network-simulator-project,5,2,3,3,4,5,17
+The OpenROAD Initiative,the-openroad-initiative,1,0,0,0,0,3,3
+The P4 Language Consortium,the-p4-language-consortium,3,0,0,4,4,5,13
+The Palisadoes Foundation,the-palisadoes-foundation,4,8,8,8,7,0,31
+The Rust Foundation,the-rust-foundation,3,0,0,9,18,13,40
+The Tor Project,the-tor-project,3,3,4,0,3,0,10
+TianoCore,tianocore,1,3,0,0,0,0,3
+Tiled,tiled,1,0,0,0,0,2,2
+Typelevel,typelevel,2,0,0,0,2,4,6
+UC OSPO,uc-ospo,5,9,14,16,15,15,69
+"Unicode, Inc.",unicode-inc,2,0,0,3,6,0,9
+Unikraft,unikraft,5,3,4,4,3,4,18
+United Nations Office of Information Communication Technology,united-nations-office-of-information-communication-technology,1,0,0,0,0,4,4
+Uramaki LAB,uramaki-lab,3,0,0,3,5,3,11
+VideoLAN,videolan,5,6,10,13,13,15,57
+Wagtail,wagtail,5,3,2,2,4,4,15
+Waycrate,waycrate,2,0,0,3,4,0,7
+Weaviate,weaviate,1,3,0,0,0,0,3
+webpack,webpack,3,0,0,3,1,3,7
+Wellcome Sanger Tree of Life,wellcome-sanger-institute,3,1,0,3,4,0,8
+Wikimedia Foundation,wikimedia-foundation,2,7,9,0,0,0,16
+Wikimedia Foundation,wikimedia-foundation-nd,2,0,0,9,0,8,17
+X.Org Foundation,xorg-foundation,2,3,5,0,0,0,8
+Xfce,xfce,1,3,0,0,0,0,3
+XMPP Standards Foundation,xmpp-standards-foundation,3,1,2,1,0,0,4
+XWiki,xwiki,2,1,1,0,0,0,2
+Zendalona,zendalona,2,0,0,4,6,0,10
+Zulip,zulip,5,15,13,17,12,11,68

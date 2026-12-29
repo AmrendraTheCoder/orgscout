@@ -12,6 +12,7 @@ from html import escape as e
 from pathlib import Path
 from typing import List
 
+from . import hubs
 from .data import Dataset, Org
 
 DEFAULT_BASE = "https://orgscout.vercel.app"
@@ -39,9 +40,28 @@ def _jsonld(obj) -> str:
             + json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c") + "</script>")
 
 
+def _title(title: str, limit: int = 60) -> str:
+    """Add the site name only where it still fits in a search result."""
+    full = f"{title} · OrgScout"
+    return full if len(full) <= limit else title
+
+
+def _clip(text: str, limit: int = 158) -> str:
+    """Shorten to whole words, so a description is not cut mid-word in results."""
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(",;:. ") + "…"
+
+
+FOOTER = [("Find an organization", [("All organizations", "/orgs"), ("By technology", "/gsoc"), ("For beginners", "/gsoc-organizations-for-beginners")]),
+          ("Popular", [("Python", "/gsoc/python"), ("JavaScript", "/gsoc/javascript"), ("C++", "/gsoc/c-plus-plus"), ("Rust", "/gsoc/rust"), ("Machine learning", "/gsoc/machine-learning"), ("Web development", "/gsoc/web-development")]),
+          ("Plan", [("Timeline", "/gsoc-timeline"), ("How GSoC works", "/how-gsoc-works"), ("Statistics", "/gsoc-statistics")]),
+          ("OrgScout", [("Open the app", "/home"), ("About", "/about"), ("Privacy", "/about#privacy"), ("Source code", hubs.REPO)])]
+
+
 def _page(base: str, path: str, title: str, description: str, body: str,
           ld: list, updated: dt.date) -> str:
     url = f"{base}{path}"
+    title, description = _title(title), _clip(description)
+    footer = "".join(f"<div><h2>{e(h)}</h2>" + "".join(f'<a href="{e(u)}">{e(t)}</a>' for t, u in links) + "</div>" for h, links in FOOTER)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,7 +75,13 @@ def _page(base: str, path: str, title: str, description: str, body: str,
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(description)}">
 <meta property="og:url" content="{e(url)}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{base}/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OrgScout: find your GSoC org, then follow a plan to get in">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
@@ -64,8 +90,8 @@ def _page(base: str, path: str, title: str, description: str, body: str,
 </head>
 <body>
 <header class="doc-nav">
-  <a class="doc-brand" href="/"><span class="mark">O</span>OrgScout</a>
-  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">How GSoC works</a></nav>
+  <a class="doc-brand" href="/"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.8" stroke-linecap="round"><path d="M6.33 22.04A11.4 11.4 0 0 1 22.04 6.33"/><path d="M25.67 9.96A11.4 11.4 0 0 1 9.96 25.67" opacity=".38"/></g><circle cx="16" cy="16" r="4.6" fill="#e8833a"/></svg>OrgScout</a>
+  <nav aria-label="Main"><a href="/orgs">Organizations</a><a href="/gsoc">By technology</a><a href="/gsoc-timeline">Timeline</a><a href="/how-gsoc-works">Guide</a><a href="/gsoc-statistics">Statistics</a></nav>
   <a class="btn btn-primary btn-sm" href="/profile">Rank them for me</a>
 </header>
 <main class="doc">
@@ -73,6 +99,7 @@ def _page(base: str, path: str, title: str, description: str, body: str,
 <p class="doc-meta">Source: the public <a class="link" href="{SOURCE}">Google Summer of Code</a> archive.
 Last updated <time datetime="{updated.isoformat()}">{_long(updated)}</time>. OrgScout is an independent tool and is not affiliated with Google.</p>
 </main>
+<footer class="doc-foot"><nav aria-label="Footer">{footer}</nav></footer>
 </body>
 </html>
 """
@@ -98,6 +125,27 @@ def _crumbs(base: str, trail) -> dict:
 
 # ------------------------------------------------------------------ org page
 
+def _related(o: Org, ds: Dataset) -> str:
+    out = ""
+    groups = [s for s in hubs.org_hubs(o) if len(hubs.hub_orgs(ds, s)) >= hubs.MIN_ORGS]
+    if groups:
+        out += "<h2>Browse similar organizations</h2><p>" + ", ".join(f"<a class='link' href='/gsoc/{s}'>{e(hubs.HUBS[s][0])} organizations</a>" for s in groups[:8]) + ".</p>"
+    near = hubs.related(o, ds)
+    if near:
+        out += f"<p>Organizations with the most in common with {e(o.name)}:</p><ul>" + "".join(
+            f"<li><a class='link' href='/orgs/{e(x.slug)}'>{e(x.name)}</a>" + (f" <span class='muted'>{e(x.tagline)}</span>" if x.tagline else "") + "</li>" for x in near) + "</ul>"
+    return out
+
+
+def org_title(o: Org, ds: Dataset) -> str:
+    """The longest of these that fits, and never the same for two organizations that share a name."""
+    past = sorted(y for y in o.years if y != ds.target_year)
+    twin = any(x.slug != o.slug and x.name == o.name for x in ds.orgs.values())
+    when = f" ({past[0]}–{past[-1]})" if twin and len(past) > 1 else f" ({past[0]})" if twin and past else ""
+    options = [f"{o.name} GSoC {ds.target_year}: projects, skills and history", f"{o.name} GSoC {ds.target_year}: past projects", f"{o.name} GSoC {ds.target_year}", f"{o.name} GSoC"]
+    return next((t + when for t in options if len(t + when) <= 60), o.name + when)
+
+
 def org_page(o: Org, ds: Dataset, base: str, updated: dt.date) -> str:
     history = [y for y in ds.years if y != ds.target_year]
     past = sorted(y for y in o.years if y != ds.target_year)
@@ -116,7 +164,7 @@ def org_page(o: Org, ds: Dataset, base: str, updated: dt.date) -> str:
              f"{len(past)} of the {len(history)} programs from {span}"
              + (f" ({_join([str(y) for y in past])})" if 0 < len(past) < len(history) else "") + ". ")
     if total:
-        intro += f"It had {total} accepted project{'s' if total != 1 else ''} in that time, about {avg} a year. "
+        intro += f"It had {total} completed project{'s' if total != 1 else ''} in that time, about {avg} a year. "
     if listed:
         intro += f"Its listing names {e(_join(listed[:6]))} as its main technologies."
 
@@ -132,8 +180,8 @@ def org_page(o: Org, ds: Dataset, base: str, updated: dt.date) -> str:
     faq = [
         (f"Is {o.name} taking part in GSoC {ds.target_year}?", e(status), status),
         (f"How many GSoC projects does {o.name} accept?",
-         e(f"{o.name} had {per_year}, about {avg} a year.") if total else "No accepted projects are on record.",
-         f"{o.name} had {per_year}, about {avg} a year." if total else "No accepted projects are on record."),
+         e(f"{o.name} had {per_year}, about {avg} a year.") if total else "No completed projects are on record.",
+         f"{o.name} had {per_year}, about {avg} a year." if total else "No completed projects are on record."),
     ]
     if top_tech:
         a = (f"Past {o.name} projects most often used {_join(top_tech[:6])}. "
@@ -156,21 +204,23 @@ def org_page(o: Org, ds: Dataset, base: str, updated: dt.date) -> str:
 <p><a class="btn btn-primary" href="/discover">See how {e(o.name)} fits your skills</a></p>
 {f'<h2>About {e(o.name)}</h2><p>{e(o.tagline)}</p><p>{e(o.description)}</p>' if o.description or o.tagline else ''}
 <h2>GSoC history</h2>
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Accepted projects</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Completed projects</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div>
 {f'<h2>Technologies</h2><p>Listed by the organization: {e(", ".join(listed))}.</p>' if listed else ''}
 {f'<p>Most used in its past projects: {e(", ".join(f"{t} ({n})" for t, n in tech.most_common(8)))}.</p>' if tech else ''}
 {f'<h2>Topics</h2><p>{e(", ".join(sorted(o.topics | o.categories)))}.</p>' if o.topics or o.categories else ''}
 {('<h2>Recent projects</h2><ul>' + ''.join(f'<li>{p.year}: {e(p.title)}' + (f' <span class="muted">({e(p.size)})</span>' if p.size else '') + '</li>' for p in recent) + '</ul>') if recent else ''}
+{_related(o, ds)}
 {('<h2>Links</h2><ul>' + ''.join(f'<li><a class="link" href="{e(u)}" rel="noopener">{t}</a></li>' for t, u in links) + '</ul>') if links else ''}
 {_faq(faq)}"""
-    desc = (f"{o.name} in Google Summer of Code: {len(past)} of {len(history)} recent programs, "
+    twin = any(x.slug != o.slug and x.name == o.name for x in ds.orgs.values())
+    desc = (f"{o.name} in Google Summer of Code: {_join([str(y) for y in past]) if twin else f'{len(past)} of {len(history)} recent programs'}, "
             f"about {avg} projects a year. History, technologies, recent projects and how to start.")
     ld = [_crumbs(base, [("OrgScout", "/"), ("Organizations", "/orgs"), (o.name, f"/orgs/{o.slug}")]),
           {"@context": "https://schema.org", "@type": "WebPage", "name": f"{o.name} in Google Summer of Code",
            "url": f"{base}/orgs/{o.slug}", "dateModified": updated.isoformat(), "description": desc,
            "about": {"@type": "Organization", "name": o.name, **({"url": o.website} if o.website else {})}},
           _faq_ld(faq)]
-    return _page(base, f"/orgs/{o.slug}", f"{o.name} in GSoC: history, projects and skills · OrgScout",
+    return _page(base, f"/orgs/{o.slug}", org_title(o, ds),
                  desc, body, ld, updated)
 
 
@@ -190,17 +240,17 @@ def directory_page(ds: Dataset, base: str, updated: dt.date) -> str:
     body = f"""<nav class="doc-crumbs" aria-label="Breadcrumb"><a href="/">OrgScout</a> / Organizations</nav>
 <h1>Google Summer of Code organizations, {span}</h1>
 <p class="doc-lede">{len(orgs)} open source organizations took part in Google Summer of Code between {history[0]} and {history[-1]},
-with {total:,} accepted projects between them. {every} organizations took part in all {len(history)} programs.
+with {total:,} completed projects between them. {every} organizations took part in all {len(history)} programs.
 {'This list shows the organizations accepted for GSoC ' + str(ds.target_year) + ' alongside earlier years.' if ds.target_announced else f'The GSoC {ds.target_year} list is not announced yet.'}</p>
 <p><a class="btn btn-primary" href="/profile">Rank them against my skills</a></p>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th class="t-num">Years in GSoC</th><th class="t-num">Projects a year</th><th class="hide-sm">Technologies</th></tr></thead>
 <tbody>{rows}</tbody></table></div>"""
     desc = (f"All {len(orgs)} Google Summer of Code organizations from {span}: years taken part, "
-            f"projects accepted per year and technologies, from the public GSoC archive.")
+            f"projects completed per year and technologies, from the public GSoC archive.")
     ld = [_crumbs(base, [("OrgScout", "/"), ("Organizations", "/orgs")]),
           {"@context": "https://schema.org", "@type": "CollectionPage", "name": f"Google Summer of Code organizations, {span}",
            "url": f"{base}/orgs", "dateModified": updated.isoformat(), "description": desc}]
-    return _page(base, "/orgs", f"GSoC organizations {span}: all {len(orgs)} with history · OrgScout", desc, body, ld, updated)
+    return _page(base, "/orgs", f"GSoC organizations {span}: all {len(orgs)} with history", desc, body, ld, updated)
 
 
 # ------------------------------------------------------------------ timeline
@@ -241,7 +291,7 @@ def timeline_page(ds: Dataset, base: str, updated: dt.date) -> str:
            "url": f"{base}/gsoc-timeline", "dateModified": updated.isoformat(), "description": desc}]
     if faq:
         ld.append(_faq_ld(faq))
-    return _page(base, "/gsoc-timeline", f"GSoC {y} timeline: proposal deadline and key dates · OrgScout", desc, body, ld, updated)
+    return _page(base, "/gsoc-timeline", f"GSoC {y} timeline: proposal deadline and key dates", desc, body, ld, updated)
 
 
 # ------------------------------------------------------------------ guide
@@ -252,7 +302,7 @@ STIPEND_URL = "https://developers.google.com/open-source/gsoc/help/student-stipe
 
 
 def program_stats(ds: Dataset) -> list:
-    """Per-year numbers from the archive: orgs, accepted projects, and how many orgs came back."""
+    """Per-year numbers from the archive: orgs, completed projects, and how many orgs came back."""
     history = [y for y in ds.years if y != ds.target_year]
     rows = []
     for i, y in enumerate(history):
@@ -342,8 +392,8 @@ def guide_page(ds: Dataset, base: str, updated: dt.date) -> str:
 <p class="doc-src">Sources: {faq_src}; {src(STIPEND_URL, "contributor stipends for 2027")}. The share column is from the GSoC archive.</p>
 
 <h2>What the numbers say</h2>
-<p>From the public archive of accepted projects. {f"On average, {avg_back:.0%} of one year's organizations were back the next year, so an organization's history is a good but imperfect guide to {y}." if returned else ""}</p>
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Organizations</th><th class="t-num">Accepted projects</th><th class="t-num">Median per org</th><th class="t-num">Orgs back from the year before</th><th class="t-num">Projects at the 10 largest orgs</th></tr></thead><tbody>{stat_rows}</tbody></table></div>
+<p>From the public archive of completed projects. {f"On average, {avg_back:.0%} of one year's organizations were back the next year, so an organization's history is a good but imperfect guide to {y}." if returned else ""}</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Year</th><th class="t-num">Organizations</th><th class="t-num">Completed projects</th><th class="t-num">Median per org</th><th class="t-num">Orgs back from the year before</th><th class="t-num">Projects at the 10 largest orgs</th></tr></thead><tbody>{stat_rows}</tbody></table></div>
 <p>Two things follow. Most organizations take only a handful of contributors{f" (the median was {latest['median']} in {latest['year']})" if latest else ""}, so a small organization where you are known can be a better bet than a famous one. And Google does not publish how many proposals each organization receives, so nobody can state your odds. Treat any acceptance percentage you see as a guess.</p>
 
 <h2>What a proposal must contain</h2>
@@ -383,14 +433,14 @@ def guide_page(ds: Dataset, base: str, updated: dt.date) -> str:
 <tr><td>Every deadline</td><td>There are no extensions</td><td><a class="link" href="/calendar">Calendar</a> and the <a class="link" href="/gsoc-timeline">timeline</a></td></tr>
 </tbody></table></div>
 {_faq(faq_html)}"""
-    desc = (f"How Google Summer of Code {y} works: eligibility, the two-proposal limit, who selects proposals, "
-            f"project sizes and stipends, why proposals are rejected, and what the archive's numbers show.")
+    desc = (f"How GSoC {y} works: who can apply, the two-proposal limit, who selects, project sizes and "
+            f"stipends, and why proposals are rejected.")
     ld = [_crumbs(base, [("OrgScout", "/"), ("How GSoC works", "/how-gsoc-works")]),
           {"@context": "https://schema.org", "@type": "Article", "headline": "How Google Summer of Code works, and what gets a proposal accepted",
            "url": f"{base}/how-gsoc-works", "dateModified": updated.isoformat(), "description": desc,
            "author": {"@type": "Organization", "name": "OrgScout"}},
           _faq_ld(faq_html)]
-    return _page(base, "/how-gsoc-works", f"How GSoC {y} works: eligibility, selection, stipends and proposals · OrgScout", desc, body, ld, updated)
+    return _page(base, "/how-gsoc-works", f"How GSoC {y} works: eligibility, stipend, selection", desc, body, ld, updated)
 
 
 # ------------------------------------------------------------------ discovery files
@@ -406,13 +456,17 @@ def llms_txt(ds: Dataset, base: str, updated: dt.date) -> str:
 
 - [Organizations]({base}/orgs): every GSoC organization with years taken part, projects per year and technologies
 - [GSoC {ds.target_year} timeline]({base}/gsoc-timeline): all key dates, including the proposal deadline
+- [GSoC statistics]({base}/gsoc-statistics): projects per year, most used technologies, project sizes, largest organizations and return rates, with a CSV
+- [Organizations by technology and topic]({base}/gsoc): {', '.join(f"[{hubs.HUBS[s][0]}]({base}/gsoc/{s})" for s in hubs.hubs(ds))}
+- [Organizations for beginners]({base}/gsoc-organizations-for-beginners): steady organizations chosen by four stated checks
 - [How GSoC works]({base}/how-gsoc-works): eligibility, the two-proposal limit, who selects, stipends, why proposals are rejected, and year-by-year numbers from the archive
 - [Organization pages]({base}/orgs/python-software-foundation): one page per organization at {base}/orgs/<slug>, with history, technologies, recent projects and common questions
+- [About]({base}/about): who makes OrgScout, data sources, method and privacy
 - [The app]({base}/): personal ranking, tracker, calendar, outreach and GitHub
 
 ## Data
 
-- [Dataset (JSON)]({base}/data/orgscout.json): all organizations with years, accepted projects per year, technologies, topics, links and the GSoC {ds.target_year} milestones
+- [Dataset (JSON)]({base}/data/orgscout.json): all organizations with years, completed projects per year, technologies, topics, links and the GSoC {ds.target_year} milestones
 - [Per-organization details (JSON)]({base}/data/orgscout-details.json): recent projects, recent mentors and community links, keyed by slug
 - Source: the public Google Summer of Code API at {SOURCE}
 
@@ -421,7 +475,7 @@ def llms_txt(ds: Dataset, base: str, updated: dt.date) -> str:
 - Score = 45% skill match + 20% interest match + 20% reliability + 15% capacity, out of 100
 - Skill match: weighted share of the person's skills the organization uses. A skill found only in past projects counts up to 70%, scaled by the share of projects using it
 - Reliability: years accepted in recent programs, with recent years weighted more
-- Capacity: average accepted projects per year on a log scale; 20 or more a year scores full marks
+- Capacity: average completed projects per year on a log scale; 20 or more a year scores full marks
 - Technologies the person wants to avoid halve the score
 
 ## For agents
@@ -432,7 +486,7 @@ def llms_txt(ds: Dataset, base: str, updated: dt.date) -> str:
 
 
 def sitemap(ds: Dataset, base: str, updated: dt.date) -> str:
-    paths = ["/", "/orgs", "/gsoc-timeline", "/how-gsoc-works"] + [f"/orgs/{s}" for s in sorted(ds.orgs)]
+    paths = ["/", "/orgs", "/gsoc", "/gsoc-timeline", "/how-gsoc-works", "/gsoc-statistics", "/gsoc-organizations-for-beginners", "/about"] + [f"/gsoc/{s}" for s in hubs.hubs(ds)] + [f"/orgs/{s}" for s in sorted(ds.orgs)]
     urls = "".join(f"<url><loc>{e(base + p)}</loc><lastmod>{updated.isoformat()}</lastmod></url>\n" for p in paths)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
@@ -452,9 +506,21 @@ def build(ds: Dataset, out: Path, base: str = DEFAULT_BASE, updated: dt.date = N
     for o in ds.orgs.values():
         (orgs_dir / f"{o.slug}.html").write_text(org_page(o, ds, base, updated), encoding="utf-8")
     (orgs_dir / "index.html").write_text(directory_page(ds, base, updated), encoding="utf-8")
+    found, hub_dir = hubs.hubs(ds), out / "gsoc"
+    hub_dir.mkdir(exist_ok=True)
+    for old in hub_dir.glob("*.html"):
+        old.unlink()
+    for slug, orgs in found.items():
+        (hub_dir / f"{slug}.html").write_text(hubs.hub_page(ds, slug, orgs, base, updated), encoding="utf-8")
+    (hub_dir / "index.html").write_text(hubs.hub_index(ds, found, base, updated), encoding="utf-8")
+    (out / "gsoc-statistics.html").write_text(hubs.stats_page(ds, base, updated), encoding="utf-8")
+    (out / "gsoc-organizations-for-beginners.html").write_text(hubs.beginners_page(ds, base, updated), encoding="utf-8")
+    (out / "about.html").write_text(hubs.about_page(ds, base, updated), encoding="utf-8")
+    (out / "data").mkdir(exist_ok=True)
+    (out / "data" / "gsoc-statistics.csv").write_text(hubs.stats_csv(ds), encoding="utf-8")
     (out / "gsoc-timeline.html").write_text(timeline_page(ds, base, updated), encoding="utf-8")
     (out / "how-gsoc-works.html").write_text(guide_page(ds, base, updated), encoding="utf-8")
     (out / "llms.txt").write_text(llms_txt(ds, base, updated), encoding="utf-8")
     (out / "sitemap.xml").write_text(sitemap(ds, base, updated), encoding="utf-8")
     (out / "robots.txt").write_text(robots(base), encoding="utf-8")
-    return len(ds.orgs) + 3
+    return len(ds.orgs) + len(found) + 7

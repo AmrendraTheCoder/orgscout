@@ -42,7 +42,7 @@ orgs[]
   slug, name, tagline, description
   website, source, ideas, guide, ai     links; `ai` is the org's AI policy
   years[]        years the org was accepted
-  slots          { "2025": 14, ... } accepted projects per year
+  slots          { "2025": 14, ... } completed projects per year
   tech[], topics[], cats[]   normalized tags; rawTech[] is as the org wrote them
   sizes          { small, medium, large } counts of past project sizes
   pt[], pp[]     distinct tech and topic tags seen in its past projects
@@ -98,7 +98,7 @@ score = 100 × (0.45 skill + 0.20 interest + 0.20 reliability + 0.15 capacity)
 - **interest**: share of interests found in the org's topics, categories, tagline or
   description, with the same partial credit for past project topics.
 - **reliability**: years accepted, recent years weighted more.
-- **capacity**: average accepted projects a year on a log scale; 20+ is full marks.
+- **capacity**: average completed projects a year on a log scale; 20+ is full marks.
 
 ## Answering well
 

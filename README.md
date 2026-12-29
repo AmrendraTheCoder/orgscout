@@ -3,7 +3,7 @@
 Find the Google Summer of Code organizations that fit you, before GSoC 2027 opens.
 
 OrgScout downloads the public GSoC data: every accepted org for 2022–2026 and all
-5,000+ accepted projects. It ranks the orgs against your skills and interests and
+5,000+ completed projects. It ranks the orgs against your skills and interests and
 explains each score. Once the GSoC 2027 org list is published (18 Feb 2027), one
 `fetch` switches the ranking to only the orgs accepted for 2027.
 
@@ -206,7 +206,7 @@ score = 100 × (0.45 skill + 0.20 interest + 0.20 reliability + 0.15 capacity)
   credit, scaled the same way, marked `*`).
 - **reliability**: years accepted out of 2022–2026, with recent years weighted
   more. This is the best available signal for whether the org returns in 2027.
-- **capacity**: average accepted projects per year on a log scale, with 20 or more
+- **capacity**: average completed projects per year on a log scale, with 20 or more
   getting full marks. More slots mean better odds.
 
 Before the 2027 list is out, every org from past years is ranked. Afterwards only

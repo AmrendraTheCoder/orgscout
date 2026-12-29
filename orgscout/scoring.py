@@ -13,7 +13,7 @@ interest     share of your interests found in its own topics, categories,
              topics (partial credit, scaled the same way as skills).
 reliability  how many of the history years it was accepted, with recent
              years weighted more: a proxy for "will it be back next year".
-capacity     average accepted projects per year it took part (log scale,
+capacity     average completed projects per year it took part (log scale,
              20+ per year = full marks): more slots, better odds.
 """
 

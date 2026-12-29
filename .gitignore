@@ -10,3 +10,6 @@ profile.json
 .env.local
 .env.*.local
 orgscout-report.html
+
+# Local drafts, not part of the site
+/seo/
