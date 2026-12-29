@@ -49,6 +49,10 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   trash:
     '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  system: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  light:
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  dark: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
   expand: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
 };
 export const ic = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -56,6 +60,22 @@ export const ic = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="
 export const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.8" stroke-linecap="round"><path d="M6.33 22.04A11.4 11.4 0 0 1 22.04 6.33"/><path d="M25.67 9.96A11.4 11.4 0 0 1 9.96 25.67" opacity=".38"/></g><circle cx="16" cy="16" r="4.6" fill="#e8833a"/></svg>`;
 
 export const tag = (text, color = "gray") => `<span class="tag tag-${color}">${esc(text)}</span>`;
+
+/** The Light / Dark / System switch. theme.js, in the head of every page, does the work. */
+export const themePicker = () =>
+  `<div class="theme-pick" role="group" aria-label="Theme">${["light", "dark", "system"]
+    .map(
+      (t) =>
+        `<button type="button" data-theme-set="${t}" aria-pressed="${document.documentElement.dataset.theme === t}" title="${cap(t)}" aria-label="${cap(t)} theme">${ic(t)}</button>`,
+    )
+    .join("")}</div>`;
+
+/** The initials tile beside an organization's name. Tracked ones keep the colour they have everywhere else. */
+export const orgTile = (name, color = "gray", cls = "") => {
+  const words = name.replace(/^the /i, "").match(/[\p{L}\p{N}]+/gu) || ["?"];
+  const text = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2);
+  return `<span class="tile ${cls}" aria-hidden="true" style="background:var(--tag-${color}-bg);color:var(--tag-${color})">${esc(text.toUpperCase())}</span>`;
+};
 
 /** Fit bands, used wherever a score is shown: 70+ strong, 50-69 good, 35-49 partial, below 35 weak. */
 export const fitBand = (n) => (n >= 70 ? "strong" : n >= 50 ? "good" : n >= 35 ? "partial" : "weak");

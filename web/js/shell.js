@@ -2,7 +2,7 @@
 
 import { orgColor, S } from "./state.js";
 import { account, syncEnabled } from "./sync.js";
-import { $, esc, ic, LOGO } from "./ui.js";
+import { $, esc, ic, LOGO, themePicker } from "./ui.js";
 import { DATA, fmt, inDays, nextMilestone, orgName, trackedSlugs, ui } from "./data.js";
 import { SECTION } from "./parts.js";
 import { go, route } from "./router.js";
@@ -92,6 +92,7 @@ export function renderSidebar(r) {
     <div class="sb-foot">
       ${next ? `<div class="sb-next"><span class="muted">${esc(next.label)}</span><b>${next.days} day${next.days === 1 ? "" : "s"}</b><span class="faint">${fmt(next.date, { weekday: "short", day: "numeric", month: "short" })}</span></div>` : ""}
       <a class="sb-item ${r === "profile" ? "on" : ""}" href="/profile"><span class="avatar">${esc((name[0] || "?").toUpperCase())}</span><span class="truncate">${esc(name || "Set up profile")}</span>${user_sync()}</a>
+      ${themePicker()}
     </div>`;
 }
 
@@ -108,7 +109,8 @@ export function openMore() {
         `<a class="sheet-item ${r === k ? "on" : ""}" href="/${k}"><span class="si-ic" style="background:var(--tag-${SECTION[k]}-bg);color:var(--tag-${SECTION[k]})">${ic(icon)}</span>${label}</a>`,
     ).join("")}
       <a class="sheet-item ${r === "profile" ? "on" : ""}" href="/profile"><span class="si-ic" style="background:var(--tag-gray-bg);color:var(--tag-gray)">${ic("user")}</span>Profile</a>
-      <a class="sheet-item" href="/how-gsoc-works"><span class="si-ic" style="background:var(--tag-gray-bg);color:var(--tag-gray)">${ic("book")}</span>How GSoC works</a></nav></div>`;
+      <a class="sheet-item" href="/how-gsoc-works"><span class="si-ic" style="background:var(--tag-gray-bg);color:var(--tag-gray)">${ic("book")}</span>How GSoC works</a></nav>
+    <div class="sheet-theme"><span class="muted">Theme</span>${themePicker()}</div></div>`;
   d.showModal();
 }
 

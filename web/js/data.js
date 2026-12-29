@@ -30,7 +30,9 @@ export const ui = {
   minYears: 0,
   sort: "fit",
   limit: 50,
-  discover: "table",
+  discover: "list",
+  quick: [], // the quick filters switched on in Discover
+  dockOff: false, // closed the details beside the list, so keep it closed until one is opened
   tracker: "board",
   plan: "season",
   cal: "month",

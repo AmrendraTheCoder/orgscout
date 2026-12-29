@@ -21,11 +21,14 @@
 .doc .tbl { font-size: var(--t-md); }
 @media (max-width: 760px) {
   .doc-nav nav { display: none; }   /* the same links are in the footer */
-  .doc-nav .btn { margin-left: auto; }
+  .doc-nav { padding: 0 var(--s-4); gap: var(--s-2); }
+  .doc-nav .theme-pick { margin-left: auto; }
+  .doc-nav .theme-pick button { width: 28px; }
   .hide-sm { display: none; }
   .doc .bars li { grid-template-columns: minmax(80px, 116px) minmax(0, 1fr) auto; font-size: var(--t-sm); }
   .doc .hub-list { grid-template-columns: 1fr 1fr; }
 }
+@media (max-width: 374px) { .doc-brand { font-size: 0; gap: 0; } }   /* just the logo on the smallest phones */
 .doc .bars { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: 6px; }
 .bars li { display: grid; grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); margin: 0; font-size: var(--t-md); }
 .bars i { height: 10px; border-radius: 5px; background: var(--tag-orange); }

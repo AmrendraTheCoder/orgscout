@@ -74,6 +74,7 @@ document.addEventListener("click", (e) => {
       if (slug) openPeek(slug, t.dataset.tab || "overview");
       break;
     case "close":
+      ui.dockOff = true;
       closePeek();
       break;
     case "dlg-close":
@@ -122,6 +123,12 @@ document.addEventListener("click", (e) => {
       ui[t.dataset.key] = v;
       refresh();
       break;
+    case "quick":
+      ui.quick = ui.quick.includes(v) ? ui.quick.filter((x) => x !== v) : [...ui.quick, v];
+      ui.limit = 50;
+      t.setAttribute("aria-pressed", String(ui.quick.includes(v)));
+      renderDiscoverBody();
+      break;
     case "more-sheet":
       openMore();
       break;
@@ -152,6 +159,7 @@ document.addEventListener("click", (e) => {
       ui.q = "";
       ui.cat = "";
       ui.minYears = 0;
+      ui.quick = [];
       $("#q").value = "";
       refresh();
       break;

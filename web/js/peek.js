@@ -2,9 +2,9 @@
 
 import { matchesTag, normalize, WEIGHTS } from "./scoring.js";
 import { CONTACT_STATUS, relDay, S, tasksFor } from "./state.js";
-import { $, cap, esc, fit, ic, safeUrl, tag } from "./ui.js";
-import { bySlug, DATA, scores, ui } from "./data.js";
-import { srTag, stageSelect, taskRow, trackBtn } from "./parts.js";
+import { $, $$, cap, esc, fitBand, ic, safeUrl, tag } from "./ui.js";
+import { bySlug, CTX, DATA, scores, ui } from "./data.js";
+import { srTag, stageSelect, taskRow, tileFor, trackBtn } from "./parts.js";
 import { fillGh, ghBlock } from "./pages/github.js";
 
 export function renderPeek() {
@@ -25,6 +25,11 @@ export function renderPeek() {
     `<button class="tab ${ui.peekTab === v ? "on" : ""}" data-act="peek-tab" data-v="${v}">${l}${n ? ` <span class="faint">${n}</span>` : ""}</button>`;
   const contacts = S.contacts.filter((c) => c.slug === o.slug);
   const tasks = tasksFor(o.slug);
+  const facts = [
+    [`${Math.round(s.total)}`, `Fit, rank ${s.rank} of ${scores.length}`, "fit-" + fitBand(Math.round(s.total))],
+    [`${o._past.length} of ${CTX.history.length}`, "Years in GSoC"],
+    [Math.round(o._avg) || "–", "Projects a year"],
+  ];
   let body = "";
   if (ui.peekTab === "overview") {
     const smax = Math.max(1, ...Object.values(o.slots));
@@ -102,10 +107,10 @@ export function renderPeek() {
   }
   $("#peek").innerHTML =
     `<div class="pk-bar"><button class="btn-icon" data-act="close" aria-label="Close">${ic("x")}</button><span class="spacer"></span>
-      ${safeUrl(o.ideas) ? `<a class="btn btn-ghost btn-sm" href="${safeUrl(o.ideas)}" target="_blank" rel="noopener">Ideas page${ic("ext")}</a>` : ""}${trackBtn(o.slug)}</div>
-    <div class="pk-body"><h1>${esc(o.name)}</h1><p class="muted" style="margin-top:4px">${esc(o.tagline)}</p>
-      <dl class="props"><dt>Fit</dt><dd class="row">${fit(s.total)}<span class="muted small">rank ${s.rank} of ${scores.length}</span></dd>
-        <dt>Stage</dt><dd>${tracked ? stageSelect(o.slug) : `<span class="muted">Not tracked</span>`}</dd>
+      ${safeUrl(o.ideas) ? `<a class="btn btn-ghost btn-sm" href="${safeUrl(o.ideas)}" target="_blank" rel="noopener">Ideas page${ic("ext")}</a>` : ""}${trackBtn(o.slug, tracked ? "btn-sm" : "btn-sm btn-primary")}</div>
+    <div class="pk-body"><div class="pk-head">${tileFor(o, "lg")}<div><h1>${esc(o.name)}</h1><p class="muted">${esc(o.tagline)}</p></div></div>
+      <div class="facts">${facts.map(([v, l, c]) => `<div><b class="${c || ""}">${v}</b><span>${l}</span></div>`).join("")}</div>
+      <dl class="props"><dt>Stage</dt><dd>${tracked ? stageSelect(o.slug) : `<span class="muted">Not tracked</span>`}</dd>
         <dt>In GSoC</dt><dd><div class="tags">${o.years.map((y) => tag(String(y), y === DATA.targetYear ? "green" : "gray")).join("")}</div></dd>
         <dt>Links</dt><dd><div class="row wrap" style="gap:var(--s-3)">${links.map(([l, u]) => `<a class="link small" href="${safeUrl(u)}" target="_blank" rel="noopener">${l}</a>`).join("")}<a class="link small" href="${publicPage}" target="_blank" rel="noopener">Shareable page</a></div></dd></dl>
       <div class="pk-tabs">${pkTab("overview", "Overview")}${pkTab("plan", "Plan", tasks.length ? `${tasks.filter((t) => t.done).length}/${tasks.length}` : "")}${pkTab("people", "People", contacts.length || "")}${pkTab("github", "GitHub")}</div>
@@ -123,18 +128,51 @@ export function openPeek(slug, tab = "overview") {
   const panel = $("#peek");
   panel.inert = false;
   panel.classList.add("on");
-  $("#scrim").classList.add("on");
   panel.setAttribute("aria-hidden", "false");
+  ui.dockOff = false;
+  dock();
+  if (canDock()) return; // beside the list, focus stays where the person is
   $(".pk-bar .btn-icon", panel)?.focus({ preventScroll: true });
 }
 
 let peekOpener = null;
 
+/** On a wide screen, Discover's list shows the details beside it instead of over it. */
+export const canDock = () =>
+  location.pathname === "/discover" && ui.discover === "list" && matchMedia("(min-width: 1200px)").matches;
+
+function dock() {
+  const beside = !!ui.peek && canDock(),
+    panel = $("#peek");
+  document.body.classList.toggle("docked", beside);
+  $("#scrim").classList.toggle("on", !!ui.peek && !beside);
+  panel.setAttribute("role", beside ? "region" : "dialog");
+  if (beside) panel.removeAttribute("aria-modal");
+  else panel.setAttribute("aria-modal", "true");
+  for (const c of $$(".jcard")) {
+    const on = beside && c.dataset.slug === ui.peek;
+    c.classList.toggle("on", on);
+    if (on) c.setAttribute("aria-current", "true");
+    else c.removeAttribute("aria-current");
+  }
+}
+
+/** After the list is drawn: keep an organization from it open beside it. */
+export function dockFirst(slugs) {
+  if (!canDock()) {
+    if (document.body.classList.contains("docked")) closePeek();
+    return;
+  }
+  if (ui.peek && !slugs.includes(ui.peek)) closePeek();
+  if (!ui.peek && !ui.dockOff && slugs.length) openPeek(slugs[0]);
+  else dock();
+}
+
 export function closePeek() {
   const was = ui.peek;
   ui.peek = null;
   $("#peek").classList.remove("on");
-  $("#scrim").classList.remove("on");
+  dock();
   $("#peek").setAttribute("aria-hidden", "true");
   $("#peek").inert = true;
   if (was && peekOpener?.isConnected) peekOpener.focus({ preventScroll: true });

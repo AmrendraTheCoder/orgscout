@@ -1,6 +1,6 @@
 /* Base elements and reusable components. Uses tokens.css only. */
 *, *::before, *::after { box-sizing: border-box; }
-html { color-scheme: light dark; -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 var(--t-md)/1.5 var(--font);
   font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 h1, h2, h3, h4, p { margin: 0; }
@@ -129,6 +129,26 @@ dialog.dialog::backdrop { background: rgba(15, 15, 15, .4); animation: fade var(
 dialog.dialog[open] { animation: pop var(--dur) var(--ease); }
 .dialog form { display: grid; gap: var(--s-4); padding: var(--s-5); }
 .dialog .actions { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* Theme switch: light, dark, system */
+[data-theme-now] *, [data-theme-now] *::before, [data-theme-now] *::after { transition: none !important; }
+.theme-pick { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-md); background: var(--bg-hover); flex: none; }
+.theme-pick button { width: 28px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--text-2); transition: color var(--dur-fast), background var(--dur-fast); }
+.theme-pick button:hover { color: var(--text); }
+.theme-pick .icon { width: 14px; height: 14px; }
+.theme-pick [aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border), var(--shadow-card); }
+@media (hover: none) { .theme-pick button { width: 34px; height: 32px; } }
+
+/* Organization tile: initials where a logo would go */
+.tile { width: 36px; height: 36px; border-radius: var(--r-md); display: grid; place-items: center; flex: none; font-size: var(--t-sm); font-weight: 600; letter-spacing: .01em; }
+.tile.lg { width: 48px; height: 48px; border-radius: 10px; font-size: var(--t-lg); }
+.org-cell { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.org-cell > div { min-width: 0; }
+
+/* Quick filter */
+.chip-btn { height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface); font-size: var(--t-sm); color: var(--text-2); white-space: nowrap; transition: background var(--dur-fast), color var(--dur-fast); }
+.chip-btn:hover { color: var(--text); background: var(--bg-hover); }
+.chip-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 
 /* Toast, skeleton, kbd, avatar */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 60px); opacity: 0; padding: 8px 14px;

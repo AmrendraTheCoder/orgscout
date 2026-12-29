@@ -1,0 +1,34 @@
+/* The dark theme: the same names as tokens.css, with dark values. Loaded after tokens.css.
+   web/js/theme.js turns this file on or off through the link's media attribute. */
+:root {
+  color-scheme: dark;
+  --bg: #171716;
+  --surface: #1f1f1e;
+  --bg-subtle: #0d0d0d;
+  --ink: #f1f0ec;
+  --on-ink: #171716;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .04);
+  --bg-hover: rgba(255, 255, 255, .055);
+  --bg-active: rgba(255, 255, 255, .09);
+  --text: #e8e7e3;
+  --text-2: #a3a29d;
+  --text-3: #7f7e79;
+  --border: rgba(255, 255, 255, .09);
+  --border-strong: rgba(255, 255, 255, .18);
+  --accent: #5b93f5;
+  --accent-hover: #78a7f8;
+  --accent-soft: rgba(91, 147, 245, .16);
+  --on-accent: #0f1115;
+  --danger: #ee6a5f;
+  --shadow-pop: 0 0 0 1px rgba(255, 255, 255, .07), 0 8px 28px rgba(0, 0, 0, .5);
+
+  --tag-gray-bg: #2f2f2e;   --tag-gray: #b4b3ae;
+  --tag-brown-bg: #3b2e27;  --tag-brown: #d4a88c;
+  --tag-orange-bg: #44301c; --tag-orange: #eaa869;
+  --tag-yellow-bg: #40371a; --tag-yellow: #e3c867;
+  --tag-green-bg: #213a2a;  --tag-green: #7fcf9b;
+  --tag-blue-bg: #1e3350;   --tag-blue: #86b6f2;
+  --tag-purple-bg: #35274a; --tag-purple: #c0a0ea;
+  --tag-pink-bg: #47233a;   --tag-pink: #ec9cc4;
+  --tag-red-bg: #4a2522;    --tag-red: #f1958c;
+}

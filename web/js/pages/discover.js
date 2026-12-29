@@ -1,8 +1,18 @@
 // Discover: every organization ranked, with search and filters.
 
 import { $, cap, esc, fit, tag } from "../ui.js";
-import { bySlug, DATA, scores, ui } from "../data.js";
-import { pageIcon, tabs, trackBtn, whyTags } from "../parts.js";
+import { bySlug, CTX, DATA, hasProfile, scores, ui } from "../data.js";
+import { S } from "../state.js";
+import { pageIcon, tabs, tileFor, trackBtn, whyTags } from "../parts.js";
+import { dockFirst } from "../peek.js";
+
+// The one-tap filters above the list. Switching on two shows organizations that pass both.
+const QUICK = {
+  fit: ["Good fit, 50+", (s) => Math.round(s.total) >= 50],
+  skills: ["Uses my skills", (s) => s.ms.length > 0],
+  big: ["10+ projects a year", (s) => s.org._avg >= 10],
+  tracked: ["Tracking", (s) => !!S.tracked[s.org.slug]],
+};
 
 function filtered() {
   const words = ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -10,6 +20,7 @@ function filtered() {
     const o = s.org;
     if (ui.cat && !o.cats.includes(ui.cat)) return false;
     if (o._past.length < ui.minYears) return false;
+    if (!ui.quick.every((q) => QUICK[q][1](s))) return false;
     if (!words.length) return true;
     o._hay ??= [o.name, o.slug, o.tagline, o.description, ...o.tech, ...o.topics, ...o.cats].join(" ").toLowerCase();
     return words.every((w) => o._hay.includes(w));
@@ -31,6 +42,7 @@ export function viewDiscover() {
       : `GSoC ${DATA.targetYear} organizations are not announced yet, so this ranks every organization from ${DATA.years[0]} to ${DATA.years.at(-1)}.`
   }</p></div>
     <div class="page-tools">${tabs("discover", [
+      ["list", "List", "list"],
       ["table", "Table", "table"],
       ["gallery", "Gallery", "grid"],
     ])}<span class="spacer"></span>
@@ -38,7 +50,14 @@ export function viewDiscover() {
       <select class="select" data-change="minYears" aria-label="History">${opt(0, "Any history", ui.minYears)}${opt(3, "3+ years in GSoC", ui.minYears)}${opt(5, "5 years in GSoC", ui.minYears)}</select>
       <select class="select" data-change="sort" aria-label="Sort">${opt("fit", "Sort: best fit", ui.sort)}${opt("reliable", "Sort: most reliable", ui.sort)}${opt("capacity", "Sort: most projects", ui.sort)}${opt("name", "Sort: A to Z", ui.sort)}</select>
     </div>
-    <div class="legend" style="margin-bottom:var(--s-3)"><span>Fit:</span>${[
+    <div class="quick" role="group" aria-label="Quick filters">${Object.entries(QUICK)
+      .filter(([k]) => hasProfile() || (k !== "fit" && k !== "skills"))
+      .map(
+        ([k, [label]]) =>
+          `<button class="chip-btn" data-act="quick" data-v="${k}" aria-pressed="${ui.quick.includes(k)}">${label}</button>`,
+      )
+      .join("")}</div>
+    <div class="legend hide-sm" style="margin-bottom:var(--s-3)"><span>Fit:</span>${[
       ["strong", "70+ strong"],
       ["good", "50–69 good"],
       ["partial", "35–49 partial"],
@@ -50,6 +69,30 @@ export function viewDiscover() {
     <div id="discover-body"></div>`;
 }
 
+/** One organization in the list, laid out like a job listing. */
+function listing(s) {
+  const o = s.org,
+    n = Math.round(o._avg);
+  const facts = [
+    `${o._past.length} of ${CTX.history.length} years`,
+    n ? `about ${n} project${n === 1 ? "" : "s"} a year` : "",
+    o.cats[0] ? esc(cap(o.cats[0])) : "",
+  ].filter(Boolean);
+  return `<article class="jcard" data-act="open" data-slug="${esc(o.slug)}" tabindex="0">
+    ${tileFor(o)}
+    <div class="j-main"><div class="j-top"><h3 class="truncate">${esc(o.name)}</h3>${s.confirmed ? tag(String(DATA.targetYear), "green") : ""}</div>
+      <p class="truncate">${esc(o.tagline)}</p>
+      <div class="j-facts">${facts.map((f) => `<span>${f}</span>`).join("")}</div>
+      <div class="tags">${
+        whyTags(s, 3) ||
+        o.rawTech
+          .slice(0, 3)
+          .map((t) => tag(t))
+          .join("")
+      }</div></div>
+    <div class="j-side">${fit(s.total)}${trackBtn(o.slug)}</div></article>`;
+}
+
 export function renderDiscoverBody() {
   const el = $("#discover-body");
   if (!el) return;
@@ -57,6 +100,7 @@ export function renderDiscoverBody() {
     shown = list.slice(0, ui.limit);
   if (!list.length) {
     el.innerHTML = `<div class="empty"><h3>No organizations match</h3>Try another search or clear the filters.<br><button class="btn" data-act="clear">Clear filters</button></div>`;
+    dockFirst([]);
     return;
   }
   const more =
@@ -64,13 +108,19 @@ export function renderDiscoverBody() {
       ? `<div style="padding:var(--s-4) 0;text-align:center"><button class="btn" data-act="more">Show ${Math.min(50, list.length - ui.limit)} more</button></div>`
       : "";
   const count = `<p class="small muted" style="margin-bottom:var(--s-2)">${list.length} organization${list.length === 1 ? "" : "s"}</p>`;
+  if (ui.discover === "list") {
+    el.innerHTML = count + `<div class="jlist">${shown.map(listing).join("")}</div>` + more;
+    dockFirst(shown.map((s) => s.org.slug));
+    return;
+  }
+  dockFirst([]);
   if (ui.discover === "gallery") {
     el.innerHTML =
       count +
       `<div class="gallery">${shown
         .map(
           (s) => `<article class="card gcard" data-act="open" data-slug="${esc(s.org.slug)}" tabindex="0">
-      <div class="row"><h3 class="truncate">${esc(s.org.name)}</h3><span class="spacer"></span>${fit(s.total)}</div>
+      <div class="row">${tileFor(s.org)}<h3 class="truncate">${esc(s.org.name)}</h3><span class="spacer"></span>${fit(s.total)}</div>
       <p>${esc(s.org.tagline)}</p><div class="tags">${
         whyTags(s) ||
         s.org.rawTech

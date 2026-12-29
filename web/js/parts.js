@@ -1,7 +1,7 @@
 // Small pieces of HTML used on more than one page. Each takes data and returns a string.
 
 import { iso, orgColor, relDay, S, stageOf, STAGES, tasksFor, today } from "./state.js";
-import { esc, ic, tag } from "./ui.js";
+import { esc, ic, orgTile, tag } from "./ui.js";
 import { bySlug, orgName, ui } from "./data.js";
 
 // One colour per section, used for its sidebar icon and page icon.
@@ -69,6 +69,9 @@ export const whyTags = (s, n = 4) => {
       : "")
   );
 };
+
+/** An organization's tile in its own colour, or gray when it is not tracked. */
+export const tileFor = (o, cls) => orgTile(o.name, S.tracked[o.slug] ? orgColor(o.slug) : "gray", cls);
 
 export const stageTag = (slug) => {
   const st = stageOf(S.tracked[slug]?.stage);

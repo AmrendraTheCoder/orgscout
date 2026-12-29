@@ -6,6 +6,8 @@ import { initSync } from "./sync.js";
 import { $ } from "./ui.js";
 import { DATA, recompute, setData, ui } from "./data.js";
 import { refresh, render, route, VIEWS } from "./router.js";
+import { closePeek } from "./peek.js";
+import { renderDiscoverBody } from "./pages/discover.js";
 import { syncChanged, syncReplaced } from "./pages/account.js";
 import "./events/clicks.js";
 import "./events/forms.js";
@@ -45,6 +47,11 @@ import "./events/links.js";
       <a class="btn" href="/home" style="justify-self:center">Go to Home</a></div>`;
     return;
   }
+  // Crossing the width where Discover shows details beside the list.
+  matchMedia("(min-width: 1200px)").addEventListener("change", () => {
+    closePeek();
+    if (route() === "discover") renderDiscoverBody();
+  });
   initSync({ changed: syncChanged, replaced: syncReplaced });
   // Recent projects, mentors and community links are only shown when an org is opened, so they load after first paint.
   fetch("/data/orgscout-details.json")

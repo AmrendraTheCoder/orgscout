@@ -63,6 +63,26 @@ const js = new URL("../web/js/", import.meta.url), wanted = new Set();
 })("app.js");
 const preloaded = [...readFileSync(new URL("../web/index.html", import.meta.url), "utf8").matchAll(/modulepreload" href="\/js\/([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual([...preloaded].sort(), [...wanted].sort());
-const onDisk = readdirSync(js, { recursive: true }).filter((f) => f.endsWith(".js") && f !== "early.js").sort();
+const onDisk = readdirSync(js, { recursive: true }).filter((f) => f.endsWith(".js") && !["early.js", "theme.js"].includes(f)).sort();
 assert.deepEqual(onDisk, [...wanted].sort(), "a file in web/js is not used");
+
+// Themes: the choice survives a visit, and dark.css covers every colour the light theme sets.
+const css = (f) => readFileSync(new URL(`../web/css/${f}`, import.meta.url), "utf8");
+const names = (f) => new Set([...css(f).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--[\w-]+):\s*([^;]+)/g)].filter((m) => /#|rgb/.test(m[2])).map((m) => m[1]));
+const dark = names("dark.css");
+assert.deepEqual([...names("tokens.css")].filter((n) => !dark.has(n)), [], "a colour has no dark value");
+assert.ok(!/prefers-color-scheme/.test(["tokens.css", "components.css", "app.css", "site.css"].map(css).join("")), "dark colours belong in dark.css");
+{
+  const on = {}, link = { dataset: { scheme: "dark" }, media: "" }, bar = { dataset: { scheme: "light" }, media: "" }, saved = {};
+  const button = (t) => ({ dataset: { themeSet: t }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, closest() { return this; } });
+  const btns = ["light", "dark", "system"].map(button);
+  const run = () => new Function("document", "localStorage", "addEventListener", readFileSync(new URL("theme.js", js), "utf8"))(
+    { documentElement: { dataset: on, setAttribute() {}, removeAttribute() {} }, querySelectorAll: (s) => (s === "[data-scheme]" ? [link, bar] : btns), addEventListener: (t, f) => (on["_" + t] = f) },
+    { getItem: (k) => saved[k] ?? null, setItem: (k, v) => (saved[k] = v) }, () => {});
+  run(); assert.equal(on.theme, "system"); assert.equal(link.media, "(prefers-color-scheme: dark)");
+  on._click({ target: btns[0] }); assert.equal(on.theme, "light"); assert.equal(link.media, "not all"); assert.equal(bar.media, "all"); assert.equal(btns[0].attrs["aria-pressed"], "true");
+  run(); assert.equal(on.theme, "light");
+  on._click({ target: btns[1] }); assert.equal(link.media, "all");
+  saved["orgscout-site.theme"] = "purple"; run(); assert.equal(on.theme, "system");
+}
 console.log("web ok");

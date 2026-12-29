@@ -2,11 +2,12 @@
 
 The web app is a quiet workspace in the spirit of Notion: content first, hairline
 borders, one accent colour, no decoration that does not carry information. All
-styling comes from three files, loaded in this order.
+styling comes from four files, loaded in this order.
 
 | File | Holds |
 |---|---|
-| `web/css/tokens.css` | Every colour, size, space and radius, for light and dark. |
+| `web/css/tokens.css` | Every colour, size, space and radius, with the light theme's colours. |
+| `web/css/dark.css` | The dark theme: the same colour names with dark values. |
 | `web/css/components.css` | Base elements and reusable components. Uses tokens only. |
 | `web/css/app.css` | Page layout and page-specific pieces, built from the two above. |
 
@@ -42,8 +43,9 @@ Use `.num` (tabular figures) for any number that sits in a column.
 
 ## Colour
 
-Warm neutrals with a single blue accent. Both themes are defined in `tokens.css`
-and follow the system setting.
+Warm neutrals with a single blue accent. Light is in `tokens.css` and dark in
+`dark.css`. People choose Light, Dark or System (the default); `web/js/theme.js` runs in
+the head of every page and switches `dark.css` on or off, so nothing flashes on load.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -54,7 +56,7 @@ and follow the system setting.
 | `--bg-hover` / `--bg-active` | 6% / 10% ink | 5.5% / 9% white | Hover and selected rows |
 | `--text` | `#2b2a27` | `#e8e7e3` | Primary text |
 | `--text-2` | `#6f6e69` | `#a3a29d` | Secondary text |
-| `--text-3` | `#a09f9a` | `#71706b` | Placeholders, counts |
+| `--text-3` | `#82817b` | `#7f7e79` | Placeholders, counts |
 | `--border` / `--border-strong` | 11% / 20% ink | 9% / 18% white | Dividers / control outlines |
 | `--accent` | `#2f6feb` | `#5b93f5` | Primary button, focus ring, checked box |
 | `--danger` | `#d1453b` | `#ee6a5f` | Overdue dates, today marker |
@@ -114,6 +116,10 @@ motion" setting.
 | Component | Class | Notes |
 |---|---|---|
 | Button | `.btn` + `.btn-primary`, `.btn-ghost`, `.btn-sm`, `.btn-lg`, `.btn-icon` | One primary button per view. |
+| Theme switch | `.theme-pick` | Light, Dark, System. In the sidebar, the phone's More sheet, the welcome page and every public page. |
+| Organization tile | `.tile` | Initials where a logo would go. Gray until tracked, then the organization's colour. |
+| Listing | `.jcard` | One organization in Discover's list. On screens 1200px and wider its details stay open beside the list. |
+| Quick filter | `.chip-btn` | One tap on, one tap off. |
 | Tag | `.tag` + `.tag-<colour>` | 20px high. Also used as a button to jump to an org. |
 | Input, select, textarea | `.input`, `.select`, `.textarea`, `.select-inline` | 34px high. Inline selects sit in table cells. |
 | Field | `.field` | Label, hint, control stacked. |

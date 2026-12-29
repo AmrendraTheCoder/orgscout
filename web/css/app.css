@@ -413,6 +413,41 @@ dialog.dialog.sheet[open] { animation: sheet-up var(--dur) var(--ease); }
 .sheet-item.on, .sheet-item:active { background: var(--bg-active); }
 .si-ic { width: 30px; height: 30px; border-radius: var(--r-md); display: grid; place-items: center; flex: none; }
 
+.pk-head { display: flex; align-items: flex-start; gap: var(--s-3); }
+.pk-head > div { min-width: 0; }
+.pk-head h1 { font-size: 24px; overflow-wrap: anywhere; }
+.pk-head p { margin-top: 2px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--s-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg); }
+.facts div { padding: var(--s-3); }
+.facts div + div { border-left: 1px solid var(--border); }
+.facts b { display: block; font-size: var(--t-xl); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.facts span { font-size: var(--t-xs); color: var(--text-2); }
+.fit-strong { color: var(--tag-green); } .fit-good { color: var(--tag-blue); } .fit-partial { color: var(--tag-orange); }
+
+/* ---------- Discover's list, with the details beside it on a wide screen ---------- */
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s-3); }
+.jlist { display: grid; gap: var(--s-2); }
+.jcard { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); cursor: pointer; min-width: 0; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.jcard:hover { border-color: var(--border-strong); }
+.jcard.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.j-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.j-top { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.j-main h3 { font-size: 15px; }
+.j-main p { font-size: var(--t-sm); color: var(--text-2); }
+.j-facts { overflow: hidden; font-size: var(--t-xs); color: var(--text-2); }
+.j-facts span { position: relative; display: inline-block; left: -14px; padding-left: 14px; }
+.j-facts span::before { content: "·"; position: absolute; left: 5px; color: var(--text-3); }   /* the shift hides the dot that starts a line */
+.j-main .tags { margin-top: 4px; }
+.j-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; align-self: stretch; gap: var(--s-3); flex: none; }
+.docked { --dock: clamp(440px, 38vw, 680px); }
+.docked .page { padding-right: calc(var(--dock) + var(--s-6)); padding-left: var(--s-6); }
+.docked .peek { top: 68px; right: var(--s-5); bottom: var(--s-4); width: var(--dock); z-index: 9; border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); transition: none; overflow: hidden; }
+.docked .page-tools .spacer { flex-basis: 100%; }   /* tabs on one row, filters on the next */
+.docked .legend { display: none; }
+.docked .pk-body { padding: var(--s-2) var(--s-5) var(--s-6); }
+.sb-foot .theme-pick { margin: var(--s-2) var(--s-2) 0; justify-self: start; }
+.sheet-theme { display: flex; align-items: center; justify-content: space-between; padding: var(--s-3) var(--s-3) 0; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) {
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
@@ -462,9 +497,15 @@ dialog.dialog.sheet[open] { animation: sheet-up var(--dur) var(--ease); }
   .lp-nav nav { display: none; }
   .lp-nav { gap: var(--s-2); }
   .lp-nav > .btn-primary { display: none; }   /* the same button is just below */
+  .lp-star > span:not(.lp-count) { display: none; }   /* the star and its number are enough */
+  .lp-star { padding: 0 10px; }
+  .lp-nav .theme-pick button { width: 28px; }
   .lp-nav .spacer { display: block; }
   .pk-body { padding: var(--s-2) var(--s-4) var(--s-7); }
   .props { grid-template-columns: 100px minmax(0, 1fr); }
+  .jcard { flex-wrap: wrap; }
+  .jcard .j-main { flex-basis: calc(100% - 48px); }
+  .jcard .j-side { flex-direction: row; align-items: center; width: 100%; padding-left: 48px; }
   .hide-sm { display: none !important; }
 }
 

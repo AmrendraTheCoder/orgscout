@@ -1,7 +1,7 @@
 // The welcome page for people who have not started yet.
 
 import { syncEnabled } from "../sync.js";
-import { esc, fit, ic, LOGO, tag } from "../ui.js";
+import { esc, fit, ic, LOGO, orgTile, tag, themePicker } from "../ui.js";
 import { CTX, DATA, fmt, hasProfile, inDays, nextMilestone, scores } from "../data.js";
 
 export function viewLanding() {
@@ -35,7 +35,8 @@ export function viewLanding() {
       <a class="sb-ws" href="/welcome" style="padding:0">${LOGO}OrgScout</a>
       <nav aria-label="Main"><a href="/discover">Organizations</a><a href="/calendar">Timeline</a><a href="/outreach">Outreach guide</a></nav>
       <span class="spacer"></span>
-      <a class="btn lp-star" href="https://github.com/AmrendraTheCoder/orgscout" target="_blank" rel="noopener">${ic("star")}<span>Star on GitHub</span><span class="lp-count" data-stars hidden><b></b></span></a>
+      ${themePicker()}
+      <a class="btn lp-star" aria-label="Star on GitHub" href="https://github.com/AmrendraTheCoder/orgscout" target="_blank" rel="noopener">${ic("star")}<span>Star on GitHub</span><span class="lp-count" data-stars hidden><b></b></span></a>
       <a class="btn btn-primary" href="${cta[0]}">${cta[1]}</a>
     </header>
     <section class="lp-hero">
@@ -52,7 +53,7 @@ export function viewLanding() {
         .slice(0, 6)
         .map(
           (s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
-        <td><div class="t-main">${esc(s.org.name)}</div><div class="t-sub truncate" style="max-width:420px">${esc(s.org.tagline)}</div></td>
+        <td><div class="org-cell">${orgTile(s.org.name)}<div><div class="t-main">${esc(s.org.name)}</div><div class="t-sub truncate" style="max-width:420px">${esc(s.org.tagline)}</div></div></div></td>
         <td>${fit(s.total)}</td><td class="hide-sm"><div class="tags">${s.org.rawTech
           .slice(0, 3)
           .map((t) => tag(t))

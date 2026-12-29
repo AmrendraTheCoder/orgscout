@@ -27,7 +27,10 @@ document.addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (e.key === "Escape" && ui.peek && !$("#dlg").open) closePeek();
+  if (e.key === "Escape" && ui.peek && !$("#dlg").open) {
+    ui.dockOff = true;
+    closePeek();
+  }
   if (e.key === "Enter" && el.dataset.add) {
     e.preventDefault();
     const list = el.dataset.add;
