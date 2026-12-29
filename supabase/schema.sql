@@ -62,6 +62,51 @@ create policy "Delete own workspace" on public.workspaces
 revoke all on public.workspaces from anon, authenticated;
 grant select, insert, update, delete on public.workspaces to authenticated;
 
+-- Automatic backups: the first change of each day keeps the copy from before it, for
+-- 14 days. People can read their own from Profile > Earlier copies. Only the trigger
+-- writes here, so a bad or stolen session cannot alter the history. Deleting the
+-- workspace deletes its history too.
+create table if not exists public.workspace_history (
+  user_id  uuid not null references public.workspaces (user_id) on delete cascade,
+  saved_on date not null default current_date,
+  data     jsonb not null,
+  version  integer not null,
+  primary key (user_id, saved_on)
+);
+alter table public.workspace_history enable row level security;
+drop policy if exists "Read own history" on public.workspace_history;
+create policy "Read own history" on public.workspace_history
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+revoke all on public.workspace_history from anon, authenticated;
+grant select on public.workspace_history to authenticated;
+
+-- Runs as its owner because people may not write history themselves. It lives in a
+-- schema the API does not expose, and can only copy the row being changed.
+create schema if not exists private;
+create or replace function private.keep_history()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.data is distinct from new.data then
+    insert into public.workspace_history (user_id, data, version)
+      values (old.user_id, old.data, old.version)
+      on conflict (user_id, saved_on) do nothing;
+    delete from public.workspace_history
+      where user_id = old.user_id and saved_on < current_date - 14;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function private.keep_history() from public;
+drop trigger if exists workspaces_keep_history on public.workspaces;
+create trigger workspaces_keep_history
+  after update on public.workspaces
+  for each row execute function private.keep_history();
+
 -- How the app should save, so a second device cannot silently overwrite the first:
 --
 --   update public.workspaces

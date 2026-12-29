@@ -49,7 +49,7 @@ function useRemote(row) {
 const table = () => client.from("workspaces");
 function check(error) {
   if (!error) return;
-  if (/fetch|network|load failed/i.test(error.message || "") && !error.code) throw Object.assign(new Error("offline"), { offline: true });
+  if (/fetch|network|load failed|timeout|timed out|aborted/i.test(error.message || "") && !error.code) throw Object.assign(new Error("offline"), { offline: true });
   if (error.code === "PGRST205" || error.code === "42P01") throw new Error("The account database is not set up yet: supabase/schema.sql has not been run.");
   if (error.code === "23514") throw new Error("This workspace is too large to sync.");
   throw new Error(error.message || "The account could not be reached.");
@@ -125,17 +125,31 @@ export function choose(side) {
   });
 }
 
+/** Copies the database kept from earlier days, newest first. Null if this project is not set up to keep them. */
+export async function loadHistory() {
+  const { data, error } = await client.from("workspace_history").select("saved_on, data, version").eq("user_id", user).order("saved_on", { ascending: false }).limit(14);
+  if (error) { if (error.code === "PGRST205" || error.code === "42P01") return null; check(error); }
+  return data.filter((h) => h.version <= FORMAT);
+}
+/** Bring back an earlier copy. It is an ordinary change, so it syncs, and today's copy joins the history. */
+export function restoreVersion(h) {
+  importWorkspace({ app: "orgscout", version: h.version, data: { ...h.data, resume: S.resume } });
+  onReplace();
+}
+
 // ---------------------------------------------------------------- sign-in
 
 const loadClient = async () => (client ??= (await import(`../vendor/supabase.js?v=${SDK}`)).createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
   auth: { flowType: "pkce", detectSessionInUrl: false, persistSession: true, autoRefreshToken: true, storageKey: "orgscout.auth" },
+  // Never wait forever: a stalled save counts as offline and is sent again later.
+  global: { fetch: (url, o = {}) => fetch(url, { ...o, signal: o.signal || AbortSignal.timeout(20000) }) },
 }));
 /** Which sign-in methods the project has switched on. */
 export async function loadMethods(retry = false) {
   if (!syncEnabled || (account.methods && !(retry && account.methods.failed))) return;
   account.methods = { loading: true };
   try {
-    const r = await fetch(`${CONFIG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CONFIG.supabaseAnonKey } });
+    const r = await fetch(`${CONFIG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CONFIG.supabaseAnonKey }, signal: AbortSignal.timeout(10000) });
     const { external = {} } = await r.json();
     set({ methods: { github: !!external.github, email: !!external.email } });
   } catch { set({ methods: { failed: true } }); }   // stays failed until the person tries again, so it cannot loop

@@ -22,23 +22,28 @@ export function parseSource(url) {
   return { owner: m[1], repo: m[2] ? m[2].replace(/\.git$/, "") : null };
 }
 
+let pausedUntil = 0, pausedFor = null;   // after GitHub says "too many requests", ask nothing until it resets
+const limitError = (token, until) => new Error((token ? "GitHub's request limit is used up. Try again" : "GitHub's hourly limit for visitors is used up. Connect GitHub for a higher limit, or try again") + ` in about ${Math.max(1, Math.ceil((until - Date.now()) / 60000))} min.`);
+
 async function request(path, token = ghToken()) {
+  if (Date.now() < pausedUntil && pausedFor === (token || "")) throw limitError(token, pausedUntil);
   const headers = { Accept: "application/vnd.github+json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   let res;
-  try { res = await fetch(API + path, { headers }); }
-  catch { throw new Error("Could not reach GitHub. Check your connection and try again."); }
+  try { res = await fetch(API + path, { headers, signal: AbortSignal.timeout(15000) }); }
+  catch (err) { throw new Error(err.name === "TimeoutError" ? "GitHub took too long to answer. Try again in a moment." : "Could not reach GitHub. Check your connection and try again."); }
   if (res.status === 401) {
     const err = new Error("GitHub rejected the token. It may be mistyped, expired or revoked.");
     err.code = 401;
     throw err;
   }
   if (res.status === 403 || res.status === 429) {
-    const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
-    const mins = reset ? Math.max(1, Math.ceil((reset - Date.now()) / 60000)) : 60;
-    throw new Error(token
-      ? `GitHub's request limit is used up. Try again in about ${mins} min.`
-      : `GitHub's hourly limit for visitors is used up. Connect GitHub for a higher limit, or try again in about ${mins} min.`);
+    // A 403 can also mean "not allowed" while requests remain, so only pause when the limit is really used up.
+    const left = res.headers.get("x-ratelimit-remaining"), after = Number(res.headers.get("retry-after")) * 1000;
+    if (res.status === 403 && left !== "0" && !after) throw new Error("GitHub refused this request. The token may not have access.");
+    pausedUntil = after ? Date.now() + after : Number(res.headers.get("x-ratelimit-reset")) * 1000 || Date.now() + 60000;
+    pausedFor = token || "";
+    throw limitError(token, pausedUntil);
   }
   if (res.status === 404) throw new Error("This GitHub account or repository was not found.");
   if (!res.ok) throw new Error(`GitHub returned an error (${res.status}).`);

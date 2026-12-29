@@ -67,7 +67,17 @@ Resumes are read in the browser. PDF reading uses Mozilla's pdf.js (Apache-2.0),
 copied into `web/vendor` by `tools/vendor-pdfjs.sh` and loaded only when a PDF is
 uploaded. A resume leaves the browser only when you ask Claude to read it, with your own key.
 
-### Environment variables
+### Running it in production
+
+| Need | How |
+|---|---|
+| Release | `tools/release.sh` runs the tests, deploys, checks the live site, and goes back to the previous version by itself if the check fails |
+| Tests | `python3 -m pytest` and `npm install && npm test`. The second runs the real database rules and sync code against an in-memory Postgres. GitHub runs both on every push |
+| Monitoring | `tools/health.mjs` checks pages, sign-in, privacy and p95 response time. GitHub runs it every six hours and emails the owner if it fails |
+| Backups | Supabase keeps a copy from before the first change of each day, for 14 days. People restore their own from Profile > Earlier copies |
+| Security | The policy in `vercel.json` lets the site load code only from itself and talk only to GitHub, Anthropic and Supabase. A new outside service must be added there |
+
+## Environment variables
 
 The site works with no configuration. Environment variables are only needed for
 Supabase (accounts and sync, see [ARCHITECTURE.md](ARCHITECTURE.md)).

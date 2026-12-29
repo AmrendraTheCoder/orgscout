@@ -76,6 +76,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const out = new URL("web/config.js", ROOT);
     writeFileSync(out, renderConfig(readEnv()));
     const { supabaseUrl } = buildConfig(readEnv());
+    // The browser would silently block a project the security policy does not name.
+    if (supabaseUrl && !readFileSync(new URL("vercel.json", ROOT), "utf8").includes(supabaseUrl)) throw new Error(`Add ${supabaseUrl} to connect-src in vercel.json, or browsers will block sign-in.`);
     console.log(`Wrote web/config.js (Supabase: ${supabaseUrl ? "configured for " + new URL(supabaseUrl).host : "not configured"}).`);
   } catch (err) {
     console.error("Config error: " + err.message);

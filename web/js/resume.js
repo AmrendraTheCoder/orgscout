@@ -164,7 +164,7 @@ export function findTerms(text, vocab, aliases) {
       : new RegExp(`(?<![a-z0-9+#.])${reEsc(spelling)}(?![a-z0-9+#])`);
     let at = hay.search(re);
     // "a parser in Rust": capitalised after a word that introduces a tool.
-    if (at < 0 && EVERYDAY.has(spelling)) at = text.search(new RegExp(`\\b(?:in|with|using|and)\\s+${reEsc(spelling[0].toUpperCase() + spelling.slice(1))}(?![A-Za-z])`));
+    if (at < 0 && EVERYDAY.has(spelling)) at = text.search(new RegExp(`\\b(?:[Ii]n|[Ww]ith|[Uu]sing|and)\\s+${reEsc(spelling[0].toUpperCase() + spelling.slice(1))}(?![A-Za-z])`));
     if (at >= 0 && !(found.get(term) <= at)) found.set(term, at);
   }
   return [...found].sort((a, b) => a[1] - b[1]).map(([t]) => t);

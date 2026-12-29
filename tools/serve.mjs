@@ -11,7 +11,11 @@ const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8", ".xml": "application/xml; charset=utf-8", ".md": "text/markdown; charset=utf-8" };
 
+// The same security headers as production, so a policy that breaks a page breaks it here first.
+const headers = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8")).headers[0].headers;
+
 createServer(async (req, res) => {
+  for (const h of headers) res.setHeader(h.key, h.value);
   let path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
   // App pages are all served by index.html, as vercel.json does in production.
   if (/^\/(home|plan|discover|tracker|proposals|calendar|outreach|github|assistant|profile|welcome)\/?$/.test(path)) path = "/index.html";

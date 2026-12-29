@@ -141,6 +141,13 @@ passwords. Email magic links are a reasonable second option.
 The Profile page offers GitHub when it is switched on, and an email link otherwise.
 Supabase's built-in email is for testing only, so use GitHub for real visitors.
 
+### When the site outgrows this
+
+There is no server to scale: pages come from Vercel's CDN and each person's browser does
+the work. So there is no job queue, load balancer or Redis, and adding them now would be
+cost without benefit. Revisit when something must run without a visitor present, such as
+email reminders, or when Supabase's usage page shows the free limits getting close.
+
 ## Keeping the data fresh
 
 Today: `orgscout fetch`, `export`, `site`, then deploy, run by hand. The important

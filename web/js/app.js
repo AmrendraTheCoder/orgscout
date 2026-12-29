@@ -5,7 +5,7 @@ import { S, store, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, a
          removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace, setDecision, decided, IDEA_CHECKS, addIdea, updateIdea, removeIdea, cycleIdeaCheck } from "./state.js";
 import { parseSource, loadGithub, cachedGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
 import { $, $$, esc, safeUrl, cap, ic, tag, fit, fitBand, toast, download } from "./ui.js";
-import { account, syncEnabled, initSync, syncNow, choose, signInWithGithub, signInWithEmail, signOut, deleteSynced, loadMethods, summary, localSummary } from "./sync.js";
+import { account, syncEnabled, initSync, syncNow, choose, loadHistory, restoreVersion, signInWithGithub, signInWithEmail, signOut, deleteSynced, loadMethods, summary, localSummary } from "./sync.js";
 import { readResume, findTerms, structure, toDetails, githubUser } from "./resume.js";
 import { MODELS, TOOLS, readResumeWithClaude, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
 
@@ -129,9 +129,11 @@ function ensureShell() {
       <div class="page" id="view"></div>
     </main>
     <nav class="tabbar" id="tabbar" aria-label="Main"></nav></div>`;
+  let typing;
   $("#q").addEventListener("input", (e) => {
     ui.q = e.target.value; ui.limit = 50;
-    if (route() !== "discover") go("/discover"); else renderDiscoverBody();
+    clearTimeout(typing);   // redraw once typing pauses, not on every letter
+    typing = setTimeout(() => { if (route() !== "discover") go("/discover"); else renderDiscoverBody(); }, 120);
   });
 }
 
@@ -823,7 +825,7 @@ function accountHtml() {
       <div class="card card-pad"><b>Your account</b><p class="muted small">${a.remote.updated_at ? `${count(summary(a.remote.data))}<br>${when(a.remote.updated_at)}` : "Empty. Choose this to start fresh."}</p><button class="btn btn-sm" data-act="sync-choose" data-v="remote">Use the account's</button></div></div>
     <p class="xs faint">Not sure? <button class="link" data-act="backup">Back up this browser to a file</button> first.</p></div>`;
   return `<div class="row wrap"><div class="rs-lead"><h2>${esc(a.name || a.email || "Signed in")}</h2><p class="muted" role="status"><span class="sync-dot ${a.phase}"></span>${SYNC_LABEL[a.phase]}</p></div>
-    ${a.phase === "error" || a.phase === "offline" ? `<button class="btn btn-sm" data-act="sync-now">${ic("refresh")}Try again</button>` : ""}<button class="btn btn-sm" data-act="sign-out">Sign out</button><button class="btn btn-ghost btn-sm" data-act="sync-delete">Delete synced copy</button></div>${err}${pick}`;
+    ${a.phase === "error" || a.phase === "offline" ? `<button class="btn btn-sm" data-act="sync-now">${ic("refresh")}Try again</button>` : ""}<button class="btn btn-ghost btn-sm" data-act="history">Earlier copies</button><button class="btn btn-sm" data-act="sign-out">Sign out</button><button class="btn btn-ghost btn-sm" data-act="sync-delete">Delete synced copy</button></div>${err}${pick}`;
 }
 /** Redraw only the account parts, so typing elsewhere on the page is never interrupted. */
 let lastPhase = account.phase;
@@ -1395,6 +1397,15 @@ document.addEventListener("click", (e) => {
     case "sign-in-retry": loadMethods(true); syncChanged(); break;
     case "sync-now": syncNow(); break;
     case "sync-choose": choose(v); break;
+    case "history": loadHistory().then((list) => {
+      if (!list) { toast("Daily copies are not switched on for this site yet."); return; }
+      if (!list.length) { toast("No earlier copies yet. One is kept each day you make changes."); return; }
+      dialog(`<h2>Earlier copies</h2><p class="muted">Restoring one replaces your current work on every device. Your work from before today's first change stays in this list.</p>
+        <div class="stack">${list.map((h, i) => { const c = summary(h.data); return `<label class="row"><input type="radio" name="i" value="${i}" ${i ? "" : "checked"}><span><b>Before changes on ${fmt(fromIso(h.saved_on), { weekday: "short", day: "numeric", month: "short" })}</b><br><span class="muted small">${c.orgs} organizations, ${c.tasks} tasks, ${c.proposals} proposals</span></span></label>`; }).join("")}</div>
+        <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Restore</button></div>`,
+        (f) => { try { restoreVersion(list[Number(f.i)]); toast("Earlier copy restored"); } catch (err) { toast(err.message); } });
+    }, signInFailed); break;
+    case "reload": location.reload(); break;
     case "sign-out": signOut().then(({ unsent }) => toast(unsent ? "Signed out. Some changes are only in this browser." : "Signed out. This browser keeps its copy."), signInFailed); break;
     case "sync-delete": dialog(`<h2>Delete the synced copy?</h2><p class="muted">Your work is removed from your account and you are signed out. This cannot be undone. The copy in this browser stays.</p>
       <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Delete and sign out</button></div>`, () => { deleteSynced().then(() => toast("Synced copy deleted"), signInFailed); }); break;
@@ -1493,11 +1504,11 @@ window.addEventListener("popstate", () => { closePeek(); arrive(); });
 // ------------------------------------------------------------ boot
 (async function boot() {
   try {
-    const res = await fetch("/data/orgscout.json");
+    const res = await fetch("/data/orgscout.json", { signal: AbortSignal.timeout(30000) });
     if (!res.ok) throw new Error(res.status);
     DATA = await res.json();
   } catch {
-    $("#app").innerHTML = '<div class="boot" style="display:grid">Could not load the organization data. Refresh to try again.</div>';
+    $("#app").innerHTML = '<div class="boot" style="display:grid"><div style="text-align:center"><b>Could not load the organizations.</b><br>Check your connection and try again.<br><br><button class="btn" data-act="reload">Try again</button></div></div>';
     return;
   }
   for (const o of DATA.orgs) { o.recent = []; o.mentors = []; o.contacts = {}; }   // filled in by the details file
