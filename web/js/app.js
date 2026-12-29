@@ -1,12 +1,13 @@
 import { prepare, rank, normalize, matchesTag, profileFromJSON, emptyProfile, WEIGHTS, roundEven } from "./scoring.js";
-import { S, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, addDays, daysBetween, relDay,
+import { S, store, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, addDays, daysBetween, relDay,
          track, untrack, setStage, addTask, toggleTask, removeTask, addContact, updateContact, removeContact,
          openTasks, tasksFor, toIcs, orgColor, MAX_PROPOSALS, PROPOSAL_STATUS, PROPOSAL_SECTIONS, addProposal, updateProposal,
          removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace, setDecision, decided, IDEA_CHECKS, addIdea, updateIdea, removeIdea, cycleIdeaCheck } from "./state.js";
 import { parseSource, loadGithub, cachedGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
 import { $, $$, esc, safeUrl, cap, ic, tag, fit, fitBand, toast, download } from "./ui.js";
-import { readResume, findTerms, structure, toLatex, texToText, oddLetters, MAX_TEXT } from "./resume.js";
-import { MODELS, TOOLS, convertResume, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
+import { account, syncEnabled, initSync, syncNow, choose, signInWithGithub, signInWithEmail, signOut, deleteSynced, loadMethods, summary, localSummary } from "./sync.js";
+import { readResume, findTerms, structure, toDetails, githubUser } from "./resume.js";
+import { MODELS, TOOLS, readResumeWithClaude, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
 
 // ------------------------------------------------------------ data
 let DATA, CTX, scores = [], bySlug = new Map(), draft = null;
@@ -55,7 +56,10 @@ function taskRow(t, { org = true } = {}) {
   </div>`;
 }
 const srTag = (label, text, color) => `<span class="tag tag-${color}"><span class="sr-only">${label}: </span>${esc(text)}</span>`;
-const whyTags = (s, n = 4) => [...s.ms.map((t) => srTag("your skill", t, "blue")), ...s.mi.map((t) => srTag("your interest", t, "purple"))].slice(0, n).join("");
+const whyTags = (s, n = 4) => {
+  const all = [...s.ms.map((t) => srTag("your skill", t, "blue")), ...s.mi.map((t) => srTag("your interest", t, "purple"))];
+  return all.slice(0, n).join("") + (all.length > n ? `<span class="tag" title="${esc([...s.ms, ...s.mi].slice(n).join(", "))}">+${all.length - n}</span>` : "");
+};
 const stageTag = (slug) => { const st = stageOf(S.tracked[slug]?.stage); return tag(st.label, st.color); };
 const stageSelect = (slug) => `<select class="select select-inline" data-change="stage" data-slug="${esc(slug)}" aria-label="Stage of ${esc(orgName(slug))}">${
   STAGES.map((st) => `<option value="${esc(st.id)}" ${S.tracked[slug].stage === st.id ? "selected" : ""}>${st.label}</option>`).join("")}</select>`;
@@ -88,7 +92,7 @@ function viewLanding() {
       <div class="lp-cta"><a class="btn btn-primary btn-lg" href="${cta[0]}">${cta[1]}</a><a class="btn btn-lg" href="/discover">Browse organizations</a></div>
     </section>
     <div class="lp-window">
-      <div class="chrome"><i></i><i></i><i></i><span>Discover · ${hasProfile() ? "ranked for you" : "ranked by history and size until you add skills"}</span></div>
+      <div class="chrome"><span>Discover · ${hasProfile() ? "ranked for you" : "ranked by history and size until you add skills"}</span></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Organization</th><th>Fit</th><th class="hide-sm">Tech</th><th class="hide-sm">In GSoC</th></tr></thead>
       <tbody>${scores.slice(0, 6).map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
         <td><div class="t-main">${esc(s.org.name)}</div><div class="t-sub truncate" style="max-width:420px">${esc(s.org.tagline)}</div></td>
@@ -96,7 +100,7 @@ function viewLanding() {
         <td class="hide-sm muted num">${s.org._past.length} of ${CTX.history.length} years</td></tr>`).join("")}</tbody></table></div>
     </div>
     <section class="lp-feats">${feats.map(([i, h, p]) => `<div class="lp-feat"><div class="ic">${ic(i)}</div><div><h3>${h}</h3><p>${p}</p></div></div>`).join("")}</section>
-    <footer class="lp-foot"><span>OrgScout is an independent tool, not affiliated with Google. Your data stays in your browser.</span>
+    <footer class="lp-foot"><span>OrgScout is an independent tool, not affiliated with Google. Your data stays in your browser${syncEnabled ? " unless you sign in to sync it" : ""}.</span>
       <span><a class="link" href="/orgs">All organizations</a> · <a class="link" href="/gsoc-timeline">GSoC ${DATA.targetYear} timeline</a></span>
       <span>Data from summerofcode.withgoogle.com, updated ${fmt(new Date(DATA.generatedAt * 1000), { day: "numeric", month: "short", year: "numeric" })}</span></footer>
   </div>`;
@@ -106,6 +110,7 @@ function viewLanding() {
 const NAV = [["home", "Home", "home"], ["plan", "Game plan", "plan"], ["discover", "Discover", "discover"], ["tracker", "Tracker", "tracker"], ["proposals", "Proposals", "doc"],
              ["calendar", "Calendar", "calendar"], ["outreach", "Outreach", "people"], ["github", "GitHub", "github"], ["assistant", "Assistant", "chat"]];
 // On a phone the tab bar holds four pages; the rest sit behind "More".
+const NAV_GROUP = { tracker: "Your work", outreach: "Community" };   // a small heading above these items
 const PRIMARY = NAV.filter(([k]) => ["home", "plan", "discover", "tracker"].includes(k));
 const MORE = NAV.filter(([k]) => !PRIMARY.some(([p]) => p === k));
 const PAGE_NAMES = { home: "Home", plan: "Game plan", discover: "Discover", tracker: "Tracker", calendar: "Calendar", outreach: "Outreach", github: "GitHub", assistant: "Assistant", proposals: "Proposals", profile: "Profile" };
@@ -130,6 +135,7 @@ function ensureShell() {
   });
 }
 
+const user_sync = () => (!syncEnabled ? "" : account.phase === "signed-out" ? `<span class="count">Sign in</span>` : `<span class="count" title="${SYNC_LABEL[account.phase]}"><span class="sync-dot ${account.phase}"></span><span class="sr-only">${SYNC_LABEL[account.phase]}</span></span>`);
 function renderSidebar(r) {
   const next = nextMilestone();
   const name = (S.profile?.name || "").trim();
@@ -138,50 +144,54 @@ function renderSidebar(r) {
     <a class="sb-ws" href="/welcome"><span class="mark">O</span>OrgScout<small>GSoC ${DATA.targetYear}</small></a>
     <button class="sb-item sb-jump" data-act="palette">${ic("discover")}<span>Quick jump</span><span class="count kbd">${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span></button>
     <nav class="sb-nav" aria-label="Main">${NAV.map(([k, label, icon]) =>
-      `<a class="sb-item ${r === k ? "on" : ""}" href="/${k}"><span style="color:var(--tag-${SECTION[k]});display:flex">${ic(icon)}</span><span>${label}</span>${k === "tracker" && tr.length ? `<span class="count">${tr.length}</span>` : ""}${k === "proposals" && S.proposals.length ? `<span class="count">${S.proposals.length}</span>` : ""}</a>`).join("")}
+      `${NAV_GROUP[k] ? `<div class="sb-group">${NAV_GROUP[k]}</div>` : ""}<a class="sb-item ${r === k ? "on" : ""}" href="/${k}"><span style="color:var(--tag-${SECTION[k]});display:flex">${ic(icon)}</span><span>${label}</span>${k === "tracker" && tr.length ? `<span class="count">${tr.length}</span>` : ""}${k === "proposals" && S.proposals.length ? `<span class="count">${S.proposals.length}</span>` : ""}</a>`).join("")}
       <a class="sb-item" href="/how-gsoc-works"><span style="color:var(--tag-gray);display:flex">${ic("book")}</span><span>How GSoC works</span></a></nav>
     <div class="sb-tracked">${tr.length ? `<div class="sb-label">Tracking</div>` : ""}
       ${tr.map((slug) => `<button class="sb-item" data-act="open" data-slug="${esc(slug)}"><span class="dot" style="background:var(--tag-${orgColor(slug)})"></span><span class="truncate">${esc(orgName(slug))}</span></button>`).join("")}</div>
     <div class="sb-foot">
       ${next ? `<div class="sb-next"><span class="muted">${esc(next.label)}</span><b>${next.days} day${next.days === 1 ? "" : "s"}</b><span class="faint">${fmt(next.date, { weekday: "short", day: "numeric", month: "short" })}</span></div>` : ""}
-      <a class="sb-item ${r === "profile" ? "on" : ""}" href="/profile"><span class="avatar">${esc((name[0] || "?").toUpperCase())}</span><span class="truncate">${esc(name || "Set up profile")}</span></a>
+      <a class="sb-item ${r === "profile" ? "on" : ""}" href="/profile"><span class="avatar">${esc((name[0] || "?").toUpperCase())}</span><span class="truncate">${esc(name || "Set up profile")}</span>${user_sync()}</a>
     </div>`;
 }
 
 // ------------------------------------------------------------ home
-function phaseStrip() {
+/** The season at a glance: the current phase, how long it lasts, and what comes next. */
+const seasonBar = (ps) => `<div class="season" role="img" aria-label="${esc(ps.map((p) => `${p.name}: ${p.state === "done" ? "finished" : p.state === "now" ? `${p.left} days left` : `starts ${inDays(p.starts)}`}`).join(". "))}" style="grid-template-columns:${ps.map((p) => `minmax(18px, ${p.len}fr)`).join(" ")}">
+  ${ps.map((p) => `<div class="seg ${p.state}" title="${esc(p.name)}"><i style="width:${p.state === "done" ? 100 : p.state === "now" ? Math.max(4, Math.round(100 * (p.len - p.left) / p.len)) : 0}%"></i></div>`).join("")}</div>`;
+function seasonHero() {
   const p = currentPhase(); if (!p) return "";
-  const t = picks("target").length;
-  return `<a class="phase-strip" href="/plan"><span class="ps-ic">${ic("plan")}</span>
-    <span><b>${p.name}</b> <span class="muted">${p.state === "now" ? `· ${p.left} day${p.left === 1 ? "" : "s"} left` : `· starts ${inDays(p.starts)}`} · ${t ? `${t} target${t === 1 ? "" : "s"} chosen` : "no targets chosen yet"}</span></span>
-    <span class="spacer"></span><span class="muted ps-go">Game plan ${ic("right")}</span></a>`;
+  const n = p.state === "now" ? p.left : p.starts, t = picks("target").length, next = nextMilestone();
+  return `<section class="card hero" aria-label="The season"><div><h2>${p.state === "now" ? `${p.name} phase` : `Until ${p.name.toLowerCase()}`}</h2>
+      <div class="hero-n">${n}<small>day${n === 1 ? "" : "s"} left</small></div></div>
+    <a class="btn btn-primary" href="/plan">${t ? "Open game plan" : "Choose your targets"}</a>
+    ${seasonBar(phases())}
+    <div class="hero-names"><span>${t ? `${t} of ${MAX_PROPOSALS} targets chosen` : "No targets chosen yet"}</span>${next ? `<span>Next: ${esc(next.label.toLowerCase())}, ${fmt(next.date)}</span>` : ""}</div></section>`;
 }
 function viewHome() {
   const h = new Date().getHours();
   const hello = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const name = (S.profile?.name || "").trim().split(/\s+/)[0];
-  const next = nextMilestone();
   const todo = openTasks();
   const tr = trackedSlugs();
   const soon = milestones().filter((m) => m.days >= 0).slice(0, 6);
   const counts = STAGES.map((st) => [st, tr.filter((s) => S.tracked[s].stage === st.id).length]);
   return `<div class="page-head">${pageIcon("home")}<h1>${hello}${name ? ", " + esc(name) : ""}</h1>
-      <p>${fmt(new Date(), { weekday: "long", day: "numeric", month: "long" })}${next ? ` · ${esc(next.label)} ${inDays(next.days)}` : ""}</p></div>
+      <p>${fmt(new Date(), { weekday: "long", day: "numeric", month: "long" })}</p></div>
     ${hasProfile() ? "" : `<div class="callout note">${ic("info")}<span>The ranking is generic until you add your skills and interests.</span><span class="spacer"></span><a class="btn btn-primary btn-sm" href="/profile">Set up profile</a></div>`}
-    ${phaseStrip()}
+    ${seasonHero()}
     <section class="section"><div class="section-head"><h2>Next steps</h2>${todo.length ? `<a href="/calendar">Open calendar</a>` : ""}</div>
-      ${todo.length ? `<div class="tasks">${todo.slice(0, 6).map((t) => taskRow(t)).join("")}</div>`
+      ${todo.length ? `<div class="tasks panel">${todo.slice(0, 6).map((t) => taskRow(t)).join("")}</div>`
         : `<div class="card empty"><h3>Nothing planned yet</h3>Track an organization and OrgScout builds a dated plan for it, from first read to submitted proposal.<br><a class="btn btn-primary" href="/discover">Find organizations</a></div>`}
     </section>
     ${tr.length ? `<section class="section"><div class="section-head"><h2>Pipeline</h2><a href="/tracker">Open tracker</a></div>
-      <div class="pipe">${counts.map(([st, n]) => `<div style="--c:var(--tag-${st.color})"><b class="num">${n}</b><span>${st.label}</span></div>`).join("")}</div></section>` : ""}
+      <div class="pipe">${counts.map(([st, n]) => `<div class="${n ? "" : "zero"}" style="--c:var(--tag-${st.color})"><b class="num">${n}</b><span>${st.label}</span></div>`).join("")}</div></section>` : ""}
     <div class="grid-2">
       <section class="section"><div class="section-head"><h2>${hasProfile() ? "Your best matches" : "Top organizations"}</h2><a href="/discover">See all ${scores.length}</a></div>
-        <div class="tbl-wrap"><table class="tbl"><tbody>${scores.slice(0, 6).map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
+        <div class="tbl-wrap panel"><table class="tbl"><tbody>${scores.slice(0, 6).map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
           <td><div class="t-main truncate" style="max-width:480px">${esc(s.org.name)}</div><div class="tags" style="margin-top:3px">${whyTags(s) || `<span class="t-sub">${esc(s.org.tagline)}</span>`}</div></td>
           <td>${fit(s.total)}</td><td style="text-align:right">${trackBtn(s.org.slug)}</td></tr>`).join("")}</tbody></table></div></section>
       <section class="section"><div class="section-head"><h2>GSoC ${DATA.targetYear} dates</h2><a href="/calendar">Calendar</a></div>
-        <div class="agenda">${soon.map((m) => `<div class="ag-row" style="grid-template-columns:minmax(0,1fr) auto"><span class="truncate">${esc(m.label)}</span>
+        <div class="agenda panel">${soon.map((m) => `<div class="ag-row" style="grid-template-columns:minmax(0,1fr) auto"><span class="truncate">${esc(m.label)}</span>
           <span class="when">${fmt(m.date)} · ${inDays(m.days)}</span></div>`).join("")}</div></section>
     </div>`;
 }
@@ -234,7 +244,7 @@ function renderDiscoverBody() {
     <tbody>${shown.map((s) => `<tr class="click" tabindex="0" data-act="open" data-slug="${esc(s.org.slug)}">
       <td class="t-num faint hide-sm">${bySlug.get(s.org.slug).rank}</td>
       <td><div class="t-main truncate" style="max-width:560px">${esc(s.org.name)}${s.confirmed ? " " + tag(String(DATA.targetYear), "green") : ""}</div><div class="t-sub truncate" style="max-width:560px">${esc(s.org.tagline)}</div></td>
-      <td>${fit(s.total)}</td><td class="hide-md"><div class="tags">${whyTags(s, 7)}</div></td>
+      <td>${fit(s.total)}</td><td class="hide-md"><div class="tags">${whyTags(s, 4)}</div></td>
       <td class="t-num muted hide-sm">${s.org._past.length}</td><td class="t-num muted hide-sm">${Math.round(s.org._avg) || "–"}</td>
       <td style="text-align:right">${trackBtn(s.org.slug)}</td></tr>`).join("")}</tbody></table></div>` + more;
 }
@@ -739,61 +749,98 @@ function resumeFinds() {
   return { skills: skills.filter((t) => !(t in draft.skills) && !draft.avoid.includes(t)), interests: interests.filter((t) => !draft.interests.includes(t)) };
 }
 function resumeHtml() {
-  const r = S.resume, pick = (text, cls = "btn-sm") => `<label class="btn ${cls}">${ic("upload")}${text}<input type="file" accept=".pdf,.docx,.tex,.txt,.md" id="resume-file" hidden></label>`;
-  if (!r) return `<section class="card card-pad resume"><div class="row wrap"><div class="rs-lead"><h2>Start from your resume</h2><p class="muted">Upload it to find your skills and get a LaTeX version you can edit. The file is read in your browser and not sent anywhere.</p></div>
+  const r = S.resume, pick = (text, cls = "btn-sm") => `<label class="btn ${cls}">${ic("upload")}${text}<input type="file" accept=".pdf,.docx,.txt,.md" id="resume-file" hidden></label>`;
+  if (!r) return `<section class="card card-pad resume"><div class="row wrap"><div class="rs-lead"><h2>Start from your resume</h2><p class="muted">Upload it and OrgScout fills in your skills, education, experience and projects. It is read in your browser and not sent anywhere.</p></div>
     ${pick(ui.resumeBusy ? "Reading…" : "Upload resume", "btn-primary")}</div>
-    ${ui.resumeError ? `<p class="rs-err" role="alert">${esc(ui.resumeError)}</p>` : `<p class="xs faint">PDF, Word (.docx), LaTeX (.tex) or text, up to 5 MB</p>`}</section>`;
-  const f = resumeFinds(), odd = oddLetters(r.tex), any = f.skills.length + f.interests.length;
+    ${ui.resumeError ? `<p class="rs-err" role="alert">${esc(ui.resumeError)}</p>` : `<p class="xs faint">PDF, Word (.docx) or text, up to 5 MB</p>`}</section>`;
+  r.details ??= toDetails(structure(r.text));
+  const d = r.details, f = resumeFinds(), any = f.skills.length + f.interests.length, gh = githubUser(d.links);
   const chips = (list, items, label) => (items.length ? `<div class="rs-found"><span class="small muted">${label}</span><div class="sugg">${items.map((t) => `<button data-act="p-add" data-list="${list}" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div></div>` : "");
-  return `<section class="card card-pad resume"><div class="row wrap"><div class="rs-lead"><h2>Resume</h2><p class="muted truncate">${esc(r.file)}${r.at ? ` · added ${fmt(fromIso(r.at))}` : ""}</p></div>
+  const group = (key, label) => (d[key].length ? `<div class="rs-block"><h3>${label}</h3><ol class="tl">${d[key].map((e, i) => `<li><div class="tl-head"><b>${esc(e.title)}</b>${e.date ? `<span class="tl-date">${esc(e.date)}</span>` : ""}
+      <button class="btn-icon tl-del" data-act="resume-item-del" data-k="${key}" data-i="${i}" aria-label="Remove ${esc(e.title)}">${ic("x")}</button></div>
+    ${e.detail ? `<p class="muted">${esc(e.detail)}</p>` : ""}${e.points.length ? `<ul>${e.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol></div>` : "");
+  const contact = [d.email && `<span>${esc(d.email)}</span>`, ...d.links.map((l) => `<a class="link" href="${safeUrl(l)}" target="_blank" rel="noopener">${esc(l.replace(/^https:\/\/(www\.)?/, ""))}</a>`)].filter(Boolean);
+  const empty = !d.education.length && !d.work.length && !d.projects.length;
+  return `<section class="card card-pad resume"><div class="row wrap"><div class="rs-lead"><h2>${esc(d.name || "From your resume")}</h2><p class="rs-contact">${contact.join("") || `<span class="muted">${esc(r.file)}</span>`}</p></div>
       ${pick(ui.resumeBusy ? "Reading…" : "Replace")}<button class="btn-icon" data-act="resume-del" aria-label="Remove resume">${ic("trash")}</button></div>
     ${ui.resumeError ? `<p class="rs-err" role="alert">${esc(ui.resumeError)}</p>` : ""}
-    <div class="rs-block"><div class="row wrap"><h3>Found in your resume</h3><span class="spacer"></span>${any ? `<button class="btn btn-primary btn-sm" data-act="resume-add-all">Add all ${any}</button>` : ""}</div>
-      ${any ? chips("skills", f.skills, "Skills") + chips("interests", f.interests, "Interests") + `<p class="xs faint">Matched against the technologies and topics GSoC organizations use. New skills start at the middle level, so adjust the bars below.</p>`
-        : `<p class="muted">Nothing new to add: every skill we recognized is already in your profile.</p>`}</div>
-    <div class="rs-block"><div class="row wrap"><h3><label for="resume-tex">LaTeX version</label></h3><span class="spacer"></span>
-        <button class="btn btn-ghost btn-sm" data-act="resume-ai" ${ui.resumeAi ? "disabled" : ""}>${ic("chat")}${ui.resumeAi ? "Converting…" : "Improve with Claude"}</button></div>
-      <textarea class="textarea rs-tex" id="resume-tex" spellcheck="false" autocapitalize="off">${esc(r.tex)}</textarea>
-      <div class="row wrap"><button class="btn btn-primary btn-sm" data-act="resume-overleaf">Make the PDF in Overleaf${ic("ext")}</button>
-        <button class="btn btn-sm" data-act="resume-tex">${ic("download")}Download .tex</button><button class="btn btn-sm" data-act="resume-copy">${ic("copy")}Copy</button></div>
-      <p class="xs faint">${odd.length ? `Some characters may be missing from the PDF: ${esc(odd.join(" "))}. ` : ""}Check the text against your original before using it. The Overleaf button sends this LaTeX to overleaf.com, where you need a free account.</p></div></section>`;
+    ${any ? `<div class="rs-block"><div class="row wrap"><h3>Also mentioned</h3><span class="spacer"></span><button class="btn btn-sm" data-act="resume-add-all">Add all ${any}</button></div>
+      ${chips("skills", f.skills, "Skills")}${chips("interests", f.interests, "Interests")}</div>` : ""}
+    ${group("work", "Experience")}${group("projects", "Projects")}${group("education", "Education")}
+    ${empty ? `<p class="muted">No education, experience or projects could be picked out. The layout may be unusual, and Claude can usually read those.</p>` : ""}
+    <div class="row wrap rs-foot"><span class="xs faint">From ${esc(r.file)}${r.at ? `, ${fmt(fromIso(r.at))}` : ""}. Kept in this browser only.${d.other.length ? ` Not shown: ${esc(d.other.join(", "))}.` : ""}${gh && !ghUser() ? ` <a class="link" href="/github">Connect GitHub</a> to count ${esc(gh)}'s pull requests.` : ""}</span><span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm" data-act="resume-ai" ${ui.resumeAi ? "disabled" : ""}>${ui.resumeAi ? "Reading…" : "Something wrong? Read it with Claude"}</button></div></section>`;
 }
 async function loadResume(file) {
   ui.resumeBusy = true; ui.resumeError = ""; refresh();
   try {
-    const { text, isTex } = await readResume(file);
-    const parts = isTex ? null : structure(text);
-    S.resume = { file: file.name.slice(0, 120), at: iso(today()), text: (isTex ? texToText(text) : text).slice(0, MAX_TEXT), tex: isTex ? text : toLatex(parts), edited: false };
+    const text = await readResume(file), details = toDetails(structure(text)), first = !S.resume;
+    S.resume = { file: file.name.slice(0, 120), at: iso(today()), text, details };
     save("resume");
     draft ??= structuredClone(S.profile || emptyProfile());
-    if (parts && !draft.name.trim() && /^[\p{L} .'-]{3,60}$/u.test(parts.name)) { draft.name = parts.name; S.profile = structuredClone(draft); save("profile"); }
-    toast("Resume read");
+    // Fill in what is empty. Skills already chosen are never changed.
+    if (!draft.name.trim() && /^[\p{L}\p{M} .'-]{3,60}$/u.test(details.name)) draft.name = details.name;
+    const f = resumeFinds(), fill = !Object.keys(draft.skills).length;
+    if (fill) f.skills.forEach((t) => addToDraft("skills", t));
+    S.profile = structuredClone(draft); save("profile"); recompute();
+    toast(fill && f.skills.length ? `Added ${f.skills.length} skills from your resume` : first ? "Resume read" : "Resume replaced");
   } catch (err) { ui.resumeError = err.message || "Could not read that file."; }
   ui.resumeBusy = false;
   if (route() === "profile") refresh();
 }
 function resumeWithClaude() {
   if (!aiKey()) { toast("Connect your Anthropic key on the Assistant page first"); go("/assistant"); return; }
-  dialog(`<h2>Convert with Claude?</h2><p class="muted">Your resume's text, including contact details, is sent to Anthropic with your own key, and the request is charged to your account. Claude sorts it into sections more accurately than the version made in your browser.${S.resume.edited ? " <b>Your edits to the LaTeX will be replaced.</b>" : ""}</p>
-    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Send and convert</button></div>`, async () => {
+  dialog(`<h2>Read it with Claude?</h2><p class="muted">Your resume's text, including contact details, is sent to Anthropic with your own key, and the request is charged to your account. The details shown here are replaced with what Claude finds.</p>
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Send and read</button></div>`, async () => {
     const from = S.resume; ui.resumeAi = true; ui.resumeError = ""; refresh();
     try {
-      const tex = toLatex(await convertResume(from.text));
-      if (S.resume === from) { S.resume = { ...from, tex, edited: false }; save("resume"); toast("LaTeX updated"); }   // unless it was replaced meanwhile
+      const details = toDetails(await readResumeWithClaude(from.text));
+      if (S.resume === from) { S.resume = { ...from, details }; save("resume"); toast("Details updated"); }   // unless it was replaced meanwhile
     } catch (err) { ui.resumeError = err.message; }
     ui.resumeAi = false;
     if (route() === "profile") refresh();
   });
 }
-/** Overleaf's documented form: https://www.overleaf.com/devs */
-function openOverleaf() {
-  const f = document.createElement("form");
-  f.action = "https://www.overleaf.com/docs"; f.method = "post"; f.target = "_blank"; f.rel = "noopener";
-  for (const [k, v] of [["encoded_snip", encodeURIComponent(S.resume.tex)], ["snip_name", "resume.tex"], ["engine", oddLetters(S.resume.tex).length ? "xelatex" : "pdflatex"]]) {
-    const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; f.append(i);
+// ------------------------------------------------------------ account and sync
+const SYNC_LABEL = { loading: "Checking your account…", saving: "Saving…", synced: "Synced", offline: "Offline. Changes are kept here and sent later.", error: "Sync problem", choose: "Two different copies" };
+function accountHtml() {
+  const a = account, m = a.methods;
+  if (a.phase === "off") return "";
+  const err = a.error ? `<p class="rs-err" role="alert">${esc(a.error)}</p>` : "";
+  if (a.phase === "signed-out") {
+    loadMethods();
+    const act = !m || m.loading ? `<span class="muted small">Checking sign-in…</span>`
+      : m.failed ? `<span class="muted small">Could not reach sign-in.</span><button class="btn btn-sm" data-act="sign-in-retry">Try again</button>`
+      : m.github ? `<button class="btn btn-primary" data-act="sign-in">${ic("github")}Sign in with GitHub</button>`
+      : m.email ? `<button class="btn btn-primary" data-act="sign-in-email">Sign in by email</button>` : `<span class="muted small">Sign-in is not switched on yet.</span>`;
+    return `<div class="row wrap"><div class="rs-lead"><h2>Use it on every device</h2><p class="muted">Signing in is optional. It keeps your profile, tracker, notes and proposals in step across devices. Your resume, GitHub token and Claude key always stay in this browser.</p></div>${act}</div>${err}`;
   }
-  document.body.append(f); f.submit(); f.remove();
+  const count = (s) => `${s.orgs} organization${s.orgs === 1 ? "" : "s"}, ${s.tasks} task${s.tasks === 1 ? "" : "s"}, ${s.ideas} idea${s.ideas === 1 ? "" : "s"}, ${s.proposals} proposal${s.proposals === 1 ? "" : "s"}`;
+  const when = (t) => (t ? `changed ${ago(t)}` : "");
+  const pick = a.phase !== "choose" || !a.remote ? "" : `<div class="rs-block"><p>This browser and your account hold different work. Choose which one to keep: the other is replaced.</p>
+    <div class="sync-pick">
+      <div class="card card-pad"><b>This browser</b><p class="muted small">${count(localSummary())}<br>${when(localSummary().at)}</p><button class="btn btn-sm" data-act="sync-choose" data-v="local">Keep this browser's</button></div>
+      <div class="card card-pad"><b>Your account</b><p class="muted small">${a.remote.updated_at ? `${count(summary(a.remote.data))}<br>${when(a.remote.updated_at)}` : "Empty. Choose this to start fresh."}</p><button class="btn btn-sm" data-act="sync-choose" data-v="remote">Use the account's</button></div></div>
+    <p class="xs faint">Not sure? <button class="link" data-act="backup">Back up this browser to a file</button> first.</p></div>`;
+  return `<div class="row wrap"><div class="rs-lead"><h2>${esc(a.name || a.email || "Signed in")}</h2><p class="muted" role="status"><span class="sync-dot ${a.phase}"></span>${SYNC_LABEL[a.phase]}</p></div>
+    ${a.phase === "error" || a.phase === "offline" ? `<button class="btn btn-sm" data-act="sync-now">${ic("refresh")}Try again</button>` : ""}<button class="btn btn-sm" data-act="sign-out">Sign out</button><button class="btn btn-ghost btn-sm" data-act="sync-delete">Delete synced copy</button></div>${err}${pick}`;
 }
+/** Redraw only the account parts, so typing elsewhere on the page is never interrupted. */
+let lastPhase = account.phase;
+function syncChanged() {
+  if (!DATA) return;
+  if ($("#account")) $("#account").innerHTML = accountHtml();
+  if ($("#sidebar") && VIEWS[route()]) renderSidebar(route());
+  if (account.phase === "choose" && lastPhase !== "choose" && route() !== "profile") toast("Your account has a different copy. Open Profile to choose one.");
+  lastPhase = account.phase;
+}
+function syncReplaced() {
+  draft = null; recompute();
+  if (VIEWS[route()] || route() === "") render({ keepScroll: true });
+  if (ui.peek) renderPeek();
+}
+const signInFailed = (err) => { account.error = err.message || "Could not sign in."; syncChanged(); };
+
 function viewProfile() {
   draft ??= structuredClone(S.profile || emptyProfile());
   const x = (list, k) => `<button class="x" data-act="p-del" data-list="${list}" data-k="${esc(k)}" aria-label="Remove ${esc(k)}">${ic("x")}</button>`;
@@ -801,9 +848,10 @@ function viewProfile() {
   const techS = topTags("tech").filter((t) => !(t in draft.skills) && !draft.avoid.includes(t)).slice(0, 22);
   const topicS = topTags("topics").filter((t) => t !== "other" && !draft.interests.includes(t)).slice(0, 18);
   const sugg = (list, items) => `<div class="sugg">${items.map((t) => `<button data-act="p-add" data-list="${list}" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`;
-  return `<div class="page-head">${pageIcon("profile")}<h1>Profile</h1><p>What you know and what you want to work on. It is saved in this browser only.</p></div>
-    ${resumeHtml()}
-    <div class="grid-2"><div class="stack" style="gap:var(--s-5)">
+  return `<div class="page-head">${pageIcon("profile")}<h1>Profile</h1><p>What you know and what you want to work on.</p></div>
+    <div class="grid-2 profile"><div class="stack" style="gap:var(--s-5)">
+      ${S.resume ? "" : resumeHtml()}
+      <section class="card card-pad form-card" aria-label="About you">
       <div class="field"><label for="p-name">Name</label><input class="input" id="p-name" value="${esc(draft.name)}" placeholder="Your name" autocomplete="name" style="max-width:320px"></div>
       <div class="field"><span class="label">Skills</span><span class="hint">The bars set your level: familiar, comfortable or strong. Stronger skills count for more.</span>
         <div class="pills">${Object.entries(draft.skills).map(([k, w]) => `<span class="pill">${esc(k)}${lv(k, w)}${x("skills", k)}</span>`).join("")}</div>
@@ -816,17 +864,20 @@ function viewProfile() {
         <input class="input" data-add="avoid" placeholder="Add and press Enter" list="dl-tech" aria-label="Add tech to avoid"></div>
       <div class="field"><span class="label">Project size</span><span class="hint">Adds a note on organizations that mostly run this size. The score stays the same.</span>
         <div><div class="seg">${[["", "Any"], ["small", "Small, 90 h"], ["medium", "Medium, 175 h"], ["large", "Large, 350 h"]].map(([v, l]) => `<button data-act="p-size" data-v="${v}" class="${(draft.project_size || "") === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div>
-      <div class="row wrap" style="padding-top:var(--s-4);border-top:1px solid var(--border)">
+      </section>
+      ${S.resume ? resumeHtml() : ""}
+      <div class="row wrap">
         <button class="btn btn-primary" data-act="p-save">Open my dashboard</button><span class="small muted">Saved automatically</span><span class="spacer"></span>
         <label class="btn btn-ghost btn-sm">Import<input type="file" accept="application/json,.json" id="p-file" hidden></label>
         <button class="btn btn-ghost btn-sm" data-act="p-export">Export</button><button class="btn btn-ghost btn-sm" data-act="p-reset">Clear</button></div>
-      <div class="field" style="padding-top:var(--s-4);border-top:1px solid var(--border)"><span class="label">Your data</span>
-        <span class="hint">Everything you create here is saved in this browser only. Back it up to a file to keep it safe or move it to another device. The file holds your profile, resume, tracker, tasks, contacts, notes and proposals. It never holds API keys or tokens.</span>
+      ${syncEnabled ? `<section class="card card-pad resume account" id="account" aria-label="Account">${accountHtml()}</section>` : ""}
+      <div class="field"><span class="label">Your data</span>
+        <span class="hint">Everything you create here is saved in this browser${syncEnabled ? ", and in your account if you sign in" : " only"}. Back it up to a file to keep it safe or move it to another device. The file holds your profile, resume, tracker, tasks, contacts, notes and proposals. It never holds API keys or tokens.</span>
         <div class="row wrap"><button class="btn btn-sm" data-act="backup">${ic("download")}Back up to a file</button>
           <label class="btn btn-sm">${ic("upload")}Restore from a file<input type="file" accept="application/json,.json" id="restore-file" hidden></label></div></div>
       <datalist id="dl-tech">${topTags("tech").slice(0, 300).map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
     </div>
-    <aside><div class="sticky"><div class="section-head"><h2>Preview</h2><span class="small muted">your ranking, live</span></div><div id="preview"></div>
+    <aside><div class="sticky card card-pad"><div class="section-head"><h2>Preview</h2><span class="small muted">your ranking, live</span></div><div id="preview"></div>
       <p class="xs faint" style="margin-top:var(--s-3)">Import and export use the same profile.json as the OrgScout command line tool.</p></div></aside></div>`;
 }
 function renderPreview() {
@@ -1035,8 +1086,7 @@ function planSeason() {
   ];
   const done = signals.filter(([ok]) => ok).length;
   const when = (p) => (p.state === "done" ? "Finished" : p.state === "now" ? `${p.left} day${p.left === 1 ? "" : "s"} left` : `Starts ${inDays(p.starts)}`);
-  return `<div class="season" role="img" aria-label="${esc(ps.map((p) => `${p.name}: ${when(p)}`).join(". "))}" style="grid-template-columns:${ps.map((p) => `minmax(18px, ${p.len}fr)`).join(" ")}">
-      ${ps.map((p) => `<div class="seg ${p.state}" title="${esc(p.name)}"><i style="width:${p.state === "done" ? 100 : p.state === "now" ? Math.round(100 * (p.len - p.left) / p.len) : 0}%"></i></div>`).join("")}</div>
+  return `${seasonBar(ps)}
     <div class="grid-2 plan-grid">
       <section class="section"><div class="section-head"><h2>The season</h2><a href="/calendar">Every date</a></div>
         <ol class="phases">${ps.map((p) => `<li class="phase ${p.state}">
@@ -1337,11 +1387,20 @@ document.addEventListener("click", (e) => {
     case "p-del": if (list === "skills") delete draft.skills[k]; else draft[list] = draft[list].filter((z) => z !== k); commitDraft(); break;
     case "p-level": draft.skills[k] = (draft.skills[k] % 3) + 1; commitDraft(); break;
     case "resume-add-all": { const f = resumeFinds(); f.skills.forEach((t) => addToDraft("skills", t)); f.interests.forEach((t) => addToDraft("interests", t)); commitDraft(); toast("Added to your profile"); break; }
+    case "sign-in": t.disabled = true; signInWithGithub().catch(signInFailed); break;
+    case "sign-in-email": dialog(`<h2>Sign in by email</h2><p class="muted">We send you a link. Open it in this browser.</p>
+      <div class="field"><label for="e-mail">Email</label><input class="input" id="e-mail" name="email" type="email" required autofocus autocomplete="email"></div>
+      <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Send link</button></div>`,
+      (f) => signInWithEmail(f.email.trim()).then(() => toast("Check your email for the link"), signInFailed)); break;
+    case "sign-in-retry": loadMethods(true); syncChanged(); break;
+    case "sync-now": syncNow(); break;
+    case "sync-choose": choose(v); break;
+    case "sign-out": signOut().then(({ unsent }) => toast(unsent ? "Signed out. Some changes are only in this browser." : "Signed out. This browser keeps its copy."), signInFailed); break;
+    case "sync-delete": dialog(`<h2>Delete the synced copy?</h2><p class="muted">Your work is removed from your account and you are signed out. This cannot be undone. The copy in this browser stays.</p>
+      <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Delete and sign out</button></div>`, () => { deleteSynced().then(() => toast("Synced copy deleted"), signInFailed); }); break;
     case "resume-ai": resumeWithClaude(); break;
-    case "resume-overleaf": openOverleaf(); break;
-    case "resume-tex": download("resume.tex", S.resume.tex, "application/x-tex"); break;
-    case "resume-copy": navigator.clipboard?.writeText(S.resume.tex).then(() => toast("Copied"), () => toast("Could not copy")); break;
-    case "resume-del": dialog(`<h2>Remove your resume?</h2><p class="muted">Its text and LaTeX version are deleted from this browser. Skills you added stay in your profile.</p>
+    case "resume-item-del": S.resume.details[k].splice(Number(t.dataset.i), 1); save("resume"); refresh(); break;
+    case "resume-del": dialog(`<h2>Remove your resume?</h2><p class="muted">Its text and the details taken from it are deleted from this browser. Skills you added stay in your profile.</p>
       <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Remove</button></div>`, () => { S.resume = null; save("resume"); toast("Resume removed"); refresh(); }); break;
     case "p-size": draft.project_size = v || null; commitDraft(); break;
     case "p-reset": draft = emptyProfile(); commitDraft(); break;
@@ -1356,9 +1415,7 @@ document.addEventListener("change", (e) => {
   else if (c === "proposal-status") { updateProposal(t.dataset.id, { status: t.value }); refresh(); }
   else if (t.id === "resume-file" && t.files[0]) {
     const file = t.files[0]; t.value = "";
-    if (S.resume?.edited) dialog(`<h2>Replace your resume?</h2><p class="muted">Your edits to the LaTeX version will be lost.</p>
-      <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Replace</button></div>`, () => loadResume(file));
-    else loadResume(file);
+    loadResume(file);
   }
   else if (t.id === "restore-file" && t.files[0]) {
     const file = t.files[0];
@@ -1387,7 +1444,6 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "pal-q") { pal.index = 0; renderPalette(); return; }
-  if (e.target.id === "resume-tex") { S.resume.tex = e.target.value.slice(0, 80000); S.resume.edited = true; save("resume"); return; }
   if (e.target.id === "p-name") { draft.name = e.target.value; S.profile = structuredClone(draft); save("profile"); }
   const slug = e.target.dataset.note;
   if (slug !== undefined) { if (e.target.value.trim()) S.notes[slug] = e.target.value; else delete S.notes[slug]; save("notes"); }
@@ -1448,7 +1504,7 @@ window.addEventListener("popstate", () => { closePeek(); arrive(); });
   CTX = prepare(DATA);
   recompute();
   $("#dlg").addEventListener("close", () => $("#dlg").classList.remove("sheet"));
-  save("tracked");
+  store.set("tracked", S.tracked);   // colours may have been filled in; not a change worth syncing
   // Old links used "#/page"; send them to the real address.
   const old = /^#\/([a-z]+)$/.exec(location.hash)?.[1];
   if (old && (old in VIEWS || old === "welcome")) history.replaceState(null, "", "/" + old);
@@ -1459,6 +1515,7 @@ window.addEventListener("popstate", () => { closePeek(); arrive(); });
       <a class="btn" href="/home" style="justify-self:center">Go to Home</a></div>`;
     return;
   }
+  initSync({ changed: syncChanged, replaced: syncReplaced });
   // Recent projects, mentors and community links are only shown when an org is opened, so they load after first paint.
   fetch("/data/orgscout-details.json").then((r) => (r.ok ? r.json() : null)).then((details) => {
     if (!details) return;

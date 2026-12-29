@@ -25,7 +25,7 @@ your browser's local storage.
 | Outreach | A log of people you contact, recent mentors from the GSoC archive, a playbook and message templates. |
 | GitHub | Good first issues and recently active repositories, live from GitHub. Connect a token to see your own pull requests. |
 | Assistant | Ask questions in plain language. Runs on Claude with the visitor's own Anthropic API key. |
-| Profile | Upload a resume (PDF, Word, LaTeX or text) to find your skills and get an editable LaTeX version, which opens in Overleaf to make a PDF. Skills, interests and tech to avoid, with a live preview. Imports and exports the CLI's `profile.json`. Backs up and restores the whole workspace as one file. |
+| Profile | Upload a resume (PDF, Word or text) to fill in your skills, education, experience and projects. Skills, interests and tech to avoid, with a live preview. Imports and exports the CLI's `profile.json`. Backs up and restores the whole workspace as one file. |
 
 Each page has its own address (`/discover`, `/tracker`, and so on), and Cmd/Ctrl+K
 opens a quick jump to any page or organization. How the app is put together, why it
@@ -65,8 +65,7 @@ only when the assistant is used. Rebuild it with `tools/vendor-sdk.sh`.
 
 Resumes are read in the browser. PDF reading uses Mozilla's pdf.js (Apache-2.0),
 copied into `web/vendor` by `tools/vendor-pdfjs.sh` and loaded only when a PDF is
-uploaded. A resume leaves the browser only when you press "Improve with Claude"
-(sent to Anthropic with your key) or "Make the PDF in Overleaf" (sent to Overleaf).
+uploaded. A resume leaves the browser only when you ask Claude to read it, with your own key.
 
 ### Environment variables
 

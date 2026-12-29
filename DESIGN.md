@@ -47,9 +47,10 @@ and follow the system setting.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#fafaf8` | `#161616` | Page |
+| `--ink` / `--on-ink` | `#1f1e1c` / white | `#f1f0ec` / `#171716` | The main button. One per view |
+| `--bg` | `#fbfbfa` | `#171716` | The page: one raised sheet on the darker frame |
 | `--surface` | `#ffffff` | `#1f1f1e` | Anything raised off the page: cards, buttons, inputs, panels, dialogs |
-| `--bg-subtle` | `#f2f2ef` | `#101010` | Anything set into the page: sidebar, board columns, callouts |
+| `--bg-subtle` | `#f0f0ed` | `#0d0d0d` | The frame behind the page, the sidebar, and anything set into the page |
 | `--bg-hover` / `--bg-active` | 6% / 10% ink | 5.5% / 9% white | Hover and selected rows |
 | `--text` | `#2b2a27` | `#e8e7e3` | Primary text |
 | `--text-2` | `#6f6e69` | `#a3a29d` | Secondary text |

@@ -50,7 +50,7 @@ function jwtRole(token) {
 /** Check the values and return the public config object. Throws a readable Error. */
 export function buildConfig(env) {
   const url = (env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
-  const key = (env.SUPABASE_ANON_KEY || "").trim();
+  const key = (env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || "").trim();   // Supabase uses both names
   if (url && !/^https:\/\/[A-Za-z0-9.-]+$/.test(url)) {
     throw new Error("SUPABASE_URL must look like https://your-project.supabase.co, with no path.");
   }

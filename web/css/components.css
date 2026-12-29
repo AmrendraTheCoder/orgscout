@@ -8,8 +8,8 @@ h1 { font-size: var(--t-2xl); font-weight: 700; line-height: 1.2; letter-spacing
 h2 { font-size: var(--t-xl); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
 h3 { font-size: var(--t-md); font-weight: 600; }
 a { color: inherit; text-decoration: none; }
-a.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-a.link:hover { text-decoration-color: var(--text); }
+.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.link:hover { text-decoration-color: var(--text); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--r-sm); }
@@ -30,16 +30,16 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 .icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Button */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px;
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px;
   border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--surface); font-size: var(--t-md);
   font-weight: 500; white-space: nowrap; transition: background var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast); }
 .btn:active:not([disabled]), .btn-icon:active { transform: scale(.96); }
 .btn:hover { background: var(--bg-hover); }
-.btn-primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
-.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary { background: var(--ink); border-color: transparent; color: var(--on-ink); }
+.btn-primary:hover { background: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
 .btn-ghost { border-color: transparent; background: none; color: var(--text-2); }
 .btn-ghost:hover { color: var(--text); }
-.btn-sm { height: 26px; padding: 0 8px; font-size: var(--t-sm); }
+.btn-sm { height: 28px; padding: 0 10px; font-size: var(--t-sm); }
 .btn-lg { height: 40px; padding: 0 18px; font-size: 15px; }
 .btn-icon { width: 28px; height: 28px; padding: 0; border-color: transparent; background: none; color: var(--text-2); border-radius: var(--r-sm); }
 .btn-icon:hover { color: var(--text); background: var(--bg-hover); }
@@ -93,7 +93,7 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 .tbl { width: 100%; border-collapse: collapse; font-size: var(--t-md); }
 .tbl th { text-align: left; font-weight: 400; font-size: var(--t-sm); color: var(--text-2); padding: 7px 10px;
   border-bottom: 1px solid var(--border); white-space: nowrap; }
-.tbl td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.tbl td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .tbl tbody tr { transition: background var(--dur-fast); }
 .tbl tbody tr:hover { background: var(--bg-hover); }
 .tbl tr.click { cursor: pointer; }
@@ -103,7 +103,7 @@ code { font: 12px var(--mono); background: var(--bg-hover); padding: 1px 4px; bo
 
 /* Card, callout, empty */
 .card { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-card); }
-.card-pad { padding: var(--s-4); }
+.card-pad { padding: var(--s-5); }
 .callout { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md);
   background: var(--bg-subtle); font-size: var(--t-md); }
 .callout .icon { color: var(--text-2); }

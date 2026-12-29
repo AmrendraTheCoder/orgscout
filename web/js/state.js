@@ -83,7 +83,12 @@ function cleanWorkspace(d) {
                 project_size: oneOf(d.profile.project_size, ["small", "medium", "large"], null) };
   }
   let resume = null;
-  if (isObj(d.resume) && str(d.resume.tex, 80000).trim()) resume = { file: str(d.resume.file, 120), at: date(d.resume.at), text: str(d.resume.text, 40000), tex: str(d.resume.tex, 80000), edited: !!d.resume.edited };
+  if (isObj(d.resume) && str(d.resume.text, 40000).trim()) {
+    const x = isObj(d.resume.details) ? d.resume.details : null, lines = (v, n, max) => (Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, n).map((t) => t.slice(0, max)) : []);
+    const items = (v) => arr(v).filter((e) => str(e.title).trim()).slice(0, 30).map((e) => ({ title: str(e.title), detail: str(e.detail, 600), date: str(e.date, 60), points: lines(e.points, 20, 1000) }));
+    resume = { file: str(d.resume.file, 120), at: date(d.resume.at), text: str(d.resume.text, 40000),
+      details: x && { name: str(x.name, 80), email: str(x.email, 200), links: lines(x.links, 10, 300).filter((l) => /^https:\/\/\S+$/.test(l)), education: items(x.education), work: items(x.work), projects: items(x.projects), other: lines(x.other, 20, 60) } };
+  }
   const tracked = {};
   if (isObj(d.tracked)) for (const [k, t] of Object.entries(d.tracked)) if (slug(k) && isObj(t)) {
     tracked[k] = { stage: oneOf(t.stage, stages, "research"), addedAt: Number(t.addedAt) || Date.now(),
@@ -114,7 +119,7 @@ function cleanWorkspace(d) {
 
 /** Everything a person creates. Backup, restore and (later) account sync cover exactly these keys. */
 export const DATA_KEYS = ["profile", "tracked", "tasks", "contacts", "notes", "proposals", "contribs", "decisions", "ideas", "resume"];
-// decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand); ideas: project ideas per org; resume: { file, at, text, tex, edited }
+// decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand); ideas: project ideas per org; resume: { file, at, text, details }
 export const S = cleanWorkspace(Object.fromEntries(DATA_KEYS.map((k) => [k, store.get(k, undefined)])));
 // Carry over stars from the first version of the site.
 for (const slug of store.get("stars", [])) S.tracked[slug] ??= { stage: "research", addedAt: Date.now() };

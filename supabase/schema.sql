@@ -2,8 +2,8 @@
 -- Run this once in the Supabase SQL editor. See ARCHITECTURE.md for the reasoning.
 --
 -- The row stores exactly what exportWorkspace() in web/js/state.js produces under
--- "data": profile, tracked, tasks, contacts, notes, proposals, contribs, decisions, ideas, resume.
--- It never stores GitHub tokens or Claude API keys.
+-- "data": profile, tracked, tasks, contacts, notes, proposals, contribs, decisions and ideas.
+-- It never stores the resume, GitHub tokens or Claude API keys. Those stay in the browser.
 
 create table if not exists public.workspaces (
   user_id    uuid primary key references auth.users (id) on delete cascade,
@@ -59,7 +59,7 @@ create policy "Delete own workspace" on public.workspaces
   using ((select auth.uid()) = user_id);
 
 -- Signed-out visitors get nothing.
-revoke all on public.workspaces from anon;
+revoke all on public.workspaces from anon, authenticated;
 grant select, insert, update, delete on public.workspaces to authenticated;
 
 -- How the app should save, so a second device cannot silently overwrite the first:

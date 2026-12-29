@@ -1,10 +1,9 @@
-// Resume upload: read a file in the browser, find skills in it, and turn it
-// into LaTeX. Nothing here sends the file anywhere.
+// Resume upload: read a file in the browser and take the details out of it.
+// Nothing here sends the file anywhere.
 //
-//   file -> readResume -> plain text -> findTerms          (skills to suggest)
-//                                    -> structure -> toLatex (local)
-//   Claude can produce the same structure instead (convertResume in
-//   assistant.js), so there is one LaTeX template and one place that escapes.
+//   file -> readResume -> plain text -> findTerms  (skills and interests)
+//                                    -> structure -> toDetails (name, links, education, work, projects)
+//   Claude can produce the same structure instead (readResumeWithClaude in assistant.js).
 
 const PDFJS = "6.5.438";
 const MAX_FILE = 5 * 1024 * 1024, MAX_XML = 10 * 1024 * 1024, MAX_PAGES = 10;
@@ -19,13 +18,13 @@ export async function readResume(file) {
   let text;
   if (ext === "pdf") text = await readPdf(await file.arrayBuffer());
   else if (ext === "docx") text = await readDocx(await file.arrayBuffer());
-  else if (["txt", "md", "tex"].includes(ext)) text = await file.text();
-  else throw new Error("Use a PDF, Word (.docx), LaTeX (.tex) or text file.");
-  text = ext === "tex" ? text.slice(0, MAX_TEXT) : tidy(text);
+  else if (["txt", "md"].includes(ext)) text = await file.text();
+  else throw new Error("Use a PDF, Word (.docx) or text file.");
+  text = tidy(text);
   if (text.replace(/\s/g, "").length < 40) {
     throw new Error(ext === "pdf" ? "No text found in that PDF. It is probably a scan or an image, so export it again from the original document." : "That file has almost no text in it.");
   }
-  return { text, isTex: ext === "tex" };
+  return text;
 }
 
 const BULLET = /^\s*(?:[•◦▪▫■□●○‣⁃∙·➢➤►✓✔\uf0b7\uf0a7\u25aa]|[-*–—](?=\s))\s*/;
@@ -142,11 +141,6 @@ async function readDocx(buf) {
   return withLinks(out.join("\n").trimStart(), links);
 }
 
-/** Rough plain text of a LaTeX file, for finding skills. */
-export const texToText = (s) => s.replace(/(^|[^\\])%.*$/gm, "$1").replace(/^[\s\S]*?\\begin\{document\}/, "").replace(/\\\\/g, "\n")
-  .replace(/\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?/g, "\n").replace(/\\item\b/g, "\n• ").replace(/\\([#&%$_{}])/g, "$1")
-  .replace(/\\[a-zA-Z]+\*?(?:\[[^\]]*\])?/g, " ").replace(/[{}~]/g, " ");
-
 // ---------------------------------------------------------------- skills
 
 // Names that are also everyday words or letters. They count only when they stand alone in a list, as in "C, Go, R".
@@ -225,68 +219,27 @@ export function structure(text) {
   return out;
 }
 
-// ---------------------------------------------------------------- LaTeX
+// ---------------------------------------------------------------- details
 
-const TEX = { "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", $: "\\$", "&": "\\&", "#": "\\#", _: "\\_", "%": "\\%", "~": "\\textasciitilde{}", "^": "\\textasciicircum{}",
-  "<": "\\textless{}", ">": "\\textgreater{}", "|": "\\textbar{}", "–": "--", "—": "---", "‘": "`", "’": "'", "“": "``", "”": "''", '"': "\\textquotedbl{}", "…": "\\ldots{}", "•": "\\textbullet{}", "\u00a0": "~",
-  "→": "$\\rightarrow$", "←": "$\\leftarrow$", "×": "$\\times$", "≥": "$\\geq$", "≤": "$\\leq$", "≈": "$\\approx$", "°": "\\textdegree{}", "−": "$-$", "₹": "Rs.\\ ", "€": "\\texteuro{}" };
-/** Text made safe to put in a LaTeX document: nothing in it can act as a command. */
-export const texEsc = (s) => String(s ?? "").replace(/[\p{Extended_Pictographic}\p{Co}\p{Cc}\ufe0f\u200d]/gu, (c) => (/[©®™\t\n]/.test(c) ? (/\s/.test(c) ? " " : c) : ""))
-  .replace(/[\\{}$&#_%~^<>|–—‘’“”"…•\u00a0→←×≥≤≈°−₹€]/g, (c) => TEX[c]).trim();
-/** Letters the default LaTeX fonts cannot print, for a warning. */
-export const oddLetters = (tex) => [...new Set(tex.match(/[^\x00-\u017f\u2010-\u2026\u20ac\u2122]/gu) || [])].slice(0, 12);
-
-const linkTo = (s) => {
-  const t = s.trim();
-  if (/^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(t)) return `mailto:${t}`;
-  if (/^https?:\/\/\S+$/i.test(t)) return t;
-  return /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/\S*)?$/i.test(t) && /\/|\.(?:com|io|dev|org|net|me|in)$/i.test(t) ? `https://${t}` : "";
-};
-const contactTex = (s) => {
-  const url = linkTo(s), shown = texEsc(s.trim().replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""));
-  return url ? `\\href{${encodeURI(url).replace(/%25([0-9a-f]{2})/gi, "%$1").replace(/[\\{}]/g, "").replace(/[%#&]/g, "\\$&")}}{${shown}}` : shown;
-};
-
-/** One resume template for both the local reading and Claude's. Works with pdfLaTeX, XeLaTeX and LuaLaTeX. */
-export function toLatex(r) {
-  const label = (d) => { const m = /^([^:]{2,40}):\s*(\S[\s\S]*)$/.exec(d); return m && !/^https?$/i.test(m[1]) ? `\\textbf{${texEsc(m[1])}:} ${texEsc(m[2])}` : texEsc(d); };
-  const list = (b) => (b.length ? `\\begin{itemize}\n${b.map((x) => `  \\item {${texEsc(x)}}`).join("\n")}\n\\end{itemize}\n` : "");
-  const entry = (e) => {
-    const bullets = (e.bullets || []).filter((b) => b.trim());
-    if (!e.title) return `${e.detail ? `${label(e.detail)}${e.date ? ` \\hfill ${texEsc(e.date)}` : ""}\\par\n` : ""}${list(bullets)}`;
-    return `\\entry{${texEsc(e.title)}}{${texEsc(e.date)}}{${texEsc(e.detail)}}\n${list(bullets)}`;
-  };
-  return `% Resume made with OrgScout. Edit freely: this is a complete LaTeX document.
-\\documentclass[11pt,a4paper]{article}
-\\usepackage{iftex}
-\\ifPDFTeX
-  \\usepackage[utf8]{inputenc}
-  \\usepackage[T1]{fontenc}
-  \\usepackage{lmodern}
-\\else
-  \\usepackage{fontspec}
-\\fi
-\\usepackage{textcomp}
-\\usepackage[margin=0.75in]{geometry}
-\\usepackage{enumitem}
-\\usepackage{titlesec}
-\\usepackage[hidelinks]{hyperref}
-\\pagestyle{empty}
-\\setlength{\\parindent}{0pt}
-\\setlength{\\parskip}{2pt}
-\\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt,parsep=0pt}
-\\titleformat{\\section}{\\large\\bfseries}{}{0pt}{}[\\titlerule]
-\\titlespacing*{\\section}{0pt}{10pt}{5pt}
-% \\entry{title}{date}{detail line}
-\\newcommand{\\entry}[3]{\\par\\addvspace{4pt}\\textbf{#1}\\hfill #2\\par
-  \\if\\relax\\detokenize{#3}\\relax\\else\\textit{#3}\\par\\fi}
-
-\\begin{document}
-\\begin{center}
-  {\\LARGE\\bfseries ${texEsc(r.name) || "Your name"}}${(r.contact || []).length ? `\\\\[4pt]\n  ${r.contact.map(contactTex).filter(Boolean).join(" \\quad ")}` : ""}
-\\end{center}
-
-${(r.sections || []).filter((s) => (s.entries || []).length).map((s) => `\\section*{${texEsc(s.title)}}\n${s.entries.map(entry).join("")}`).join("\n")}
-\\end{document}
-`;
+const KINDS = [["education", /educat|academic|school/i], ["work", /experience|employment|intern|work history/i], ["projects", /project|open[- ]source|contribution/i]];
+/** Sort a structure into what the profile shows. Sections it has no place for are listed by name, so nothing goes missing silently. */
+export function toDetails(r) {
+  const d = { name: r.name.trim(), email: "", links: [], education: [], work: [], projects: [], other: [] };
+  for (const c of r.contact) {
+    const t = c.trim(), mail = /[^\s@|]+@[^\s@|]+\.[a-z]{2,}/i.exec(t)?.[0];
+    if (mail) { d.email ||= mail; continue; }
+    const url = /^(?:https?:\/\/)?((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/\S*)?)$/i.exec(t)?.[1];
+    if (url && (/\//.test(url) || /\.(com|io|dev|org|net|me|in)$/i.test(url))) d.links.push(`https://${url.replace(/\/$/, "")}`);
+  }
+  for (const s of r.sections) {
+    const kind = KINDS.find(([, re]) => re.test(s.title))?.[0];
+    if (!kind) { if (!/skill|technolog/i.test(s.title)) d.other.push(s.title); continue; }
+    for (const e of s.entries) {
+      const title = e.title || e.bullets[0] || e.detail;
+      if (title) d[kind].push({ title, detail: e.title ? e.detail : "", date: e.date, points: e.title ? e.bullets : e.bullets.slice(1) });
+    }
+  }
+  return d;
 }
+/** The username in a GitHub profile link, if there is one. */
+export const githubUser = (links) => links.map((l) => /^https:\/\/(?:www\.)?github\.com\/([a-z0-9-]+)\/?$/i.exec(l)?.[1]).find(Boolean) || "";

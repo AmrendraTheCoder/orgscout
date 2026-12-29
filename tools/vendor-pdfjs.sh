@@ -5,7 +5,7 @@
 set -eu
 VERSION="${1:-latest}"
 OUT="$(cd "$(dirname "$0")/.." && pwd)/web/vendor"
-WORK="$(mktemp -d)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/vendor.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 npm init -y >/dev/null

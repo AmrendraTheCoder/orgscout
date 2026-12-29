@@ -77,9 +77,9 @@ key. Both limits are per person, so one heavy user cannot slow anyone else down.
 
 | Goes into Supabase | Stays out |
 |---|---|
-| Each person's workspace: the ten keys in `DATA_KEYS` (profile, tracked, tasks, contacts, notes, proposals, contribs, decisions, ideas, resume) | The GSoC dataset. It is the same for everyone and faster from the CDN. |
+| Each person's workspace: the keys in `DATA_KEYS` except the resume (profile, tracked, tasks, contacts, notes, proposals, contribs, decisions, ideas) | The GSoC dataset. It is the same for everyone and faster from the CDN. |
 | Sign-in | GitHub tokens and Claude keys. These stay in the browser and are never synced. |
-| | Caches and the assistant's chat. |
+| | The resume, caches and the assistant's chat. |
 
 ### One row per person
 
@@ -103,46 +103,43 @@ Row Level Security is on, with four policies that all say the same thing: the ro
 (the "anon" key) can therefore only ever read or write the signed-in person's own
 row. Never put the `service_role` key in the site.
 
-### How sync should work
+### How sync works
 
-1. **Signed out:** exactly as today. Everything works without an account.
-2. **Sign in:** load the row. If the browser already has a workspace and the row is
-   empty, upload it. If both have data, ask which to keep. Never merge silently.
-3. **While signed in:** every save writes to the browser first, then to Supabase a
-   moment later (batched, at most once every couple of seconds). The app never waits
-   for the network.
-4. **Two devices:** each save sends the `updated_at` it last saw. If the row has
-   changed since, the save is refused and the app reloads the newer copy. The last
-   device to save without a conflict wins.
+`web/js/sync.js` does all of it. The Supabase client is loaded only for people who
+sign in.
 
-The code already has the seam for this: `onSave` in `web/js/state.js` is called on
-every change, and `exportWorkspace` / `importWorkspace` produce and accept the exact
-document the table stores.
+1. **Signed out:** everything works without an account.
+2. **Sign in:** if the account is empty, this browser's workspace is uploaded. If the
+   browser is empty, the account's is loaded. If both have different work, the person
+   chooses one. Nothing is merged.
+3. **While signed in:** every change is saved in the browser at once, then sent about
+   two seconds later in one request. Offline changes are sent when the connection is back.
+4. **Two devices:** each save names the `updated_at` it last saw. If the row has changed
+   since, nothing is written. With no local changes the newer copy is taken; otherwise
+   the person chooses.
+5. **Shared browser:** if someone else signed in here before, their work is never put
+   into the new account without asking.
 
-Every save also stamps the time of the last local change (`lastChange()` in
-`state.js`). On sign-in the sync layer compares that stamp with the row's
-`updated_at` to tell which copy is newer before it asks. Anything added to
-`DATA_KEYS`, such as the target, backup and skip decisions from the Game plan page,
-is backed up and synced with no further work.
+The resume is left out (`SYNC_KEYS`), because it holds a phone number and address.
+Anything else added to `DATA_KEYS` in `state.js` is synced with no further work.
 
 ### Sign-in method
 
 Use **GitHub sign-in**. Contributors already have a GitHub account, and it avoids
 passwords. Email magic links are a reasonable second option.
 
-### What you do, in order
+### Setting up a project
 
-1. Create a Supabase project.
-2. Open the SQL editor, paste `supabase/schema.sql`, run it.
-3. Under Authentication, turn on the GitHub provider. This needs a GitHub OAuth app,
-   with the callback address Supabase shows you.
-4. Add `https://orgscout.vercel.app` to the allowed redirect addresses.
-5. Put the project URL and the anon key in `.env` (copy `.env.example`) and add
-   the same two to Vercel with `vercel env add`. Both are safe to publish. The
-   README's "Environment variables" section has the commands.
+1. Open the SQL editor, paste `supabase/schema.sql`, run it. Running it twice is safe.
+2. Under Authentication > URL Configuration, set the site URL to the live address and
+   add `<live address>/profile` and `http://localhost:4173/profile` as redirect URLs.
+3. Create a GitHub OAuth app with the callback
+   `https://<project>.supabase.co/auth/v1/callback`, then turn on the GitHub provider
+   under Authentication and paste the app's client ID and secret there.
+4. Put the project URL and publishable key in `.env`, and add both to Vercel.
 
-After that I can write and test the sync against your real project. I have not
-written the sync code yet, because untested sync code is how people lose data.
+The Profile page offers GitHub when it is switched on, and an email link otherwise.
+Supabase's built-in email is for testing only, so use GitHub for real visitors.
 
 ## Keeping the data fresh
 
