@@ -2,7 +2,7 @@ import { prepare, rank, normalize, matchesTag, profileFromJSON, emptyProfile, WE
 import { S, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, addDays, daysBetween, relDay,
          track, untrack, setStage, addTask, toggleTask, removeTask, addContact, updateContact, removeContact,
          openTasks, tasksFor, toIcs, orgColor, MAX_PROPOSALS, PROPOSAL_STATUS, PROPOSAL_SECTIONS, addProposal, updateProposal,
-         removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace, setDecision, decided } from "./state.js";
+         removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace, setDecision, decided, IDEA_CHECKS, addIdea, updateIdea, removeIdea, cycleIdeaCheck } from "./state.js";
 import { parseSource, loadGithub, cachedGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
 import { $, $$, esc, safeUrl, cap, ic, tag, fit, fitBand, toast, download } from "./ui.js";
 import { MODELS, TOOLS, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
@@ -621,7 +621,8 @@ function runTool(name, input) {
         sections_done: PROPOSAL_SECTIONS.filter(([k]) => p.checks[k]).map(([, l]) => l), sections_missing: PROPOSAL_SECTIONS.filter(([k]) => !p.checks[k]).map(([, l]) => l), feedback: p.feedback.map((f) => ({ from: f.from, date: f.date, note: f.note })) })),
       contributions: trackedSlugs().map((slug) => { const src = parseSource(bySlug.get(slug).org.source), gh = src ? cachedGithub(src)?.mine : null;
         return { organization: orgName(slug), github: gh ? { merged_prs: gh.merged, open_prs: gh.open, issues_opened: gh.issues, last_activity: gh.last } : "not loaded or GitHub not connected", logged_by_hand: S.contribs.filter((c) => c.slug === slug).length }; }),
-      skipped_organizations: picks("skip").map(orgName), season_phase: currentPhase()?.name || null, open_tasks: openTasks().slice(0, 15).map((t) => ({ title: t.title, due: t.due, organization: t.slug ? orgName(t.slug) : null })), today: iso(today()) };
+      skipped_organizations: picks("skip").map(orgName), project_ideas: S.ideas.filter((i) => bySlug.has(i.slug)).map((i) => ({ idea: i.title, organization: orgName(i.slug), size: i.size || null, note: i.note, verdict: judgeIdea(i).label, reason: judgeIdea(i).why,
+        checks: Object.fromEntries(IDEA_CHECKS.map((c) => [c.q, i.checks[c.k] === undefined ? "not checked" : i.checks[c.k] ? "yes" : "no"])) })), season_phase: currentPhase()?.name || null, open_tasks: openTasks().slice(0, 15).map((t) => ({ title: t.title, due: t.due, organization: t.slug ? orgName(t.slug) : null })), today: iso(today()) };
   }
   throw new Error(`Unknown tool "${name}"`);
 }
@@ -959,6 +960,7 @@ function planSeason() {
     [connected, "GitHub connected", link("/github", "Connect")],
     [chosen.some((s) => (mineFor(s, { load: true })?.total || 0) > 0 || S.contribs.some((c) => c.slug === s)), "A contribution at a target or backup", link("/github", "Find an issue")],
     [S.contacts.some((c) => chosen.includes(c.slug) && c.status !== "todo"), "A mentor or maintainer contacted", link("/outreach", "Open outreach")],
+    [S.ideas.some((i) => chosen.includes(i.slug)), "A project idea shortlisted", `<button class="btn btn-sm" data-act="view" data-key="plan" data-v="ideas">Add one</button>`],
     [S.proposals.some((p) => chosen.includes(p.slug)), "A proposal started", link("/proposals", "Start one")],
   ];
   const done = signals.filter(([ok]) => ok).length;
@@ -1019,12 +1021,67 @@ function planMap() {
     <p class="xs faint" style="margin-top:var(--s-4)">The number is how prepared you are at that org: code counts for 35, plan and proposal 25 each, people 15. It is not a chance of selection.</p>`;
 }
 
+/** What the five checks say about one idea. */
+function judgeIdea(i) {
+  const no = IDEA_CHECKS.filter((c) => i.checks[c.k] === false), yes = IDEA_CHECKS.filter((c) => i.checks[c.k] === true).length;
+  const left = IDEA_CHECKS.length - yes - no.length, blocked = no.find((c) => c.must);
+  if (blocked) return { rank: -10 + yes, label: "Rule out", color: "gray", why: cap(blocked.no) };
+  if (left) return { rank: yes - no.length, label: "Checking", color: "blue", why: `${left} check${left === 1 ? "" : "s"} left` };
+  if (no.length) return { rank: 10 + yes, label: "Possible", color: "yellow", why: cap(no.map((c) => c.no).join(", ")) };
+  return { rank: 20, label: "Strong pick", color: "green", why: "Passes all five checks" };
+}
+const proposalFor = (i) => S.proposals.find((p) => p.slug === i.slug && p.title === i.title);
+function ideaRow(i) {
+  const j = judgeIdea(i), url = safeUrl(i.url), prop = proposalFor(i);
+  return `<div class="idea"><div class="idea-top">
+      <div class="idea-name"><b>${url ? `<a class="link" href="${url}" target="_blank" rel="noopener">${esc(i.title)}</a>` : esc(i.title)}</b>
+        <span class="t-sub">${esc([i.size && `${cap(i.size)} project`, j.why].filter(Boolean).join(" · "))}</span>${i.note ? `<span class="t-sub idea-note">${esc(i.note)}</span>` : ""}</div>
+      ${tag(j.label, j.color)}
+      ${prop ? `<a class="btn btn-sm" href="/proposals">Open proposal</a>` : `<button class="btn btn-sm" data-act="idea-propose" data-id="${esc(i.id)}">Start proposal</button>`}
+      <button class="btn btn-ghost btn-sm" data-act="idea-edit" data-id="${esc(i.id)}" aria-label="Edit ${esc(i.title)}">Edit</button>
+      <button class="btn-icon" data-act="idea-del" data-id="${esc(i.id)}" aria-label="Delete ${esc(i.title)}">${ic("trash")}</button></div>
+    <div class="idea-checks">${IDEA_CHECKS.map((c) => { const v = i.checks[c.k], st = v === undefined ? "not checked" : v ? "yes" : "no";
+      return `<button class="ichk ${v === undefined ? "" : v ? "yes" : "no"}" data-act="idea-check" data-id="${esc(i.id)}" data-k="${c.k}" title="${c.q}" aria-label="${c.q} ${cap(st)}. Press to change.">${v === undefined ? `<i></i>` : ic(v ? "check" : "x")}${c.label}</button>`; }).join("")}</div></div>`;
+}
+const openPast = new Set();   // "Past projects" lists left open, so a redraw keeps them open
+document.addEventListener("toggle", (e) => { const s = e.target.dataset?.past; if (s) openPast[e.target.open ? "add" : "delete"](s); }, true);
+function planIdeas() {
+  const chosen = [...picks("target"), ...picks("backup")];
+  const slugs = [...new Set([...chosen, ...S.ideas.map((i) => i.slug)])].filter((s) => bySlug.has(s));
+  if (!slugs.length) return `<div class="card empty"><h3>Choose a target first</h3>Then save the project ideas you are considering inside it and compare them here.<br><button class="btn btn-primary" data-act="view" data-key="plan" data-v="targets">Choose targets</button></div>`;
+  return `<p class="muted plan-lead">A proposal is for one project idea, not for a whole organization. Save the ideas you are considering, then press each check to mark it yes or no. A no on Mentor, Skills or Active rules an idea out.</p>
+    <dl class="idea-key">${IDEA_CHECKS.map((c) => `<div><dt>${c.label}</dt><dd>${c.q}</dd></div>`).join("")}</dl>
+    ${DATA.targetAnnounced ? "" : `<div class="callout note">${ic("info")}<span>Accepted organizations are not announced yet, so an ideas page may still show an earlier year. Check again before you start a proposal.</span></div>`}
+    ${slugs.map((slug) => { const o = bySlug.get(slug).org, page = safeUrl(o.ideas), kind = S.decisions[slug];
+      const list = S.ideas.filter((i) => i.slug === slug).sort((a, b) => judgeIdea(b).rank - judgeIdea(a).rank);
+      return `<section class="section"><div class="section-head idea-head"><h2><button data-act="open" data-slug="${esc(slug)}">${esc(o.name)}</button></h2>${kind === "target" ? tag("Target", "green") : kind === "backup" ? tag("Backup", "yellow") : ""}<span class="spacer"></span>
+          ${page ? `<a class="btn btn-ghost btn-sm" href="${page}" target="_blank" rel="noopener">Ideas page${ic("ext")}</a>` : ""}<button class="btn btn-sm" data-act="new-idea" data-slug="${esc(slug)}">${ic("plus")}Add idea</button></div>
+        ${list.length ? `<div class="card ideas">${list.map(ideaRow).join("")}</div>` : `<p class="muted">No ideas saved yet.</p>`}
+        ${o.recent.length ? `<details class="idea-past" data-past="${esc(slug)}" ${openPast.has(slug) ? "open" : ""}><summary>Past projects here (${o.recent.length})</summary><ul>${o.recent.map((p) => `<li><span class="muted num">${esc(p.y)}</span> ${esc(p.t)}${p.s ? ` <span class="faint">${esc(p.s)}</span>` : ""}</li>`).join("")}</ul></details>` : ""}</section>`; }).join("")}`;
+}
+function ideaDialog({ slug, idea = null }) {
+  const size = (v, text) => `<option value="${v}" ${idea?.size === v ? "selected" : ""}>${text}</option>`;
+  dialog(`<h2>${idea ? "Edit idea" : `Add an idea for ${esc(orgName(slug))}`}</h2>
+    <div class="field"><label for="i-title">Project idea</label><input class="input" id="i-title" name="title" required maxlength="300" autofocus value="${esc(idea?.title || "")}" placeholder="The title from the organization's ideas page"></div>
+    <div class="field"><label for="i-url">Link</label><input class="input" id="i-url" name="url" type="url" maxlength="500" value="${esc(idea?.url || "")}" placeholder="https:// (the idea or its repository)"></div>
+    <div class="field"><label for="i-size">Project size</label><select class="select" id="i-size" name="size">${size("", "Not known")}${size("small", "Small, about 90 hours")}${size("medium", "Medium, about 175 hours")}${size("large", "Large, about 350 hours")}</select></div>
+    <div class="field"><label for="i-note">Note</label><textarea class="textarea" id="i-note" name="note" maxlength="1000" placeholder="Mentor's name, what you would build, open questions">${esc(idea?.note || "")}</textarea></div>
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">${idea ? "Save" : "Add idea"}</button></div>`,
+  (f) => {
+    const v = { title: f.title.trim(), url: f.url.trim(), size: f.size, note: f.note.trim() };
+    if (!v.title) { toast("Give the idea a title"); return; }
+    if (idea) { const p = proposalFor(idea); if (p) updateProposal(p.id, { title: v.title }); updateIdea(idea.id, v); }
+    else addIdea({ slug, ...v });
+    toast(idea ? "Idea saved" : "Idea added"); refresh();
+  });
+}
+
 function viewPlan() {
   const cur = currentPhase();
   return `<div class="page-head">${pageIcon("plan")}<h1>Game plan</h1>
       <p>${cur ? `You are in the ${esc(cur.name.toLowerCase())} phase${cur.state === "now" ? `, with ${cur.left} day${cur.left === 1 ? "" : "s"} left` : ""}. ` : ""}See the season, decide where to aim, and watch each target grow.</p></div>
-    <div class="row wrap" style="margin-bottom:var(--s-4)">${tabs("plan", [["season", "Season", "calendar"], ["targets", "Targets", "bookmark"], ["map", "Map", "plan"]])}</div>
-    ${ui.plan === "targets" ? planTargets() : ui.plan === "map" ? planMap() : planSeason()}`;
+    <div class="row wrap" style="margin-bottom:var(--s-4)">${tabs("plan", [["season", "Season", "calendar"], ["targets", "Targets", "bookmark"], ["ideas", "Ideas", "list"], ["map", "Map", "plan"]])}</div>
+    ${ui.plan === "targets" ? planTargets() : ui.plan === "ideas" ? planIdeas() : ui.plan === "map" ? planMap() : planSeason()}`;
 }
 
 /** The phone's "More" sheet: every page that is not on the tab bar. */
@@ -1180,6 +1237,17 @@ document.addEventListener("click", (e) => {
     case "new-contrib": contribDialog(); break;
     case "contrib-del": removeContrib(id); refresh(); break;
     case "new-proposal": proposalDialog(); break;
+    case "new-idea": ideaDialog({ slug }); break;
+    case "idea-edit": { const idea = S.ideas.find((x) => x.id === id); if (idea) ideaDialog({ slug: idea.slug, idea }); break; }
+    case "idea-del": dialog(`<h2>Delete this idea?</h2><p class="muted">Its checks and note are removed. A proposal you started from it is kept.</p>
+      <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Delete</button></div>`, () => { removeIdea(id); toast("Idea deleted"); refresh(); }); break;
+    case "idea-check": cycleIdeaCheck(id, k); refresh(); $(`[data-act="idea-check"][data-id="${id}"][data-k="${k}"]`)?.focus({ preventScroll: true }); break;
+    case "idea-propose": {
+      const idea = S.ideas.find((x) => x.id === id); if (!idea) break;
+      if (S.proposals.length >= MAX_PROPOSALS) { toast(`GSoC takes ${MAX_PROPOSALS} proposals and you already have ${S.proposals.length}. Delete one first.`); break; }
+      if (!S.tracked[idea.slug]) track(idea.slug, milestones());
+      addProposal({ title: idea.title, slug: idea.slug, size: idea.size }); toast("Proposal created"); go("/proposals"); break;
+    }
     case "proposal-del": dialog(`<h2>Delete this proposal?</h2><p class="muted">Its checklist and feedback notes are removed. Your draft document is not touched.</p>
       <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Delete</button></div>`, () => { removeProposal(id); toast("Proposal deleted"); refresh(); }); break;
     case "proposal-link": linkDialog(id); break;
@@ -1312,6 +1380,6 @@ window.addEventListener("popstate", () => { closePeek(); arrive(); });
     if (!details) return;
     for (const o of DATA.orgs) Object.assign(o, details[o.slug]);
     DATA.detailsReady = true;
-    if (ui.peek || route() === "outreach") refresh();
+    if (ui.peek || route() === "outreach" || route() === "plan") refresh();
   }).catch(() => {});
 })();

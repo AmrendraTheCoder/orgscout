@@ -77,7 +77,7 @@ key. Both limits are per person, so one heavy user cannot slow anyone else down.
 
 | Goes into Supabase | Stays out |
 |---|---|
-| Each person's workspace: the eight keys in `DATA_KEYS` (profile, tracked, tasks, contacts, notes, proposals, contribs, decisions) | The GSoC dataset. It is the same for everyone and faster from the CDN. |
+| Each person's workspace: the nine keys in `DATA_KEYS` (profile, tracked, tasks, contacts, notes, proposals, contribs, decisions, ideas) | The GSoC dataset. It is the same for everyone and faster from the CDN. |
 | Sign-in | GitHub tokens and Claude keys. These stay in the browser and are never synced. |
 | | Caches and the assistant's chat. |
 

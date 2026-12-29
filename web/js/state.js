@@ -58,6 +58,7 @@ const PROPOSAL_SECTION_KEYS = ["contact", "title", "synopsis", "benefits", "deli
  * checked against strict formats, so nothing read back can break out of the HTML
  * it is later written into or make a view throw.
  */
+const IDEA_CHECK_KEYS = ["mentor", "skills", "alive", "crowd", "size"];
 const DECISIONS = ["target", "backup", "skip"];
 function cleanWorkspace(d) {
   const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -101,14 +102,17 @@ function cleanWorkspace(d) {
       checks: Object.fromEntries(PROPOSAL_SECTION_KEYS.filter((k) => isObj(p.checks) && p.checks[k]).map((k) => [k, true])),
       feedback: arr(p.feedback).filter((f) => str(f.note, 2000).trim()).map((f) => ({ id: id(f.id), date: date(f.date) || iso(today()), from: str(f.from, 120), note: str(f.note, 2000) })),
       createdAt: Number(p.createdAt) || Date.now() })),
+    ideas: arr(d.ideas).filter((i) => slug(i.slug) && str(i.title).trim()).map((i) => ({ id: id(i.id), slug: i.slug, title: str(i.title), url: str(i.url, 500),
+      size: oneOf(i.size, ["small", "medium", "large"], ""), note: str(i.note, 1000),
+      checks: Object.fromEntries(IDEA_CHECK_KEYS.filter((k) => isObj(i.checks) && typeof i.checks[k] === "boolean").map((k) => [k, i.checks[k]])) })),
     contribs: arr(d.contribs).filter((c) => slug(c.slug) && str(c.title).trim() && date(c.date)).map((c) => ({ id: id(c.id), slug: c.slug, title: str(c.title),
       url: str(c.url, 500), date: c.date, kind: str(c.kind, 20) || "pr" })),
   };
 }
 
 /** Everything a person creates. Backup, restore and (later) account sync cover exactly these keys. */
-export const DATA_KEYS = ["profile", "tracked", "tasks", "contacts", "notes", "proposals", "contribs", "decisions"];
-// decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand)
+export const DATA_KEYS = ["profile", "tracked", "tasks", "contacts", "notes", "proposals", "contribs", "decisions", "ideas"];
+// decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand); ideas: project ideas per org
 export const S = cleanWorkspace(Object.fromEntries(DATA_KEYS.map((k) => [k, store.get(k, undefined)])));
 // Carry over stars from the first version of the site.
 for (const slug of store.get("stars", [])) S.tracked[slug] ??= { stage: "research", addedAt: Date.now() };
@@ -233,6 +237,26 @@ export function toggleProposalCheck(id, key) { const p = S.proposals.find((x) =>
 export function addFeedback(id, f) { const p = S.proposals.find((x) => x.id === id); if (p) { p.feedback.push({ id: uid(), ...f }); save("proposals"); } }
 export function removeFeedback(id, fid) { const p = S.proposals.find((x) => x.id === id); if (p) { p.feedback = p.feedback.filter((f) => f.id !== fid); save("proposals"); } }
 
+// ---------------------------------------------------------------- idea shortlist
+/** The checks used to compare project ideas inside one org: key, short label, question. A "no" on a `must` rules the idea out. */
+export const IDEA_CHECKS = [
+  { k: "mentor", label: "Mentor", must: true, q: "Is a named mentor replying in public?", no: "no active mentor" },
+  { k: "skills", label: "Skills", must: true, q: "Can you run the project and fix a small issue in it?", no: "you cannot do the work yet" },
+  { k: "alive", label: "Active", must: true, q: "Does the repo have recent commits and reviewed pull requests?", no: "the repo is quiet" },
+  { k: "crowd", label: "Room", must: false, q: "Is there room, with few others asking about it?", no: "many people want it" },
+  { k: "size", label: "Size", must: false, q: "Does its size fit your summer?", no: "the size is a poor fit" },
+];
+export function addIdea(i) { S.ideas.push({ id: uid(), url: "", size: "", note: "", checks: {}, ...i }); save("ideas"); }
+export function updateIdea(id, patch) { const i = S.ideas.find((x) => x.id === id); if (i) Object.assign(i, patch); save("ideas"); }
+export function removeIdea(id) { S.ideas = S.ideas.filter((i) => i.id !== id); save("ideas"); }
+/** Not checked -> yes -> no -> not checked. */
+export function cycleIdeaCheck(id, key) {
+  const i = S.ideas.find((x) => x.id === id);
+  if (!i || !IDEA_CHECK_KEYS.includes(key)) return;
+  if (i.checks[key] === undefined) i.checks[key] = true; else if (i.checks[key]) i.checks[key] = false; else delete i.checks[key];
+  save("ideas");
+}
+
 // ---------------------------------------------------------------- contributions logged by hand
 export function addContrib(c) { S.contribs.push({ id: uid(), kind: "pr", url: "", ...c }); save("contribs"); }
 export function removeContrib(id) { S.contribs = S.contribs.filter((c) => c.id !== id); save("contribs"); }
@@ -249,7 +273,7 @@ export function importWorkspace(obj) {
   if (!obj || obj.app !== "orgscout" || typeof obj.data !== "object" || obj.data === null) throw new Error("This file is not an OrgScout backup.");
   if (obj.version > BACKUP_VERSION) throw new Error("This backup was made by a newer version of OrgScout.");
   if (typeof obj.data !== "object" || obj.data === null || Array.isArray(obj.data)) throw new Error("This file is not an OrgScout backup.");
-  const expect = { profile: "object", tracked: "object", notes: "object", decisions: "object", tasks: "array", contacts: "array", proposals: "array", contribs: "array" };
+  const expect = { profile: "object", tracked: "object", notes: "object", decisions: "object", tasks: "array", contacts: "array", proposals: "array", contribs: "array", ideas: "array" };
   for (const k of DATA_KEYS) if (k in obj.data && obj.data[k] !== null) {
     const got = Array.isArray(obj.data[k]) ? "array" : typeof obj.data[k];
     if (got !== expect[k]) throw new Error(`The backup's "${k}" section is damaged.`);
