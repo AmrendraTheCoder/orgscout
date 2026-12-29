@@ -100,6 +100,7 @@ def _page(base: str, path: str, title: str, description: str, body: str,
 Last updated <time datetime="{updated.isoformat()}">{_long(updated)}</time>. OrgScout is an independent tool and is not affiliated with Google.</p>
 </main>
 <footer class="doc-foot"><nav aria-label="Footer">{footer}</nav></footer>
+<script type="module" src="/js/visit.js"></script>
 </body>
 </html>
 """

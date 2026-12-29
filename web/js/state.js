@@ -290,7 +290,8 @@ export const DATA_KEYS = [
 // decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand); ideas: project ideas per org; resume: { file, at, text, details }
 export const S = cleanWorkspace(Object.fromEntries(DATA_KEYS.map((k) => [k, store.get(k, undefined)])));
 // Carry over stars from the first version of the site.
-for (const slug of store.get("stars", [])) S.tracked[slug] ??= { stage: "research", addedAt: Date.now() };
+for (const slug of [store.get("stars", [])].flat().filter((x) => typeof x === "string"))
+  S.tracked[slug] ??= { stage: "research", addedAt: Date.now() };
 
 function nextColor() {
   const used = Object.values(S.tracked).map((t) => t.color);

@@ -1,6 +1,7 @@
 // Which page to show. The address decides: /tracker shows the tracker.
 // Call go("/tracker") to move, and refresh() to redraw after changing something.
 
+import { showCounts } from "./visit.js";
 import { $ } from "./ui.js";
 import { DATA, hasProfile, setDraft, trackedSlugs, ui } from "./data.js";
 import { ensureShell, PAGE_NAMES, renderSidebar, renderTabbar } from "./shell.js";
@@ -64,6 +65,7 @@ export function render({ keepScroll = false } = {}) {
     : `OrgScout: find the right GSoC ${DATA.targetYear} organization for you`;
   if (!VIEWS[r]) {
     $("#app").innerHTML = viewLanding();
+    showCounts();
     window.scrollTo(0, 0);
     return;
   }

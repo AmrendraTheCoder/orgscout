@@ -107,6 +107,46 @@ create trigger workspaces_keep_history
   after update on public.workspaces
   for each row execute function private.keep_history();
 
+-- Visitor count: one row per day, two totals, nothing about who came. The two
+-- functions are the only way in. Anyone may call them, because anyone may visit, so
+-- treat the number as a friendly estimate: a determined person could inflate it.
+create schema if not exists private;
+create table if not exists private.visits (
+  day      date primary key default current_date,
+  visitors integer not null default 0,   -- browsers seen for the first time
+  visits   integer not null default 0    -- browsers seen that day, new or returning
+);
+alter table private.visits enable row level security;
+revoke all on private.visits from public, anon, authenticated;
+
+create or replace function public.visitor_total()
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select coalesce(sum(visitors), 0)::integer from private.visits $$;
+
+create or replace function public.count_visit(first_time boolean)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into private.visits as v (day, visitors, visits)
+    values (current_date, case when first_time then 1 else 0 end, 1)
+    on conflict (day) do update
+      set visitors = v.visitors + excluded.visitors, visits = v.visits + 1;
+  return public.visitor_total();
+end;
+$$;
+revoke all on function public.visitor_total() from public;
+revoke all on function public.count_visit(boolean) from public;
+grant execute on function public.visitor_total() to anon, authenticated;
+grant execute on function public.count_visit(boolean) to anon, authenticated;
+-- To see the days:  select * from private.visits order by day desc;
+
 -- How the app should save, so a second device cannot silently overwrite the first:
 --
 --   update public.workspaces

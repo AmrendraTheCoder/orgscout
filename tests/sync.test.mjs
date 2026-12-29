@@ -46,7 +46,15 @@ await as("authenticated", A, `update public.workspaces set data='{"v":4}'`);
 assert.equal((await hist(A)).length, 1);
 await as("authenticated", A, "delete from public.workspaces");
 assert.equal((await db.query("select 1 from public.workspace_history")).rows.length, 0);
-console.log("row security and history ok");
+// visitor count: anyone may add one or read the total, nobody may read or change the table
+const visit = (first) => as("anon", null, "select public.count_visit($1) as n", [first]);
+assert.equal((await visit(true))[0].n, 1); assert.equal((await visit(true))[0].n, 2); assert.equal((await visit(false))[0].n, 2);
+assert.equal((await as("authenticated", A, "select public.visitor_total() as n"))[0].n, 2);
+assert.equal((await visit(null))[0].n, 2);
+assert.deepEqual((await db.query("select visitors, visits from private.visits")).rows, [{ visitors: 2, visits: 4 }]);
+await fails(() => as("anon", null, "select * from private.visits"), /permission denied/);
+await fails(() => as("authenticated", A, "update private.visits set visitors = 999"), /permission denied/);
+console.log("row security, history and visitor count ok");
 
 // ---- a Supabase-shaped client over that database
 let uid = null, cb = () => {}, offline = false, calls = 0, hold = null;

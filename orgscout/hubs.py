@@ -292,7 +292,7 @@ def about_page(ds, base, updated) -> str:
 <ul><li>Without an account, everything you enter stays in your browser.</li>
 <li>If you sign in with GitHub, your profile, tracker, notes, contacts and proposals are stored in our Supabase database so they follow you between devices. Only you can read them through the app. We store your GitHub username and email address to sign you in.</li>
 <li>Your resume, GitHub token and Anthropic key are never sent to us. They go only to GitHub or Anthropic, and only when you use those features.</li>
-<li>There are no ads, no analytics and no tracking cookies.</li>
+<li>There are no ads and no tracking cookies. We count visitors, once per browser a day, and keep only the daily totals. Nothing about who you are or what you look at is stored.</li>
 <li>To delete your synced data, open <a class="link" href="/profile">Profile</a> and press "Delete synced copy". To have your sign-in removed as well, open an issue.</li></ul>"""
     desc = "What OrgScout is, who makes it, where its Google Summer of Code data comes from, how the fit score works, and what happens to your data."
     ld = [_crumbs(base, [("OrgScout", "/"), ("About", "/about")]),

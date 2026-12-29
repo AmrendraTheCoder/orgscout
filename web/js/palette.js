@@ -22,15 +22,13 @@ function paletteItems(q) {
   const pool = words.length
     ? scores.filter((s) => hit(`${s.org.name} ${s.org.slug} ${s.org.tech.join(" ")}`))
     : trackedSlugs().map((s) => bySlug.get(s));
-  const orgs = pool
-    .slice(0, 7)
-    .map((s) => ({
-      kind: "org",
-      label: s.org.name,
-      slug: s.org.slug,
-      sub: `fit ${Math.round(s.total)}`,
-      color: S.tracked[s.org.slug] ? orgColor(s.org.slug) : "gray",
-    }));
+  const orgs = pool.slice(0, 7).map((s) => ({
+    kind: "org",
+    label: s.org.name,
+    slug: s.org.slug,
+    sub: `fit ${Math.round(s.total)}`,
+    color: S.tracked[s.org.slug] ? orgColor(s.org.slug) : "gray",
+  }));
   return [...pages, ...orgs];
 }
 

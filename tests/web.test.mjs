@@ -27,6 +27,31 @@ const url = "https://a.supabase.co";
 assert.equal(C.buildConfig({ SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" }).supabaseAnonKey, "sb_publishable_x");
 assert.throws(() => C.buildConfig({ SUPABASE_URL: url, SUPABASE_ANON_KEY: "sb_secret_x" }), /secret/);
 assert.throws(() => C.buildConfig({ SUPABASE_URL: url }), /both/);
+// The visitor count: once per browser a day, never for robots or local previews, and quiet when offline.
+const { CONFIG } = await import("../web/config.js");
+Object.assign(CONFIG, { supabaseUrl: url, supabaseAnonKey: "k" });
+const visits = [];
+globalThis.fetch = async (u, o) => { visits.push([String(u).split("/").pop(), o.body]); return Response.json(41); };
+const agent = (userAgent, hostname) => { Object.defineProperty(globalThis, "navigator", { value: { userAgent }, configurable: true }); globalThis.location = { hostname }; };
+agent("Mozilla/5.0 Safari", "orgscout.vercel.app");
+const { countVisit, githubStars } = await import("../web/js/visit.js");
+await countVisit(); await countVisit();
+assert.deepEqual(visits, [["count_visit", '{"first_time":true}'], ["visitor_total", "{}"], ["visitor_total", "{}"]]);   // importing it counted once
+mem["orgscout-site.visit"] = '"2020-01-01"'; visits.length = 0;
+assert.equal(await countVisit(), 41); assert.deepEqual(visits, [["count_visit", '{"first_time":false}']]);      // back on another day: a visit, not a new visitor
+for (const [ua, host] of [["Googlebot/2.1", "orgscout.vercel.app"], ["Mozilla/5.0", "localhost"]]) { agent(ua, host); delete mem["orgscout-site.visit"]; visits.length = 0; await countVisit(); assert.equal(visits[0][0], "visitor_total"); }
+globalThis.fetch = async () => { throw new Error("offline"); };
+assert.equal(await countVisit(), null); assert.equal(await githubStars(), null);
+globalThis.fetch = async () => Response.json({ stargazers_count: 7 });
+assert.equal(await githubStars(), 7);
+
+// The second visit: whatever the counters saved must not get in the app's way, and nor must a damaged old value.
+assert.ok(mem["orgscout-site.stars"] && !Object.keys(mem).some((k) => /^orgscout\.(visit|stars)/.test(k)));
+mem["orgscout.stars"] = '{"n":0,"at":1}';
+await import("../web/js/state.js?second-visit");
+mem["orgscout.stars"] = '["zulip"]';
+assert.ok((await import("../web/js/state.js?old-stars")).S.tracked.zulip);   // the old list still carries over
+
 // Every file the app loads is preloaded, and nothing else is.
 const { readFileSync, readdirSync, existsSync } = await import("node:fs");
 const js = new URL("../web/js/", import.meta.url), wanted = new Set();

@@ -35,6 +35,7 @@ export function viewLanding() {
       <a class="sb-ws" href="/welcome" style="padding:0">${LOGO}OrgScout</a>
       <nav aria-label="Main"><a href="/discover">Organizations</a><a href="/calendar">Timeline</a><a href="/outreach">Outreach guide</a></nav>
       <span class="spacer"></span>
+      <a class="btn lp-star" href="https://github.com/AmrendraTheCoder/orgscout" target="_blank" rel="noopener">${ic("star")}<span>Star on GitHub</span><span class="lp-count" data-stars hidden><b></b></span></a>
       <a class="btn btn-primary" href="${cta[0]}">${cta[1]}</a>
     </header>
     <section class="lp-hero">
@@ -42,6 +43,7 @@ export function viewLanding() {
       <h1>Find your GSoC org. Then follow a plan to get in.</h1>
       <p>OrgScout ranks ${scores.length} organizations against your skills using ${total.toLocaleString("en-US")} past projects, then gives you a tracker, a calendar and an outreach log to act on it.</p>
       <div class="lp-cta"><a class="btn btn-primary btn-lg" href="${cta[0]}">${cta[1]}</a><a class="btn btn-lg" href="/discover">Browse organizations</a></div>
+      <p class="lp-visitors" data-visitors hidden><b></b> visitors so far</p>
     </section>
     <div class="lp-window">
       <div class="chrome"><span>Discover · ${hasProfile() ? "ranked for you" : "ranked by history and size until you add skills"}</span></div>
