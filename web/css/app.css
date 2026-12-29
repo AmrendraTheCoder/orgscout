@@ -330,6 +330,15 @@
 .idea-past summary { cursor: pointer; color: var(--text-2); }
 .idea-past ul { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 
+.resume { display: grid; gap: var(--s-3); margin-bottom: var(--s-6); }
+.resume h2 { font-size: var(--t-lg); }
+.resume h3 { font-size: var(--t-md); font-weight: 600; }
+.rs-lead { flex: 1 1 260px; min-width: 0; }
+.rs-err { color: var(--danger); font-size: var(--t-sm); }
+.rs-block { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--border); min-width: 0; }
+.rs-found { display: grid; gap: 4px; }
+.rs-tex { height: 280px; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; white-space: pre; overflow: auto; }
+
 .phase-strip { display: flex; align-items: center; gap: var(--s-3); padding: 10px var(--s-3); border: 1px solid var(--border); border-radius: var(--r-lg);
   background: var(--surface); box-shadow: var(--shadow-card); transition: background var(--dur-fast); }
 .phase-strip:hover { background: var(--bg-hover); }
@@ -374,6 +383,7 @@ dialog.dialog.sheet[open] { animation: sheet-up var(--dur) var(--ease); }
   .pick { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--s-2); }
   .pick-name { grid-column: 1 / -1; }
   .pick .fit { display: none; }
+  .toast { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .ps-go { display: none; }
   .idea-top, .idea-head { flex-wrap: wrap; }
   .idea-name, .idea-head h2 { flex: 1 1 100%; }

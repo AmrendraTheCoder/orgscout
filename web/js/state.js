@@ -82,6 +82,8 @@ function cleanWorkspace(d) {
     profile = { name: str(d.profile.name, 80), skills, interests: tags(d.profile.interests), avoid: tags(d.profile.avoid),
                 project_size: oneOf(d.profile.project_size, ["small", "medium", "large"], null) };
   }
+  let resume = null;
+  if (isObj(d.resume) && str(d.resume.tex, 80000).trim()) resume = { file: str(d.resume.file, 120), at: date(d.resume.at), text: str(d.resume.text, 40000), tex: str(d.resume.tex, 80000), edited: !!d.resume.edited };
   const tracked = {};
   if (isObj(d.tracked)) for (const [k, t] of Object.entries(d.tracked)) if (slug(k) && isObj(t)) {
     tracked[k] = { stage: oneOf(t.stage, stages, "research"), addedAt: Number(t.addedAt) || Date.now(),
@@ -92,7 +94,7 @@ function cleanWorkspace(d) {
   const notes = {};
   if (isObj(d.notes)) for (const [k, v] of Object.entries(d.notes)) if (slug(k) && typeof v === "string" && v.trim()) notes[k] = v.slice(0, 5000);
   return {
-    profile, tracked, notes, decisions,
+    profile, resume, tracked, notes, decisions,
     tasks: arr(d.tasks).filter((t) => str(t.title).trim()).map((t) => ({ id: id(t.id), slug: slug(t.slug), title: str(t.title), due: date(t.due), done: !!t.done,
       kind: oneOf(t.kind, ["plan", "custom"], "custom"), ...(stages.includes(t.stage) ? { stage: t.stage } : {}) })),
     contacts: arr(d.contacts).filter((c) => slug(c.slug) && str(c.name).trim()).map((c) => ({ id: id(c.id), slug: c.slug, name: str(c.name, 120), role: str(c.role, 120),
@@ -111,8 +113,8 @@ function cleanWorkspace(d) {
 }
 
 /** Everything a person creates. Backup, restore and (later) account sync cover exactly these keys. */
-export const DATA_KEYS = ["profile", "tracked", "tasks", "contacts", "notes", "proposals", "contribs", "decisions", "ideas"];
-// decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand); ideas: project ideas per org
+export const DATA_KEYS = ["profile", "tracked", "tasks", "contacts", "notes", "proposals", "contribs", "decisions", "ideas", "resume"];
+// decisions: slug -> "target" | "backup" | "skip"; profile; tracked: slug -> { stage, addedAt, color }; tasks; contacts; notes: slug -> text; proposals; contribs (logged by hand); ideas: project ideas per org; resume: { file, at, text, tex, edited }
 export const S = cleanWorkspace(Object.fromEntries(DATA_KEYS.map((k) => [k, store.get(k, undefined)])));
 // Carry over stars from the first version of the site.
 for (const slug of store.get("stars", [])) S.tracked[slug] ??= { stage: "research", addedAt: Date.now() };
@@ -273,7 +275,7 @@ export function importWorkspace(obj) {
   if (!obj || obj.app !== "orgscout" || typeof obj.data !== "object" || obj.data === null) throw new Error("This file is not an OrgScout backup.");
   if (obj.version > BACKUP_VERSION) throw new Error("This backup was made by a newer version of OrgScout.");
   if (typeof obj.data !== "object" || obj.data === null || Array.isArray(obj.data)) throw new Error("This file is not an OrgScout backup.");
-  const expect = { profile: "object", tracked: "object", notes: "object", decisions: "object", tasks: "array", contacts: "array", proposals: "array", contribs: "array", ideas: "array" };
+  const expect = { profile: "object", tracked: "object", notes: "object", decisions: "object", resume: "object", tasks: "array", contacts: "array", proposals: "array", contribs: "array", ideas: "array" };
   for (const k of DATA_KEYS) if (k in obj.data && obj.data[k] !== null) {
     const got = Array.isArray(obj.data[k]) ? "array" : typeof obj.data[k];
     if (got !== expect[k]) throw new Error(`The backup's "${k}" section is damaged.`);

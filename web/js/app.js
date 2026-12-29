@@ -5,12 +5,13 @@ import { S, save, STAGES, stageOf, CONTACT_STATUS, iso, fromIso, today, addDays,
          removeProposal, toggleProposalCheck, addFeedback, removeFeedback, addContrib, removeContrib, exportWorkspace, importWorkspace, setDecision, decided, IDEA_CHECKS, addIdea, updateIdea, removeIdea, cycleIdeaCheck } from "./state.js";
 import { parseSource, loadGithub, cachedGithub, ago, ghUser, connectGithub, checkGithub, disconnectGithub } from "./github.js";
 import { $, $$, esc, safeUrl, cap, ic, tag, fit, fitBand, toast, download } from "./ui.js";
-import { MODELS, TOOLS, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
+import { readResume, findTerms, structure, toLatex, texToText, oddLetters, MAX_TEXT } from "./resume.js";
+import { MODELS, TOOLS, convertResume, aiKey, aiModel, setAiModel, connectAI, disconnectAI, ask, renderMarkdown } from "./assistant.js";
 
 // ------------------------------------------------------------ data
 let DATA, CTX, scores = [], bySlug = new Map(), draft = null;
 const ui = { q: "", cat: "", minYears: 0, sort: "fit", limit: 50, discover: "table", tracker: "board",
-             plan: "season", cal: "month", month: null, outreach: "people", tplOrg: "", peek: null, peekTab: "overview", ghError: "", aiError: "" };
+             plan: "season", cal: "month", month: null, outreach: "people", tplOrg: "", peek: null, peekTab: "overview", ghError: "", aiError: "", resumeError: "", resumeBusy: false, resumeAi: false };
 // One colour per section, used for its sidebar icon and page icon.
 const SECTION = { home: "gray", plan: "orange", discover: "blue", tracker: "purple", calendar: "red", outreach: "green", github: "brown", assistant: "pink", proposals: "yellow", profile: "gray" };
 const ICON = { home: "home", plan: "plan", discover: "discover", tracker: "tracker", calendar: "calendar", outreach: "people", github: "github", assistant: "chat", proposals: "doc", profile: "user" };
@@ -725,6 +726,74 @@ function topTags(kind) {
   for (const o of DATA.orgs) for (const t of (kind === "tech" ? o.tech : [...o.topics, ...o.cats])) count.set(t, (count.get(t) || 0) + 1);
   return [...count].sort((a, b) => b[1] - a[1]).map((t) => t[0]);
 }
+/** Skills and interests named in the resume that are not in the profile yet. */
+let resumeVocab = null;
+function resumeFinds() {
+  if (!S.resume) return { skills: [], interests: [] };
+  const topics = topTags("topics"), topicCount = {};
+  resumeVocab ??= { tech: [...new Set(DATA.orgs.flatMap((o) => o.tech))],
+    topics: (() => { for (const o of DATA.orgs) for (const t of o.topics) topicCount[t] = (topicCount[t] || 0) + 1; return topics.filter((t) => topicCount[t] >= 3); })() };
+  const text = S.resume.text;
+  const skills = findTerms(text, resumeVocab.tech, DATA.aliases);
+  const interests = findTerms(text, resumeVocab.topics, DATA.aliases).filter((t) => !skills.includes(t));
+  return { skills: skills.filter((t) => !(t in draft.skills) && !draft.avoid.includes(t)), interests: interests.filter((t) => !draft.interests.includes(t)) };
+}
+function resumeHtml() {
+  const r = S.resume, pick = (text, cls = "btn-sm") => `<label class="btn ${cls}">${ic("upload")}${text}<input type="file" accept=".pdf,.docx,.tex,.txt,.md" id="resume-file" hidden></label>`;
+  if (!r) return `<section class="card card-pad resume"><div class="row wrap"><div class="rs-lead"><h2>Start from your resume</h2><p class="muted">Upload it to find your skills and get a LaTeX version you can edit. The file is read in your browser and not sent anywhere.</p></div>
+    ${pick(ui.resumeBusy ? "Reading…" : "Upload resume", "btn-primary")}</div>
+    ${ui.resumeError ? `<p class="rs-err" role="alert">${esc(ui.resumeError)}</p>` : `<p class="xs faint">PDF, Word (.docx), LaTeX (.tex) or text, up to 5 MB</p>`}</section>`;
+  const f = resumeFinds(), odd = oddLetters(r.tex), any = f.skills.length + f.interests.length;
+  const chips = (list, items, label) => (items.length ? `<div class="rs-found"><span class="small muted">${label}</span><div class="sugg">${items.map((t) => `<button data-act="p-add" data-list="${list}" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div></div>` : "");
+  return `<section class="card card-pad resume"><div class="row wrap"><div class="rs-lead"><h2>Resume</h2><p class="muted truncate">${esc(r.file)}${r.at ? ` · added ${fmt(fromIso(r.at))}` : ""}</p></div>
+      ${pick(ui.resumeBusy ? "Reading…" : "Replace")}<button class="btn-icon" data-act="resume-del" aria-label="Remove resume">${ic("trash")}</button></div>
+    ${ui.resumeError ? `<p class="rs-err" role="alert">${esc(ui.resumeError)}</p>` : ""}
+    <div class="rs-block"><div class="row wrap"><h3>Found in your resume</h3><span class="spacer"></span>${any ? `<button class="btn btn-primary btn-sm" data-act="resume-add-all">Add all ${any}</button>` : ""}</div>
+      ${any ? chips("skills", f.skills, "Skills") + chips("interests", f.interests, "Interests") + `<p class="xs faint">Matched against the technologies and topics GSoC organizations use. New skills start at the middle level, so adjust the bars below.</p>`
+        : `<p class="muted">Nothing new to add: every skill we recognized is already in your profile.</p>`}</div>
+    <div class="rs-block"><div class="row wrap"><h3><label for="resume-tex">LaTeX version</label></h3><span class="spacer"></span>
+        <button class="btn btn-ghost btn-sm" data-act="resume-ai" ${ui.resumeAi ? "disabled" : ""}>${ic("chat")}${ui.resumeAi ? "Converting…" : "Improve with Claude"}</button></div>
+      <textarea class="textarea rs-tex" id="resume-tex" spellcheck="false" autocapitalize="off">${esc(r.tex)}</textarea>
+      <div class="row wrap"><button class="btn btn-primary btn-sm" data-act="resume-overleaf">Make the PDF in Overleaf${ic("ext")}</button>
+        <button class="btn btn-sm" data-act="resume-tex">${ic("download")}Download .tex</button><button class="btn btn-sm" data-act="resume-copy">${ic("copy")}Copy</button></div>
+      <p class="xs faint">${odd.length ? `Some characters may be missing from the PDF: ${esc(odd.join(" "))}. ` : ""}Check the text against your original before using it. The Overleaf button sends this LaTeX to overleaf.com, where you need a free account.</p></div></section>`;
+}
+async function loadResume(file) {
+  ui.resumeBusy = true; ui.resumeError = ""; refresh();
+  try {
+    const { text, isTex } = await readResume(file);
+    const parts = isTex ? null : structure(text);
+    S.resume = { file: file.name.slice(0, 120), at: iso(today()), text: (isTex ? texToText(text) : text).slice(0, MAX_TEXT), tex: isTex ? text : toLatex(parts), edited: false };
+    save("resume");
+    draft ??= structuredClone(S.profile || emptyProfile());
+    if (parts && !draft.name.trim() && /^[\p{L} .'-]{3,60}$/u.test(parts.name)) { draft.name = parts.name; S.profile = structuredClone(draft); save("profile"); }
+    toast("Resume read");
+  } catch (err) { ui.resumeError = err.message || "Could not read that file."; }
+  ui.resumeBusy = false;
+  if (route() === "profile") refresh();
+}
+function resumeWithClaude() {
+  if (!aiKey()) { toast("Connect your Anthropic key on the Assistant page first"); go("/assistant"); return; }
+  dialog(`<h2>Convert with Claude?</h2><p class="muted">Your resume's text, including contact details, is sent to Anthropic with your own key, and the request is charged to your account. Claude sorts it into sections more accurately than the version made in your browser.${S.resume.edited ? " <b>Your edits to the LaTeX will be replaced.</b>" : ""}</p>
+    <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Send and convert</button></div>`, async () => {
+    const from = S.resume; ui.resumeAi = true; ui.resumeError = ""; refresh();
+    try {
+      const tex = toLatex(await convertResume(from.text));
+      if (S.resume === from) { S.resume = { ...from, tex, edited: false }; save("resume"); toast("LaTeX updated"); }   // unless it was replaced meanwhile
+    } catch (err) { ui.resumeError = err.message; }
+    ui.resumeAi = false;
+    if (route() === "profile") refresh();
+  });
+}
+/** Overleaf's documented form: https://www.overleaf.com/devs */
+function openOverleaf() {
+  const f = document.createElement("form");
+  f.action = "https://www.overleaf.com/docs"; f.method = "post"; f.target = "_blank"; f.rel = "noopener";
+  for (const [k, v] of [["encoded_snip", encodeURIComponent(S.resume.tex)], ["snip_name", "resume.tex"], ["engine", oddLetters(S.resume.tex).length ? "xelatex" : "pdflatex"]]) {
+    const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; f.append(i);
+  }
+  document.body.append(f); f.submit(); f.remove();
+}
 function viewProfile() {
   draft ??= structuredClone(S.profile || emptyProfile());
   const x = (list, k) => `<button class="x" data-act="p-del" data-list="${list}" data-k="${esc(k)}" aria-label="Remove ${esc(k)}">${ic("x")}</button>`;
@@ -733,6 +802,7 @@ function viewProfile() {
   const topicS = topTags("topics").filter((t) => t !== "other" && !draft.interests.includes(t)).slice(0, 18);
   const sugg = (list, items) => `<div class="sugg">${items.map((t) => `<button data-act="p-add" data-list="${list}" data-k="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>`;
   return `<div class="page-head">${pageIcon("profile")}<h1>Profile</h1><p>What you know and what you want to work on. It is saved in this browser only.</p></div>
+    ${resumeHtml()}
     <div class="grid-2"><div class="stack" style="gap:var(--s-5)">
       <div class="field"><label for="p-name">Name</label><input class="input" id="p-name" value="${esc(draft.name)}" placeholder="Your name" autocomplete="name" style="max-width:320px"></div>
       <div class="field"><span class="label">Skills</span><span class="hint">The bars set your level: familiar, comfortable or strong. Stronger skills count for more.</span>
@@ -751,7 +821,7 @@ function viewProfile() {
         <label class="btn btn-ghost btn-sm">Import<input type="file" accept="application/json,.json" id="p-file" hidden></label>
         <button class="btn btn-ghost btn-sm" data-act="p-export">Export</button><button class="btn btn-ghost btn-sm" data-act="p-reset">Clear</button></div>
       <div class="field" style="padding-top:var(--s-4);border-top:1px solid var(--border)"><span class="label">Your data</span>
-        <span class="hint">Everything you create here is saved in this browser only. Back it up to a file to keep it safe or move it to another device. The file holds your profile, tracker, tasks, contacts, notes and proposals. It never holds API keys or tokens.</span>
+        <span class="hint">Everything you create here is saved in this browser only. Back it up to a file to keep it safe or move it to another device. The file holds your profile, resume, tracker, tasks, contacts, notes and proposals. It never holds API keys or tokens.</span>
         <div class="row wrap"><button class="btn btn-sm" data-act="backup">${ic("download")}Back up to a file</button>
           <label class="btn btn-sm">${ic("upload")}Restore from a file<input type="file" accept="application/json,.json" id="restore-file" hidden></label></div></div>
       <datalist id="dl-tech">${topTags("tech").slice(0, 300).map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
@@ -1266,6 +1336,13 @@ document.addEventListener("click", (e) => {
     case "p-add": addToDraft(list, k); commitDraft(); break;
     case "p-del": if (list === "skills") delete draft.skills[k]; else draft[list] = draft[list].filter((z) => z !== k); commitDraft(); break;
     case "p-level": draft.skills[k] = (draft.skills[k] % 3) + 1; commitDraft(); break;
+    case "resume-add-all": { const f = resumeFinds(); f.skills.forEach((t) => addToDraft("skills", t)); f.interests.forEach((t) => addToDraft("interests", t)); commitDraft(); toast("Added to your profile"); break; }
+    case "resume-ai": resumeWithClaude(); break;
+    case "resume-overleaf": openOverleaf(); break;
+    case "resume-tex": download("resume.tex", S.resume.tex, "application/x-tex"); break;
+    case "resume-copy": navigator.clipboard?.writeText(S.resume.tex).then(() => toast("Copied"), () => toast("Could not copy")); break;
+    case "resume-del": dialog(`<h2>Remove your resume?</h2><p class="muted">Its text and LaTeX version are deleted from this browser. Skills you added stay in your profile.</p>
+      <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Remove</button></div>`, () => { S.resume = null; save("resume"); toast("Resume removed"); refresh(); }); break;
     case "p-size": draft.project_size = v || null; commitDraft(); break;
     case "p-reset": draft = emptyProfile(); commitDraft(); break;
     case "p-save": go("/home"); break;
@@ -1277,6 +1354,12 @@ document.addEventListener("change", (e) => {
   if (t.dataset.task) { toggleTask(t.dataset.task); refresh(); }
   else if (t.dataset.pcheck) { toggleProposalCheck(t.dataset.pcheck, t.dataset.k); refresh(); }
   else if (c === "proposal-status") { updateProposal(t.dataset.id, { status: t.value }); refresh(); }
+  else if (t.id === "resume-file" && t.files[0]) {
+    const file = t.files[0]; t.value = "";
+    if (S.resume?.edited) dialog(`<h2>Replace your resume?</h2><p class="muted">Your edits to the LaTeX version will be lost.</p>
+      <div class="actions"><button class="btn" type="button" data-act="dlg-close">Cancel</button><button class="btn btn-primary" value="ok">Replace</button></div>`, () => loadResume(file));
+    else loadResume(file);
+  }
   else if (t.id === "restore-file" && t.files[0]) {
     const file = t.files[0];
     file.text().then((txt) => {
@@ -1304,6 +1387,7 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "pal-q") { pal.index = 0; renderPalette(); return; }
+  if (e.target.id === "resume-tex") { S.resume.tex = e.target.value.slice(0, 80000); S.resume.edited = true; save("resume"); return; }
   if (e.target.id === "p-name") { draft.name = e.target.value; S.profile = structuredClone(draft); save("profile"); }
   const slug = e.target.dataset.note;
   if (slug !== undefined) { if (e.target.value.trim()) S.notes[slug] = e.target.value; else delete S.notes[slug]; save("notes"); }
